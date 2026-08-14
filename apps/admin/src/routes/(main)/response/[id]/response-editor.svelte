@@ -86,7 +86,7 @@
 		</Dialog.Header>
 
 		{#if answer.expand?.question.type === 'budget'}
-			<Budget question={answer.expand.question} value={budgetValue} bind:outValue={budgetValue} />
+			<Budget question={answer.expand.question} bind:value={budgetValue} />
 		{:else}
 			<Textarea class="min-h-80 resize-y font-mono text-sm" bind:value={draft} spellcheck="false" />
 		{/if}

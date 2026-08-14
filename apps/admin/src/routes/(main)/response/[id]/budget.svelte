@@ -3,6 +3,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import { calculateBudgetValues } from '$lib/response-repr';
 	import { onMount } from 'svelte';
 
 	export let question: QuestionsResponse;
@@ -42,7 +43,6 @@
 	}[];
 
 	export let value: typeof schema = [];
-	export let outValue: typeof schema = value;
 
 	onMount(() => {
 		if (value.length === 0) {
@@ -50,93 +50,7 @@
 		}
 	});
 
-	$: outValue = value;
-
-	// $: if (schema) {
-	// 	value = schema.map((item) => ({ ...item }));
-	// 	console.log(value[0].defaultQuantity);
-	// }
-
-	const parseFormula = (formula: string, data: typeof schema) => {
-		let processedFormula = formula.replace(/\{(\d+)([PQT])\}/g, (match, index, type) => {
-			const arrayIndex = parseInt(index) - 1;
-			if (arrayIndex < 0 || arrayIndex >= data.length) return '0';
-
-			const item = data[arrayIndex];
-			if (type === 'P') {
-				return item.defaultPrice.toString();
-			} else if (type === 'Q') {
-				return item.defaultQuantity.toString();
-			} else if (type === 'T') {
-				return (item.defaultPrice * item.defaultQuantity).toString();
-			}
-			return '0';
-		});
-
-		try {
-			const value = new Function(`return ${processedFormula}`)();
-			if (isNaN(value)) {
-				return 'ERROR';
-			}
-			return value;
-		} catch {
-			return 'ERROR';
-		}
-	};
-
-	const parseRange = (
-		formula: string,
-		data: typeof schema,
-		range: { input: number[]; output: number[] }
-	) => {
-		const parsedFormula = parseFormula(formula, data);
-		const value = range.output[range.input.findLastIndex((value) => parsedFormula >= value)];
-		if (isNaN(value)) {
-			return 'ERROR';
-		}
-		return value;
-	};
-
-	const calculateTotal = () => {
-		let total = 0;
-		for (let i = 0; i < value.length; i++) {
-			const item = value[i];
-			let itemValue;
-
-			if (item.calculationMethod === 'default') {
-				itemValue = item.defaultPrice * item.defaultQuantity;
-			} else if (item.calculationMethod === 'custom') {
-				itemValue = parseFormula(item.customFormula, value);
-				if (Number.isNaN(itemValue) || itemValue === 'ERROR') {
-					return 'ERROR';
-				}
-			} else if (item.calculationMethod === 'range') {
-				itemValue = parseRange(item.customFormula, value, item.rangeTable);
-				if (Number.isNaN(itemValue) || itemValue === 'ERROR') {
-					return 'ERROR';
-				}
-				// cuz rangeTable.input and rangeTable.output are both string arrays due to input
-				if (typeof itemValue === 'string') {
-					itemValue = parseInt(itemValue);
-				}
-			}
-
-			// Apply rounding if configured
-			if (typeof itemValue === 'number' && item.roundingMethod && item.roundingMethod !== 'none') {
-				const multiplier = Math.pow(10, item.roundingDecimalPlaces || 0);
-				if (item.roundingMethod === 'round') {
-					itemValue = Math.round(itemValue * multiplier) / multiplier;
-				} else if (item.roundingMethod === 'floor') {
-					itemValue = Math.floor(itemValue * multiplier) / multiplier;
-				} else if (item.roundingMethod === 'ceil') {
-					itemValue = Math.ceil(itemValue * multiplier) / multiplier;
-				}
-			}
-
-			total += itemValue;
-		}
-		return total;
-	};
+	$: calculation = calculateBudgetValues(value);
 </script>
 
 <div class="flex w-full flex-col">
@@ -204,60 +118,7 @@
 							{/if}
 						</Table.Cell>
 						<Table.Cell class="w-48 align-top">
-							{#if item.calculationMethod === 'default'}
-								{(() => {
-									let value = item.defaultPrice * item.defaultQuantity;
-									if (item.roundingMethod && item.roundingMethod !== 'none') {
-										const multiplier = Math.pow(10, item.roundingDecimalPlaces || 0);
-										if (item.roundingMethod === 'round') {
-											return Math.round(value * multiplier) / multiplier;
-										} else if (item.roundingMethod === 'floor') {
-											return Math.floor(value * multiplier) / multiplier;
-										} else if (item.roundingMethod === 'ceil') {
-											return Math.ceil(value * multiplier) / multiplier;
-										}
-									}
-									return value;
-								})()}
-							{:else if item.calculationMethod === 'custom'}
-								{(() => {
-									let _value = parseFormula(item.customFormula, value);
-									if (
-										typeof _value === 'number' &&
-										item.roundingMethod &&
-										item.roundingMethod !== 'none'
-									) {
-										const multiplier = Math.pow(10, item.roundingDecimalPlaces || 0);
-										if (item.roundingMethod === 'round') {
-											return Math.round(_value * multiplier) / multiplier;
-										} else if (item.roundingMethod === 'floor') {
-											return Math.floor(_value * multiplier) / multiplier;
-										} else if (item.roundingMethod === 'ceil') {
-											return Math.ceil(_value * multiplier) / multiplier;
-										}
-									}
-									return _value;
-								})()}
-							{:else if item.calculationMethod === 'range'}
-								{(() => {
-									let _value = parseRange(item.customFormula, value, item.rangeTable);
-									if (
-										typeof _value === 'number' &&
-										item.roundingMethod &&
-										item.roundingMethod !== 'none'
-									) {
-										const multiplier = Math.pow(10, item.roundingDecimalPlaces || 0);
-										if (item.roundingMethod === 'round') {
-											return Math.round(_value * multiplier) / multiplier;
-										} else if (item.roundingMethod === 'floor') {
-											return Math.floor(_value * multiplier) / multiplier;
-										} else if (item.roundingMethod === 'ceil') {
-											return Math.ceil(_value * multiplier) / multiplier;
-										}
-									}
-									return _value;
-								})()}
-							{/if}
+							{calculation.items[index] ?? 'ERROR'}
 						</Table.Cell>
 						<Table.Cell class="w-96 align-top">
 							<Textarea class="mt-2" placeholder="" bind:value={item.explaination} disabled />
@@ -271,24 +132,19 @@
 					<Table.Cell></Table.Cell>
 					<Table.Cell></Table.Cell>
 					<Table.Cell>
-						{#key value}
-							{calculateTotal()}
-						{/key}
+						{calculation.total}
 					</Table.Cell>
 					<Table.Cell>
-						{#key value}
-							{#if value}
-								{@const total = calculateTotal()}
-								{#if total === 'ERROR'}
-									<span class="text-destructive">計算錯誤</span>
-								{:else if total < value[0].minFinalTotal || total > value[0].maxFinalTotal}
-									<span class="text-destructive"
-										>總價超出範圍
-										{value[0].minFinalTotal} -> {value[0].maxFinalTotal}
-									</span>
-								{/if}
-							{/if}
-						{/key}
+						{#if calculation.total === 'ERROR'}
+							<span class="text-destructive">計算錯誤</span>
+						{:else if value.length > 0 &&
+						(calculation.total < value[0].minFinalTotal ||
+							calculation.total > value[0].maxFinalTotal)}
+							<span class="text-destructive"
+								>總價超出範圍
+								{value[0].minFinalTotal} -> {value[0].maxFinalTotal}
+							</span>
+						{/if}
 					</Table.Cell>
 				</Table.Row>
 			</Table.Body>
