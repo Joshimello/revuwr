@@ -226,6 +226,67 @@ describe('application exports', () => {
 		expect(answer.value).toContain('Total: 315');
 	});
 
+	it('localizes member country codes using the export language', () => {
+		const question = {
+			id: 'question-members',
+			title: 'Team members',
+			type: 'member',
+			page: 1,
+			count: 1,
+			required: true
+		} as unknown as ExportQuestion;
+		const application = {
+			id: 'application-1',
+			serial: 1,
+			status: 'submitted',
+			created: '2026-01-01T00:00:00.000Z',
+			submissionTime: '2026-01-02T00:00:00.000Z',
+			updated: '2026-01-03T00:00:00.000Z',
+			adminNote: '',
+			expand: {
+				responder: {
+					id: 'user-1',
+					name: 'Applicant',
+					username: 'A001'
+				},
+				response: [
+					{
+						id: 'answer-1',
+						question: question.id,
+						response: [{ name: 'Member', country: 'TW' }],
+						expand: { question }
+					}
+				]
+			}
+		} as unknown as ExportApplication;
+		const event = {
+			id: 'event-1',
+			name: 'Example Event',
+			responsePrefix: 'APP'
+		} as unknown as Parameters<typeof normalizeApplicationExport>[1];
+		const normalizeForLocale = (locale: ApplicationExportRequest['locale']) =>
+			normalizeApplicationExport(
+				{
+					eventId: event.id,
+					applicationIds: [application.id],
+					format: 'xlsx',
+					xlsxRepresentation: 'compact',
+					locale,
+					fields: { application: [], applicant: [], questionIds: [question.id] }
+				},
+				event,
+				[question],
+				[application]
+			);
+
+		expect(
+			normalizeForLocale('en').applications[0].answers[question.id].tableRows?.[0].country
+		).toBe('Taiwan');
+		expect(
+			normalizeForLocale('zh-tw').applications[0].answers[question.id].tableRows?.[0].country
+		).toBe('台灣');
+	});
+
 	it('creates one worksheet with typed dates and file hyperlinks', async () => {
 		const output = await generateApplicationWorkbook(data, fields);
 		const workbook = new ExcelJS.Workbook();
