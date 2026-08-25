@@ -6,6 +6,7 @@ import {
 	validateApplicationAnswers
 } from './answer-validation';
 import type { ExpandedResponse } from './types';
+import { createActivityPreset, createMemberPreset } from '@repo/form-schema';
 
 function question(type: string, overrides: Partial<QuestionsResponse> = {}): QuestionsResponse {
 	return {
@@ -116,6 +117,41 @@ describe('validateAnswer', () => {
 				[{ topic: 'Only one' }]
 			).valid
 		).toBe(false);
+	});
+
+	it('uses the v2 member schema for authoritative nested validation', () => {
+		const options = createMemberPreset('teacher');
+		const memberQuestion = question('member', { options });
+		const validMember = {
+			name: 'Professor Lin',
+			identifier: 'T001',
+			email: 'lin@example.edu',
+			college: '工學院',
+			department: '電機系',
+			title: 'full-time'
+		};
+
+		expect(validateAnswer(memberQuestion, [validMember]).valid).toBe(true);
+		expect(validateAnswer(memberQuestion, [{ ...validMember, email: '' }]).valid).toBe(false);
+		expect(
+			normalizeAnswerResponse(memberQuestion, [{ ...validMember, injected: 'removed' }])
+		).toEqual([validMember]);
+	});
+
+	it('uses the v2 activity schema for authoritative nested validation and normalization', () => {
+		const options = createActivityPreset('staff-plan');
+		const activityQuestion = question('activity', { options });
+		const validActivity = {
+			date: '2026-07-10',
+			method: 'Workshop',
+			content: 'Discuss teaching priorities'
+		};
+
+		expect(validateAnswer(activityQuestion, [validActivity]).valid).toBe(true);
+		expect(validateAnswer(activityQuestion, [{ ...validActivity, content: '' }]).valid).toBe(false);
+		expect(
+			normalizeAnswerResponse(activityQuestion, [{ ...validActivity, injected: 'removed' }])
+		).toEqual([validActivity]);
 	});
 
 	it('validates budget totals and required explanations from authoritative rules', () => {

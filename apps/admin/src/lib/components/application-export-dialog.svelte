@@ -362,7 +362,10 @@
 		try {
 			const response = await fetch(`${PUBLIC_BASE_PATH}/api/exports/applications`, {
 				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `Bearer ${pb.authStore.token}`
+				},
 				body: JSON.stringify(payload)
 			});
 

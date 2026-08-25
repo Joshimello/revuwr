@@ -56,6 +56,13 @@ export interface NormalizedExportQuestion {
 	page: number;
 	count: number;
 	required: boolean;
+	tableColumns?: NormalizedTableColumn[];
+}
+
+export interface NormalizedTableColumn {
+	key: string;
+	label: string;
+	type?: string;
 }
 
 export interface NormalizedExportAnswer {
@@ -74,7 +81,7 @@ export interface NormalizedBudgetRow {
 	explanation: string;
 }
 
-export type ExportScalar = string | number | Date | null;
+export type ExportScalar = string | number | boolean | Date | null;
 
 export interface NormalizedExportApplication {
 	id: string;

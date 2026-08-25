@@ -3,6 +3,18 @@ import { pb } from '$lib/pocketbase/client';
 import { toast } from 'svelte-sonner';
 import { invalidateAll } from '$app/navigation';
 import * as m from '$lib/paraglide/messages.js';
+import {
+	activityStructureFingerprint,
+	createActivityPreset,
+	createMemberPreset,
+	isActivityOptionsV2,
+	isMemberOptionsV2,
+	memberStructureFingerprint,
+	validateActivitySchema,
+	validateMemberSchema,
+	type ActivityQuestionOptionsV2,
+	type MemberQuestionOptionsV2
+} from '@repo/form-schema';
 
 type ExpandedEvent = EventsResponse<
 	Record<string, unknown>,
@@ -87,7 +99,12 @@ export const addNewQuestion = (
 				question = await pb.collection('questions').create({
 					type: type,
 					count: 0,
-					options: {},
+					options:
+						type === 'member'
+							? createMemberPreset('student')
+							: type === 'activity'
+								? createActivityPreset('scheduled-session')
+								: {},
 					page: parseInt(currentPage)
 				});
 			} catch (err) {
@@ -262,6 +279,94 @@ export const saveQuestion = (question: QuestionsResponse) => {
 	const promise = new Promise<void>((resolve, reject) => {
 		(async () => {
 			try {
+				if (question.type === 'activity') {
+					if (isActivityOptionsV2(question.options)) {
+						const schemaError = validateActivitySchema(question.options);
+						if (schemaError) throw new Error(schemaError);
+					}
+					const [stored, answers] = await Promise.all([
+						pb.collection('questions').getOne<QuestionsResponse>(question.id),
+						pb.collection('answers').getList(1, 1, {
+							filter: pb.filter('question = {:questionId}', { questionId: question.id })
+						})
+					]);
+					if (answers.totalItems > 0) {
+						const storedV2 = isActivityOptionsV2(stored.options);
+						const nextV2 = isActivityOptionsV2(question.options);
+						const storedOptions = storedV2 ? (stored.options as ActivityQuestionOptionsV2) : null;
+						const nextOptions = nextV2 ? (question.options as ActivityQuestionOptionsV2) : null;
+						const legacyStructureChanged =
+							!storedV2 &&
+							!nextV2 &&
+							JSON.stringify({
+								isControlCount: (stored.options as Record<string, unknown> | null)?.isControlCount,
+								minCount: (stored.options as Record<string, unknown> | null)?.minCount,
+								maxCount: (stored.options as Record<string, unknown> | null)?.maxCount
+							}) !==
+								JSON.stringify({
+									isControlCount: (question.options as Record<string, unknown> | null)
+										?.isControlCount,
+									minCount: (question.options as Record<string, unknown> | null)?.minCount,
+									maxCount: (question.options as Record<string, unknown> | null)?.maxCount
+								});
+						const structureChanged =
+							storedV2 !== nextV2 ||
+							legacyStructureChanged ||
+							(storedOptions !== null &&
+								nextOptions !== null &&
+								activityStructureFingerprint(storedOptions) !==
+									activityStructureFingerprint(nextOptions));
+						if (structureChanged || stored.required !== question.required) {
+							throw new Error(
+								'This activity field is already in use. Only display labels can be changed.'
+							);
+						}
+					}
+				}
+				if (question.type === 'member') {
+					if (isMemberOptionsV2(question.options)) {
+						const schemaError = validateMemberSchema(question.options);
+						if (schemaError) throw new Error(schemaError);
+					}
+					const [stored, answers] = await Promise.all([
+						pb.collection('questions').getOne<QuestionsResponse>(question.id),
+						pb.collection('answers').getList(1, 1, {
+							filter: pb.filter('question = {:questionId}', { questionId: question.id })
+						})
+					]);
+					if (answers.totalItems > 0) {
+						const storedV2 = isMemberOptionsV2(stored.options);
+						const nextV2 = isMemberOptionsV2(question.options);
+						const storedOptions = storedV2 ? (stored.options as MemberQuestionOptionsV2) : null;
+						const nextOptions = nextV2 ? (question.options as MemberQuestionOptionsV2) : null;
+						const legacyStructureChanged =
+							!storedV2 &&
+							!nextV2 &&
+							JSON.stringify({
+								isControlCount: (stored.options as Record<string, unknown> | null)?.isControlCount,
+								minCount: (stored.options as Record<string, unknown> | null)?.minCount,
+								maxCount: (stored.options as Record<string, unknown> | null)?.maxCount
+							}) !==
+								JSON.stringify({
+									isControlCount: (question.options as Record<string, unknown> | null)
+										?.isControlCount,
+									minCount: (question.options as Record<string, unknown> | null)?.minCount,
+									maxCount: (question.options as Record<string, unknown> | null)?.maxCount
+								});
+						const structureChanged =
+							storedV2 !== nextV2 ||
+							legacyStructureChanged ||
+							(storedOptions !== null &&
+								nextOptions !== null &&
+								memberStructureFingerprint(storedOptions) !==
+									memberStructureFingerprint(nextOptions));
+						if (structureChanged || stored.required !== question.required) {
+							throw new Error(
+								'This member field is already in use. Only display labels can be changed.'
+							);
+						}
+					}
+				}
 				await pb.collection('questions').update(question.id, {
 					title: question.title,
 					description: question.description,

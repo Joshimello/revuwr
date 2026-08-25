@@ -87,12 +87,15 @@ function createColumns(
 	}
 
 	for (const question of data.questions) {
-		if (question.type === 'member') {
-			for (const [tableKey, label] of Object.entries(labels.memberColumns)) {
+		if (question.type === 'member' || (question.type === 'activity' && question.tableColumns)) {
+			const tableColumns =
+				question.tableColumns ??
+				Object.entries(labels.memberColumns).map(([key, label]) => ({ key, label }));
+			for (const { key: tableKey, label } of tableColumns) {
 				columns.push({
 					key: `question.${question.id}.${tableKey}`,
 					label: `${question.label} - ${label}`,
-					width: ['email', 'department'].includes(tableKey) ? 24 : 18,
+					width: ['email', 'department', 'content', 'speaker', 'note'].includes(tableKey) ? 24 : 18,
 					value: (application) =>
 						(application.answers[question.id]?.tableRows || [])
 							.map((row) => String(row[tableKey] ?? ''))
@@ -164,14 +167,24 @@ function createFullColumns(
 
 	for (const question of data.questions) {
 		if (question.type === 'member' || question.type === 'activity') {
-			const columnLabels =
-				question.type === 'member' ? labels.memberColumns : labels.activityColumns;
-			for (const [tableKey, label] of Object.entries(columnLabels)) {
+			const tableColumns =
+				question.type === 'member'
+					? (question.tableColumns ??
+						Object.entries(labels.memberColumns).map(([key, label]) => ({ key, label })))
+					: (question.tableColumns ??
+						Object.entries(labels.activityColumns).map(([key, label]) => ({ key, label })));
+			for (const column of tableColumns) {
+				const { key: tableKey, label } = column;
+				const type = 'type' in column ? column.type : undefined;
 				columns.push({
 					key: `question.${question.id}.${tableKey}`,
 					label,
-					width: ['email', 'topic', 'location', 'note'].includes(tableKey) ? 22 : 16,
-					date: question.type === 'activity' && tableKey === 'date',
+					width: ['email', 'topic', 'method', 'content', 'speaker', 'location', 'note'].includes(
+						tableKey
+					)
+						? 22
+						: 16,
+					date: question.type === 'activity' && (type === 'date' || tableKey === 'date'),
 					groupKey: question.id,
 					groupLabel: question.label,
 					tableQuestionId: question.id,
@@ -181,7 +194,11 @@ function createFullColumns(
 						if (question.type === 'activity' && tableKey === 'form') {
 							return labels.activityForms[String(value)] || value;
 						}
-						if (question.type === 'activity' && tableKey === 'date' && value) {
+						if (
+							question.type === 'activity' &&
+							(type === 'date' || tableKey === 'date') &&
+							value
+						) {
 							const date = new Date(String(value));
 							return Number.isNaN(date.getTime()) ? value : date;
 						}

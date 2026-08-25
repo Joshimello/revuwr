@@ -86,7 +86,10 @@
 									>
 									<Table.Cell>
 										<div class="py-2">
-											<MemberTable value={response.response} />
+											<MemberTable
+												value={response.response}
+												question={response.expand?.question}
+											/>
 										</div>
 									</Table.Cell>
 								</Table.Row>
@@ -97,7 +100,7 @@
 									>
 									<Table.Cell>
 										<div class="py-2">
-											<ActivityTable value={response.response} />
+											<ActivityTable value={response.response} question={response.expand?.question} />
 										</div>
 									</Table.Cell>
 								</Table.Row>

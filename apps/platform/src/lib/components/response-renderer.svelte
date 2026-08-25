@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
-	import * as Table from '$lib/components/ui/table';
 	import { pbImage } from '$lib/pocketbase/client';
 	import type { AnswersResponse, QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
 	import BudgetRenderer from './budget-renderer.svelte';
+	import ActivityTable from './activity-table.svelte';
+	import MemberTable from './member-table.svelte';
 
 	type ExpandedAnswer = AnswersResponse<
 		any,
 		{
-			question: QuestionsResponse<any>;
+			question: QuestionsResponse<any, any>;
 		}
 	>;
 
@@ -50,30 +51,22 @@
 				<BudgetRenderer data={response} />
 			</Dialog.Content>
 		</Dialog.Root>
-	{:else if ['member', 'activity'].includes(question.type)}
+	{:else if question.type === 'member'}
 		<Dialog.Root>
 			<Dialog.Trigger let:builder asChild>
 				<Button builders={[builder]} variant="outline">Open Table</Button>
 			</Dialog.Trigger>
 			<Dialog.Content class="max-w-screen">
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							{#each Object.keys(response[0] ?? {}) as key}
-								<Table.Head>{key}</Table.Head>
-							{/each}
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each response as row}
-							<Table.Row>
-								{#each Object.values(row ?? {}) as value}
-									<Table.Cell>{value}</Table.Cell>
-								{/each}
-							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
+				<MemberTable value={response} {question} />
+			</Dialog.Content>
+		</Dialog.Root>
+	{:else if question.type === 'activity'}
+		<Dialog.Root>
+			<Dialog.Trigger let:builder asChild>
+				<Button builders={[builder]} variant="outline">Open Table</Button>
+			</Dialog.Trigger>
+			<Dialog.Content class="max-w-screen">
+				<ActivityTable value={response} {question} />
 			</Dialog.Content>
 		</Dialog.Root>
 	{:else if question.type == 'file'}

@@ -2,54 +2,112 @@
 	import { page } from '$app/stores';
 	import CollegePicker from '$lib/components/college-picker.svelte';
 	import CountryPicker from '$lib/components/country-picker.svelte';
-	import { Badge } from '$lib/components/ui/badge';
+	import DepartmentPicker from '$lib/components/department-picker.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import * as Table from '$lib/components/ui/table';
-	import { m } from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import {
+		getMemberDisplayValue,
+		getMemberFieldLabel,
+		isMemberOptionsV2,
+		memberRowFromProfile,
+		memberTypeMatchesOccupation,
+		validateMemberAnswer,
+		type MemberAnswerRowV2,
+		type MemberFieldDefinition,
+		type MemberQuestionOptionsV2
+	} from '@repo/form-schema';
 	import { CirclePlus, Edit, Trash } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 
 	export let question: QuestionsResponse;
-	const options = question.options as {
-		isControlCount: boolean;
-		minCount: number;
-		maxCount: number;
-	};
-
 	export let disabled = false;
-	export let value: {
-		name: string;
-		username: string;
-		email: string;
-		phone: string;
-		department: string;
-		country: string;
-	}[];
+	export let value: MemberAnswerRowV2[] | null | undefined;
 
-	export const checkValid = () => {
-		if (value == null || disabled) {
-			return [false, ''];
-		}
-		if (options.isControlCount && value && value.length < options.minCount) {
-			return [false, m.member_at_least_required({ count: options.minCount })];
-		}
-		if (options.isControlCount && value && value.length > options.maxCount) {
-			return [false, m.member_maximum_allowed({ count: options.maxCount })];
-		}
-		if (question.required && value.length == 0) {
-			return [false, m.member_please_fill_field()];
-		}
-		return [true, ''];
-	};
-
+	type LegacyOptions = { isControlCount?: boolean; minCount?: number; maxCount?: number };
+	const rawOptions = question.options as LegacyOptions | MemberQuestionOptionsV2;
+	const v2Options = isMemberOptionsV2(rawOptions) ? rawOptions : null;
+	const legacyFields: MemberFieldDefinition[] = [
+		{ id: 'name', type: 'text', label: 'Name', required: true, builtIn: true },
+		{ id: 'username', type: 'text', label: 'Student / Staff ID', required: true, builtIn: true },
+		{ id: 'email', type: 'email', label: 'Email', required: true, builtIn: true },
+		{ id: 'phone', type: 'phone', label: 'Phone', required: true, builtIn: true },
+		{ id: 'department', type: 'college', label: 'Department', required: true, builtIn: true },
+		{ id: 'country', type: 'country', label: 'Country', required: true, builtIn: true }
+	];
+	const fields = v2Options?.fields ?? legacyFields;
+	const identifierField = v2Options ? 'identifier' : 'username';
+	const locale = getLocale() === 'en' ? 'en' : 'zh';
 	const { user } = $page.data;
 
+	let newMember: MemberAnswerRowV2 = emptyRow();
+	let open = false;
+	let editIndex = -1;
+
+	function emptyRow(): MemberAnswerRowV2 {
+		return Object.fromEntries(fields.map((field) => [field.id, field.type === 'boolean' ? '' : '']));
+	}
+
+	function fieldLabel(field: MemberFieldDefinition): string {
+		return v2Options
+			? getMemberFieldLabel(field, v2Options.memberType, locale)
+			: field.label ?? field.id;
+	}
+
+	function displayValue(field: MemberFieldDefinition, row: MemberAnswerRowV2): string {
+		return v2Options
+			? getMemberDisplayValue(field, row[field.id], locale)
+			: String(row[field.id] ?? '');
+	}
+
+	function legacyValid(): [boolean, string] {
+		const options = rawOptions as LegacyOptions;
+		if (value == null || disabled) return [false, ''];
+		if (options.isControlCount && value.length < (options.minCount ?? 0)) {
+			return [false, `Please add at least ${options.minCount ?? 0} members`];
+		}
+		if (options.isControlCount && value.length > (options.maxCount ?? Number.POSITIVE_INFINITY)) {
+			return [false, `Please add at most ${options.maxCount} members`];
+		}
+		if (question.required && value.length === 0) return [false, 'Please add at least one member'];
+		return [true, ''];
+	}
+
+	export const checkValid = (): [boolean, string] => {
+		if (!v2Options) return legacyValid();
+		const result = validateMemberAnswer(v2Options, value, question.required);
+		return [result.valid, result.error?.message ?? ''];
+	};
+
+	$: rowValidation = v2Options
+		? validateMemberAnswer(
+				{ ...v2Options, isControlCount: false, minCount: 0, maxCount: 0 },
+				[newMember],
+				true
+			)
+		: { valid: legacyFields.every((field) => String(newMember[field.id] ?? '').trim()) };
+	$: duplicateIdentifier =
+		value?.some(
+			(member, index) =>
+				member[identifierField] === newMember[identifierField] && index !== editIndex
+		) ?? false;
+	$: rowIsValid = rowValidation.valid && !duplicateIdentifier;
+	$: firstRowIsApplicant =
+		Boolean(value?.length) &&
+		value?.[0]?.[identifierField] === user.username &&
+		(!v2Options || memberTypeMatchesOccupation(v2Options.memberType, user.occupation));
+
 	onMount(() => {
-		if (!value) {
+		if (value != null) return;
+		if (v2Options) {
+			value = memberTypeMatchesOccupation(v2Options.memberType, user.occupation)
+				? [memberRowFromProfile(v2Options, user as Record<string, unknown>)]
+				: [];
+		} else {
 			value = [
 				{
 					name: user.name,
@@ -63,67 +121,46 @@
 		}
 	});
 
-	let newMember = {
-		name: '',
-		username: '',
-		email: '',
-		phone: '',
-		department: '',
-		country: ''
-	};
+	function startAdd() {
+		editIndex = -1;
+		newMember = emptyRow();
+		open = true;
+	}
 
-	let open = false;
-	let editIndex = -1;
-
-	const phoneRegex = /^(?:\+8869\d{8}|09\d{8})$/;
-	const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-	$: isPhoneValid = phoneRegex.test(newMember.phone);
-	$: isEmailValid = emailRegex.test(newMember.email);
-	$: isDuplicateUsername =
-		value &&
-		value.some((member, index) => member.username === newMember.username && index !== editIndex);
-	$: isFormValid =
-		newMember.name &&
-		newMember.username &&
-		newMember.department &&
-		newMember.country &&
-		isPhoneValid &&
-		isEmailValid &&
-		!isDuplicateUsername;
-
-	const handleCollegeChange = (value: string) => {
-		newMember.department = value;
-	};
-	const handleCountryChange = (value: string) => {
-		newMember.country = value;
-	};
-
-	const handleAdd = () => {
-		open = false;
-		if (editIndex >= 0) {
-			// Editing existing member
-			value[editIndex] = { ...newMember };
-			value = [...value]; // Trigger reactivity
-			editIndex = -1;
-		} else {
-			// Adding new member
-			value = [...value, newMember];
-		}
-		newMember = {
-			name: '',
-			username: '',
-			email: '',
-			phone: '',
-			department: '',
-			country: ''
-		};
-	};
-
-	const handleEdit = (index: number) => {
+	function handleEdit(index: number) {
+		if (!value) return;
 		editIndex = index;
 		newMember = { ...value[index] };
 		open = true;
-	};
+	}
+
+	function handleSaveRow() {
+		if (!rowIsValid) return;
+		if (editIndex >= 0 && value) {
+			value[editIndex] = { ...newMember };
+			value = [...value];
+		} else {
+			value = [...(value ?? []), { ...newMember }];
+		}
+		open = false;
+		editIndex = -1;
+		newMember = emptyRow();
+	}
+
+	function setBoolean(fieldId: string, rawValue: string) {
+		newMember = {
+			...newMember,
+			[fieldId]: rawValue === '' ? '' : rawValue === 'true'
+		};
+	}
+
+	function handleBooleanChange(fieldId: string, event: Event) {
+		setBoolean(fieldId, (event.currentTarget as HTMLSelectElement).value);
+	}
+
+	function setString(fieldId: string, selected: string) {
+		newMember = { ...newMember, [fieldId]: selected };
+	}
 </script>
 
 {#if value}
@@ -132,47 +169,29 @@
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
-						<Table.Head class="whitespace-nowrap">{m.member_field_member()}</Table.Head>
-						<Table.Head class="whitespace-nowrap">{m.member_field_contact()}</Table.Head>
-						<Table.Head class="whitespace-nowrap">{m.member_field_dept_grade()}</Table.Head>
-						<Table.Head class="whitespace-nowrap">{m.member_field_country()}</Table.Head>
+						{#each fields as field}
+							<Table.Head class="whitespace-nowrap">{fieldLabel(field)}</Table.Head>
+						{/each}
 						<Table.Head></Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
 					{#each value as member, index}
 						<Table.Row>
-							<Table.Cell class="whitespace-nowrap">
-								<div class="font-medium">{member.name}</div>
-								<div class="hidden text-sm text-muted-foreground md:inline">
-									{member.username}
-								</div>
-							</Table.Cell>
-							<Table.Cell class="whitespace-nowrap">
-								<div class="font-medium">{member.email}</div>
-								<div class="hidden text-sm text-muted-foreground md:inline">
-									{member.phone}
-								</div>
-							</Table.Cell>
-							<Table.Cell class="whitespace-nowrap">
-								<div class="font-medium">{member.department}</div>
-							</Table.Cell>
-							<Table.Cell class="whitespace-nowrap">
-								<Badge variant="secondary">{member.country}</Badge>
-							</Table.Cell>
-							<Table.Cell class="text-end">
+							{#each fields as field}
+								<Table.Cell class="whitespace-nowrap">{displayValue(field, member)}</Table.Cell>
+							{/each}
+							<Table.Cell>
 								<div class="flex items-center gap-1">
 									<Button {disabled} size="icon" variant="ghost" on:click={() => handleEdit(index)}>
 										<Edit size="16" />
 									</Button>
-									{#if index > 0}
+									{#if !(index === 0 && firstRowIsApplicant)}
 										<Button
 											{disabled}
 											size="icon"
 											variant="ghost"
-											on:click={() => {
-												value = value.filter((_, i) => i !== index);
-											}}
+											on:click={() => (value = value?.filter((_, rowIndex) => rowIndex !== index))}
 										>
 											<Trash size="16" />
 										</Button>
@@ -184,74 +203,75 @@
 				</Table.Body>
 			</Table.Root>
 		</div>
+
 		<div class="flex justify-center border-t p-1">
-			<Dialog.Root bind:open>
-				<Dialog.Trigger asChild let:builder>
-					<Button {disabled} variant="ghost" class="w-full" builders={[builder]}>
-						<CirclePlus size="16" />
-						{m.member_add_member()}
-					</Button>
-				</Dialog.Trigger>
-				<Dialog.Content>
-					<Dialog.Header>
-						<Dialog.Title>
-							{editIndex >= 0 ? m.member_editing_member() : m.member_adding_new_member()}
-						</Dialog.Title>
-						<Dialog.Description></Dialog.Description>
-					</Dialog.Header>
-					<div class="grid grid-cols-1 gap-2 md:grid-cols-2">
-						<div class="">
-							<Label>{m.member_name()}</Label>
-							<Input bind:value={newMember.name} />
-						</div>
-						<div class="">
-							<Label>
-								{m.member_student_staff_id()}
-								{#if newMember.username && isDuplicateUsername}
-									<span class="text-destructive">{m.member_username_exists()}</span>
-								{/if}
-							</Label>
-							<Input bind:value={newMember.username} />
-						</div>
-						<div class="">
-							<Label>
-								{m.member_email()}
-								{#if newMember.email && !isEmailValid}
-									<span class="text-destructive">{m.member_invalid_email()}</span>
-								{/if}
-							</Label>
-							<Input bind:value={newMember.email} />
-						</div>
-						<div class="">
-							<Label>
-								{m.member_phone_number()}
-								{#if newMember.phone && !isPhoneValid}
-									<span class="text-destructive">{m.member_invalid_phone()}</span>
-								{/if}
-							</Label>
-							<Input bind:value={newMember.phone} />
-						</div>
-						<div class="md:col-span-2">
-							<Label>{m.member_department()}</Label>
-							<CollegePicker
-								bind:value={newMember.department}
-								onCollegeChange={handleCollegeChange}
-							/>
-						</div>
-						<div class="md:col-span-2">
-							<Label>{m.member_country()}</Label>
-							<CountryPicker
-								bind:value={newMember.country}
-								onCountryChange={handleCountryChange}
-								lang="en"
-							/>
-						</div>
-						<Button class="mt-6 md:col-span-2" on:click={handleAdd} disabled={!isFormValid}>
-							{editIndex >= 0 ? m.member_update_member_button() : m.member_add_member_button()}
-						</Button>
-					</div>
-				</Dialog.Content>
-			</Dialog.Root>
+			<Button {disabled} variant="ghost" class="w-full" on:click={startAdd}>
+				<CirclePlus size="16" /> Add member
+			</Button>
 		</div>
 	</div>
+
+	<Dialog.Root bind:open>
+		<Dialog.Content>
+			<Dialog.Header>
+				<Dialog.Title>{editIndex >= 0 ? 'Edit member' : 'Add member'}</Dialog.Title>
+				<Dialog.Description>
+					{#if duplicateIdentifier}A member with this ID already exists.{/if}
+				</Dialog.Description>
+			</Dialog.Header>
+			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+				{#each fields as field}
+					<div class:md:col-span-2={['college', 'department', 'country'].includes(field.type)}>
+						<Label>{fieldLabel(field)}{field.required ? ' *' : ''}</Label>
+						{#if field.type === 'college'}
+							<CollegePicker
+								value={String(newMember[field.id] ?? '')}
+								onCollegeChange={(selected) => setString(field.id, selected)}
+							/>
+						{:else if field.type === 'department'}
+							<DepartmentPicker
+								value={String(newMember[field.id] ?? '')}
+								lang={locale}
+								onDepartmentChange={(selected) => setString(field.id, selected)}
+							/>
+						{:else if field.type === 'country'}
+							<CountryPicker
+								value={String(newMember[field.id] ?? '')}
+								lang={locale}
+								onCountryChange={(selected) => setString(field.id, selected)}
+							/>
+						{:else if field.type === 'select'}
+							<select
+								bind:value={newMember[field.id]}
+								class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+							>
+								<option value="">Select…</option>
+								{#each field.choices ?? [] as choice}
+									<option value={choice.id}>{choice.label}</option>
+								{/each}
+							</select>
+						{:else if field.type === 'boolean'}
+							<select
+								value={newMember[field.id] === '' ? '' : String(newMember[field.id])}
+								on:change={(event) => handleBooleanChange(field.id, event)}
+								class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+							>
+								<option value="">Select…</option>
+								<option value="true">Yes</option>
+								<option value="false">No</option>
+							</select>
+						{:else}
+							<Input
+								type={field.type === 'email' ? 'email' : 'text'}
+								bind:value={newMember[field.id]}
+							/>
+						{/if}
+					</div>
+				{/each}
+				<Button class="mt-3 md:col-span-2" disabled={!rowIsValid} on:click={handleSaveRow}>
+					{editIndex >= 0 ? 'Update member' : 'Add member'}
+				</Button>
+			</div>
+		</Dialog.Content>
+	</Dialog.Root>
 {/if}

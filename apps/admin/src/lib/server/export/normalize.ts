@@ -17,6 +17,15 @@ import type {
 import { getAnswerDisplayState, stripHtml, type ExpandedAnswer } from '$lib/response-display';
 import { calculateBudgetValues, getResponseRepresentation } from '$lib/response-repr';
 import { getExportLabels } from './labels';
+import {
+	getActivityDisplayValue,
+	getActivityFieldLabel,
+	getActivityRowNumberLabel,
+	getMemberDisplayValue,
+	getMemberFieldLabel,
+	isActivityOptionsV2,
+	isMemberOptionsV2
+} from '@repo/form-schema';
 
 export type ExportQuestion = QuestionsResponse<Record<string, unknown>, Record<string, unknown>>;
 export type ExportAnswer = AnswersResponse<
@@ -168,6 +177,69 @@ function formatAnswer(
 	}
 
 	if (question.type === 'member' || question.type === 'activity') {
+		if (question.type === 'member' && isMemberOptionsV2(question.options)) {
+			const memberOptions = question.options;
+			const memberLocale = locale === 'zh-tw' ? 'zh-tw' : 'en';
+			const tableRows = Array.isArray(answer.response)
+				? answer.response.filter(isRecord).map((row) =>
+						Object.fromEntries(
+							memberOptions.fields.map((field) => {
+								let value = getMemberDisplayValue(field, row[field.id], memberLocale);
+								if (field.type === 'country') value = getCountryName(value, locale);
+								return [field.id, value];
+							})
+						)
+					)
+				: [];
+			return {
+				value: tableRows
+					.map(
+						(row, index) =>
+							`${index + 1}. ${memberOptions.fields
+								.map(
+									(field) =>
+										`${getMemberFieldLabel(field, memberOptions.memberType, memberLocale)}: ${row[field.id] ?? ''}`
+								)
+								.join(' | ')}`
+					)
+					.join('\n'),
+				files: [],
+				tableRows
+			};
+		}
+		if (question.type === 'activity' && isActivityOptionsV2(question.options)) {
+			const activityOptions = question.options;
+			const activityLocale = locale === 'zh-tw' ? 'zh-tw' : 'en';
+			const fields = activityOptions.fields.filter((field) => field.enabled);
+			const tableRows = Array.isArray(answer.response)
+				? answer.response.filter(isRecord).map((row, index) => ({
+						...(activityOptions.showRowNumber ? { __sequence: index + 1 } : {}),
+						...Object.fromEntries(
+							fields.map((field) => [
+								field.id,
+								getActivityDisplayValue(field, row[field.id], activityLocale)
+							])
+						)
+					}))
+				: [];
+			return {
+				value: tableRows
+					.map((row, index) =>
+						[
+							...(activityOptions.showRowNumber
+								? [`${getActivityRowNumberLabel(activityOptions, activityLocale)}: ${index + 1}`]
+								: []),
+							...fields.map(
+								(field) =>
+									`${getActivityFieldLabel(field, activityLocale)}: ${(row as Record<string, unknown>)[field.id] ?? ''}`
+							)
+						].join(' | ')
+					)
+					.join('\n'),
+				files: [],
+				tableRows
+			};
+		}
 		const keys =
 			question.type === 'member'
 				? ['name', 'username', 'email', 'phone', 'department', 'country']
@@ -229,15 +301,55 @@ export function normalizeApplicationExport(
 	const normalizedQuestions: NormalizedExportQuestion[] = questions
 		.filter((question) => selectedQuestionIds.has(question.id) && question.type !== 'info')
 		.sort((first, second) => first.page - second.page || first.count - second.count)
-		.map((question, index) => ({
-			id: question.id,
-			label: `${labels.question} ${index + 1} - ${stripHtml(question.title) || question.id}`,
-			title: stripHtml(question.title) || question.id,
-			type: question.type,
-			page: question.page || 1,
-			count: question.count || index + 1,
-			required: question.required
-		}));
+		.map((question, index) => {
+			const memberOptions = isMemberOptionsV2(question.options) ? question.options : null;
+			const activityOptions = isActivityOptionsV2(question.options) ? question.options : null;
+			return {
+				id: question.id,
+				label: `${labels.question} ${index + 1} - ${stripHtml(question.title) || question.id}`,
+				title: stripHtml(question.title) || question.id,
+				type: question.type,
+				page: question.page || 1,
+				count: question.count || index + 1,
+				required: question.required,
+				tableColumns:
+					question.type === 'member' && memberOptions
+						? memberOptions.fields.map((field) => ({
+								key: field.id,
+								label: getMemberFieldLabel(
+									field,
+									memberOptions.memberType,
+									request.locale === 'zh-tw' ? 'zh-tw' : 'en'
+								)
+							}))
+						: question.type === 'activity' && activityOptions
+							? [
+									...(activityOptions.showRowNumber
+										? [
+												{
+													key: '__sequence',
+													label: getActivityRowNumberLabel(
+														activityOptions,
+														request.locale === 'zh-tw' ? 'zh-tw' : 'en'
+													),
+													type: 'rowNumber'
+												}
+											]
+										: []),
+									...activityOptions.fields
+										.filter((field) => field.enabled)
+										.map((field) => ({
+											key: field.id,
+											label: getActivityFieldLabel(
+												field,
+												request.locale === 'zh-tw' ? 'zh-tw' : 'en'
+											),
+											type: field.type
+										}))
+								]
+							: undefined
+			};
+		});
 
 	const normalizedApplications: NormalizedExportApplication[] = applications.map((application) => {
 		const responder = application.expand?.responder;

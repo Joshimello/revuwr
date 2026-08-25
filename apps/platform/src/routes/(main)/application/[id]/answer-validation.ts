@@ -1,6 +1,14 @@
 import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
 import { shouldShowConditionalQuestion } from './conditional-utils';
 import type { ExpandedResponse } from './types';
+import {
+	isActivityOptionsV2,
+	isMemberOptionsV2,
+	normalizeActivityAnswer,
+	normalizeMemberAnswer,
+	validateActivityAnswer,
+	validateMemberAnswer
+} from '@repo/form-schema';
 
 export type ValidationResult =
 	| { valid: true; code: null; message: '' }
@@ -457,8 +465,26 @@ export function validateAnswer(
 		case 'checkbox':
 			return validateCheckbox(question, response);
 		case 'member':
+			if (isMemberOptionsV2(question.options)) {
+				const result = validateMemberAnswer(question.options, response, question.required);
+				return result.valid
+					? valid()
+					: invalid(
+							result.error?.code ?? 'invalid_member',
+							result.error?.message ?? 'Invalid member'
+						);
+			}
 			return validateCountedArray(question, response, 'member');
 		case 'activity':
+			if (isActivityOptionsV2(question.options)) {
+				const result = validateActivityAnswer(question.options, response, question.required);
+				return result.valid
+					? valid()
+					: invalid(
+							result.error?.code ?? 'invalid_activity',
+							result.error?.message ?? 'Invalid activity'
+						);
+			}
 			return validateCountedArray(question, response, 'activity');
 		case 'file':
 			return validateFiles(question, response);
@@ -510,6 +536,12 @@ export function validateApplicationAnswers(
 }
 
 export function normalizeAnswerResponse(question: QuestionsResponse, response: unknown): unknown {
+	if (question.type === 'member' && isMemberOptionsV2(question.options)) {
+		return normalizeMemberAnswer(question.options, response);
+	}
+	if (question.type === 'activity' && isActivityOptionsV2(question.options)) {
+		return normalizeActivityAnswer(question.options, response);
+	}
 	if (question.type !== 'budget' || !Array.isArray(question.options) || !Array.isArray(response)) {
 		return response;
 	}

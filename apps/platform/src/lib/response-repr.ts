@@ -1,4 +1,13 @@
 import type { AnswersResponse, QuestionsResponse } from './pocketbase/pocketbase-types';
+import {
+	getActivityDisplayValue,
+	getActivityFieldLabel,
+	getActivityRowNumberLabel,
+	getMemberDisplayValue,
+	getMemberFieldLabel,
+	isActivityOptionsV2,
+	isMemberOptionsV2
+} from '@repo/form-schema';
 
 export type ExpandedAnswer = AnswersResponse<
 	unknown,
@@ -83,6 +92,26 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 			return '';
 
 		case 'member':
+			if (isMemberOptionsV2(question.options) && Array.isArray(response)) {
+				const memberOptions = question.options;
+				const fields = memberOptions.fields;
+				const csv = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+				const header = fields
+					.map((field) => csv(getMemberFieldLabel(field, memberOptions.memberType, 'en')))
+					.join(',');
+				const rows = response.map((row) =>
+					fields
+						.map((field) =>
+							csv(
+								typeof row === 'object' && row !== null
+									? getMemberDisplayValue(field, (row as Record<string, unknown>)[field.id], 'en')
+									: ''
+							)
+						)
+						.join(',')
+				);
+				return response.length ? [header, ...rows].join('\n') : '';
+			}
 			// For email: CSV format with member details
 			// Example output:
 			// "Name","Username","Email","Phone","Department","Country"
@@ -117,6 +146,42 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 			return '';
 
 		case 'activity':
+			if (isActivityOptionsV2(question.options) && Array.isArray(response)) {
+				const activityOptions = question.options;
+				const fields = activityOptions.fields.filter((field) => field.enabled);
+				const csv = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+				const header = [
+					...(activityOptions.showRowNumber
+						? [csv(getActivityRowNumberLabel(activityOptions, 'en'))]
+						: []),
+					...fields.map((field) => csv(getActivityFieldLabel(field, 'en')))
+				].join(',');
+				const rows = response.map((row, index) => {
+					const record =
+						typeof row === 'object' && row !== null ? (row as Record<string, unknown>) : {};
+					return [
+						...(activityOptions.showRowNumber ? [csv(index + 1)] : []),
+						...fields.map((field) => {
+							const value = record[field.id];
+							if (field.type === 'date' && typeof value === 'string' && value) {
+								const date = new Date(`${value}T00:00:00Z`);
+								if (!Number.isNaN(date.getTime())) {
+									return csv(
+										new Intl.DateTimeFormat('en-US', {
+											year: 'numeric',
+											month: 'short',
+											day: 'numeric',
+											timeZone: 'UTC'
+										}).format(date)
+									);
+								}
+							}
+							return csv(getActivityDisplayValue(field, value, 'en'));
+						})
+					].join(',');
+				});
+				return response.length ? [header, ...rows].join('\n') : '';
+			}
 			// For email: CSV format with activity details
 			// Example output:
 			// "Date","Time","Topic","Format","Location","Notes"

@@ -18,6 +18,7 @@
         "@fontsource/geist-mono": "^5.2.8",
         "@inlang/paraglide-sveltekit": "0.11.0",
         "@internationalized/date": "3.7.0",
+        "@repo/form-schema": "workspace:*",
         "archiver": "^8.0.0",
         "cheerio": "^1.2.0",
         "clsx": "^2.1.1",
@@ -81,6 +82,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@internationalized/date": "3.7.0",
+        "@repo/form-schema": "workspace:*",
         "clsx": "^2.1.1",
         "mode-watcher": "^0.4.1",
         "resend": "^4.8.0",
@@ -140,6 +142,10 @@
         "eslint-config-turbo": "^2.9.16",
         "eslint-plugin-svelte": "^2.35.1",
       },
+    },
+    "packages/form-schema": {
+      "name": "@repo/form-schema",
+      "version": "0.0.0",
     },
   },
   "overrides": {
@@ -412,6 +418,8 @@
     "@remirror/core-constants": ["@remirror/core-constants@3.0.0", "", {}, "sha512-42aWfPrimMfDKDi4YegyS7x+/0tlzaqwPQCULLanv3DMIlu96KTJR0fM5isWX2UViOqlGnX6YFgqWepcX+XMNg=="],
 
     "@repo/eslint-config": ["@repo/eslint-config@workspace:packages/config-eslint"],
+
+    "@repo/form-schema": ["@repo/form-schema@workspace:packages/form-schema"],
 
     "@rollup/plugin-commonjs": ["@rollup/plugin-commonjs@29.0.3", "", { "dependencies": { "@rollup/pluginutils": "^5.0.1", "commondir": "^1.0.1", "estree-walker": "^2.0.2", "fdir": "^6.2.0", "is-reference": "1.2.1", "magic-string": "^0.30.3", "picomatch": "^4.0.2" }, "peerDependencies": { "rollup": "^2.68.0||^3.0.0||^4.0.0" }, "optionalPeers": ["rollup"] }, "sha512-ZaOxZceP7SOUW7Lqw5IRVweSQYWaeIPnXIGLiB690EBA3FGJTO40EEr2L5yZplJWsgTCogILRSpcAe7+U0Otdg=="],
 

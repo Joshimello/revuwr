@@ -26,20 +26,14 @@ type ExpandedEvent = EventsResponse<
 
 export async function getAuthenticatedAdmin(request: Request): Promise<TypedPocketBase> {
 	const pb = new PocketBase(PUBLIC_PB_URL) as TypedPocketBase;
-	pb.authStore.loadFromCookie(request.headers.get('cookie') || '');
+	const authorization = request.headers.get('authorization');
+	if (authorization?.startsWith('Bearer ')) {
+		pb.authStore.save(authorization.slice('Bearer '.length));
+	} else {
+		pb.authStore.loadFromCookie(request.headers.get('cookie') || '');
+	}
 
 	if (!pb.authStore.isValid || !pb.authStore.isSuperuser) {
-		throw new ExportRequestError('Unauthorized', 401);
-	}
-
-	try {
-		await pb.collection('_superusers').authRefresh();
-	} catch {
-		pb.authStore.clear();
-		throw new ExportRequestError('Your admin session has expired', 401);
-	}
-
-	if (!pb.authStore.isSuperuser) {
 		throw new ExportRequestError('Unauthorized', 401);
 	}
 

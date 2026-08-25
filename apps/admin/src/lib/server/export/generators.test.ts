@@ -11,6 +11,7 @@ import {
 } from './normalize';
 import { applicationExportRequestSchema } from './schema';
 import { generateApplicationWorkbook } from './xlsx';
+import { createActivityPreset, createMemberPreset } from '@repo/form-schema';
 
 const fields: ApplicationExportRequest['fields'] = {
 	application: ['serial', 'status'],
@@ -285,6 +286,176 @@ describe('application exports', () => {
 		expect(
 			normalizeForLocale('zh-tw').applications[0].answers[question.id].tableRows?.[0].country
 		).toBe('台灣');
+	});
+
+	it('normalizes and exports v2 member schemas with custom yes/no columns', async () => {
+		const options = createMemberPreset('teacher');
+		options.fields.push({
+			id: 'custom-community',
+			type: 'boolean',
+			label: '是否同時申請其它跨域富學社群',
+			required: true,
+			builtIn: false
+		});
+		const question = {
+			id: 'question-teachers',
+			title: 'Teachers',
+			type: 'member',
+			page: 1,
+			count: 1,
+			required: true,
+			options
+		} as unknown as ExportQuestion;
+		const application = {
+			id: 'application-1',
+			serial: 1,
+			status: 'submitted',
+			created: '2026-01-01T00:00:00.000Z',
+			submissionTime: '2026-01-02T00:00:00.000Z',
+			updated: '2026-01-03T00:00:00.000Z',
+			adminNote: '',
+			expand: {
+				responder: { id: 'user-1', name: 'Applicant', username: 'T001' },
+				response: [
+					{
+						id: 'answer-1',
+						question: question.id,
+						response: [
+							{
+								name: 'Professor Lin',
+								identifier: 'T001',
+								email: 'lin@example.edu',
+								college: '工學院',
+								department: '電機系',
+								title: 'full-time',
+								'custom-community': false
+							}
+						],
+						expand: { question }
+					}
+				]
+			}
+		} as unknown as ExportApplication;
+		const event = {
+			id: 'event-1',
+			name: 'Example Event',
+			responsePrefix: 'APP'
+		} as unknown as Parameters<typeof normalizeApplicationExport>[1];
+		const request: ApplicationExportRequest = {
+			eventId: event.id,
+			applicationIds: [application.id],
+			format: 'xlsx',
+			xlsxRepresentation: 'compact',
+			locale: 'zh-tw',
+			fields: { application: [], applicant: [], questionIds: [question.id] }
+		};
+		const normalized = normalizeApplicationExport(request, event, [question], [application]);
+
+		expect(normalized.questions[0].tableColumns?.map((column) => column.key)).toContain(
+			'custom-community'
+		);
+		expect(normalized.applications[0].answers[question.id].tableRows?.[0]).toMatchObject({
+			title: '專任',
+			'custom-community': '否'
+		});
+
+		const output = await generateApplicationWorkbook(normalized, request.fields, 'compact');
+		const workbook = new ExcelJS.Workbook();
+		await workbook.xlsx.load(
+			output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer
+		);
+		const worksheet = workbook.worksheets[0];
+		expect(
+			worksheet
+				.getRow(1)
+				.values.some((value) => String(value).includes('是否同時申請其它跨域富學社群'))
+		).toBe(true);
+	});
+
+	it('normalizes and exports the staff activity plan with derived session numbers', async () => {
+		const options = createActivityPreset('staff-plan');
+		const question = {
+			id: 'question-activities-v2',
+			title: 'Activity plan',
+			type: 'activity',
+			page: 1,
+			count: 1,
+			required: true,
+			options
+		} as unknown as ExportQuestion;
+		const application = {
+			id: 'application-1',
+			serial: 1,
+			status: 'submitted',
+			created: '2026-01-01T00:00:00.000Z',
+			submissionTime: '2026-01-02T00:00:00.000Z',
+			updated: '2026-01-03T00:00:00.000Z',
+			adminNote: '',
+			expand: {
+				responder: { id: 'user-1', name: 'Applicant', username: 'T001' },
+				response: [
+					{
+						id: 'answer-1',
+						question: question.id,
+						response: [
+							{
+								date: '2026-07-10',
+								method: '工作坊',
+								content: '討論教學重點',
+								speaker: 'XX 學系 XXX 教授',
+								note: ''
+							}
+						],
+						expand: { question }
+					}
+				]
+			}
+		} as unknown as ExportApplication;
+		const event = {
+			id: 'event-1',
+			name: 'Example Event',
+			responsePrefix: 'APP'
+		} as unknown as Parameters<typeof normalizeApplicationExport>[1];
+		const request: ApplicationExportRequest = {
+			eventId: event.id,
+			applicationIds: [application.id],
+			format: 'xlsx',
+			xlsxRepresentation: 'compact',
+			locale: 'zh-tw',
+			fields: { application: [], applicant: [], questionIds: [question.id] }
+		};
+		const normalized = normalizeApplicationExport(request, event, [question], [application]);
+
+		expect(normalized.questions[0].tableColumns?.map((column) => column.key)).toEqual([
+			'__sequence',
+			'date',
+			'method',
+			'content',
+			'speaker',
+			'note'
+		]);
+		expect(normalized.questions[0].tableColumns?.map((column) => column.label)).toEqual([
+			'場次',
+			'日期',
+			'實施方式',
+			'內容',
+			'邀請講者',
+			'備註'
+		]);
+		expect(normalized.applications[0].answers[question.id].tableRows?.[0]).toMatchObject({
+			__sequence: 1,
+			method: '工作坊',
+			content: '討論教學重點'
+		});
+
+		const output = await generateApplicationWorkbook(normalized, request.fields, 'compact');
+		const workbook = new ExcelJS.Workbook();
+		await workbook.xlsx.load(
+			output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer
+		);
+		const headers = workbook.worksheets[0].getRow(1).values.map(String);
+		expect(headers.some((value) => value.includes('場次'))).toBe(true);
+		expect(headers.some((value) => value.includes('邀請講者'))).toBe(true);
 	});
 
 	it('creates one worksheet with typed dates and file hyperlinks', async () => {

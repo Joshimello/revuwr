@@ -6,6 +6,7 @@
 		serializeActivityTime,
 		type ActivityTimePeriod
 	} from './activity-time';
+	import { createEventDispatcher } from 'svelte';
 
 	export let value = '';
 	export let label: string;
@@ -19,6 +20,7 @@
 	let minute = '';
 	let period: ActivityTimePeriod | '' = '';
 	let lastSyncedValue: string | undefined;
+	const dispatch = createEventDispatcher<{ valueChange: string }>();
 
 	$: if (value !== lastSyncedValue) {
 		const parts = parseActivityTime(value);
@@ -33,6 +35,7 @@
 			if (value !== '') {
 				lastSyncedValue = '';
 				value = '';
+				dispatch('valueChange', value);
 			}
 			return;
 		}
@@ -41,6 +44,7 @@
 		if (nextValue && nextValue !== value) {
 			lastSyncedValue = nextValue;
 			value = nextValue;
+			dispatch('valueChange', value);
 		}
 	};
 

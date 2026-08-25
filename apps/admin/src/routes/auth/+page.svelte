@@ -16,7 +16,11 @@
 
 		try {
 			await pb.admins.authWithPassword(email, password);
-			document.cookie = pb.authStore.exportToCookie({ httpOnly: false, secure: false });
+			document.cookie = pb.authStore.exportToCookie({
+				httpOnly: false,
+				secure: false,
+				path: '/'
+			});
 			goto(`${PUBLIC_BASE_PATH}/`, { invalidateAll: true });
 		} catch (err) {
 			if (err instanceof Error) {

@@ -219,6 +219,36 @@ function drawMemberTable(
 	drawAnswerTable(document, rows, columns);
 }
 
+function drawDynamicMemberTable(
+	document: PDFKit.PDFDocument,
+	rows: Record<string, ExportScalar>[],
+	columns: NonNullable<NormalizedApplicationExport['questions'][number]['tableColumns']>,
+	locale: NormalizedApplicationExport['locale']
+): void {
+	const identity = columns.filter((column) => ['name', 'identifier'].includes(column.key));
+	const remaining = columns.filter((column) => !identity.some((item) => item.key === column.key));
+	const groups =
+		columns.length <= 5
+			? [columns]
+			: Array.from({ length: Math.ceil(remaining.length / 3) }, (_, index) => [
+					...identity,
+					...remaining.slice(index * 3, index * 3 + 3)
+				]);
+
+	for (const group of groups) {
+		const width = BUDGET_TABLE_WIDTH / group.length;
+		drawAnswerTable(
+			document,
+			rows,
+			group.map((column) => ({
+				label: column.label,
+				width,
+				value: (row) => formatScalar(row[column.key], locale)
+			}))
+		);
+	}
+}
+
 function drawActivityTable(
 	document: PDFKit.PDFDocument,
 	rows: Record<string, ExportScalar>[],
@@ -267,6 +297,37 @@ function drawActivityTable(
 		}
 	];
 	drawAnswerTable(document, rows, columns);
+}
+
+function drawDynamicActivityTable(
+	document: PDFKit.PDFDocument,
+	rows: Record<string, ExportScalar>[],
+	columns: NonNullable<NormalizedApplicationExport['questions'][number]['tableColumns']>,
+	locale: NormalizedApplicationExport['locale']
+): void {
+	const sequence = columns.filter((column) => column.key === '__sequence');
+	const remaining = columns.filter((column) => column.key !== '__sequence');
+	const groups =
+		columns.length <= 5
+			? [columns]
+			: Array.from({ length: Math.ceil(remaining.length / 4) }, (_, index) => [
+					...sequence,
+					...remaining.slice(index * 4, index * 4 + 4)
+				]);
+
+	for (const group of groups) {
+		const width = BUDGET_TABLE_WIDTH / group.length;
+		drawAnswerTable(
+			document,
+			rows,
+			group.map((column) => ({
+				label: column.label,
+				width,
+				align: column.key === '__sequence' ? ('center' as const) : undefined,
+				value: (row) => formatScalar(row[column.key], locale)
+			}))
+		);
+	}
 }
 
 function drawBudgetTableHeader(
@@ -424,9 +485,17 @@ function questionBlock(
 	if (question.type === 'budget' && answer?.budgetRows?.length) {
 		drawBudgetTable(document, answer.budgetRows, answer.compactValue, labels, locale);
 	} else if (question.type === 'member' && answer?.tableRows?.length) {
-		drawMemberTable(document, answer.tableRows, labels, locale);
+		if (question.tableColumns?.length) {
+			drawDynamicMemberTable(document, answer.tableRows, question.tableColumns, locale);
+		} else {
+			drawMemberTable(document, answer.tableRows, labels, locale);
+		}
 	} else if (question.type === 'activity' && answer?.tableRows?.length) {
-		drawActivityTable(document, answer.tableRows, labels, locale);
+		if (question.tableColumns?.length) {
+			drawDynamicActivityTable(document, answer.tableRows, question.tableColumns, locale);
+		} else {
+			drawActivityTable(document, answer.tableRows, labels, locale);
+		}
 	} else if (answer?.files.length) {
 		for (const file of answer.files) {
 			ensureSpace(document, 22);

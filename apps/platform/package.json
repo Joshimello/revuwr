@@ -17,6 +17,7 @@
 		"machine-translate": "inlang machine translate --project project.inlang"
 	},
 	"dependencies": {
+		"@repo/form-schema": "workspace:*",
 		"@internationalized/date": "3.7.0",
 		"clsx": "^2.1.1",
 		"mode-watcher": "^0.4.1",

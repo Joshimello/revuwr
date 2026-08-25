@@ -1,4 +1,5 @@
 import type { AnswersResponse, QuestionsResponse } from './pocketbase/pocketbase-types';
+import { isMemberOptionsV2 } from '@repo/form-schema';
 
 export type ExpandedAnswer = AnswersResponse<
 	unknown,
@@ -85,6 +86,16 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 		case 'member':
 			// For CSV: pipe-separated IDs to avoid CSV delimiter conflicts
 			if (Array.isArray(response)) {
+				if (isMemberOptionsV2(question.options)) {
+					return response
+						.map((row) =>
+							typeof row === 'object' && row !== null && 'identifier' in row
+								? String(row.identifier || '')
+								: ''
+						)
+						.filter(Boolean)
+						.join('|');
+				}
 				const ids = response
 					.map((row: { username?: string; id?: string }) => row.username || row.id || '')
 					.filter(Boolean);

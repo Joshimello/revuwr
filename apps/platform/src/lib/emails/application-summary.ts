@@ -6,66 +6,97 @@ import { getResponseRepresentation } from '$lib/response-repr';
 function parseCSVToTable(csvString: string): string {
 	if (!csvString.trim()) return '';
 
-	const lines = csvString.trim().split('\n');
-	if (lines.length < 2) return '';
+	const records: string[][] = [];
+	let row: string[] = [];
+	let current = '';
+	let inQuotes = false;
+	const csv = csvString.trim();
 
-	const parseCSVLine = (line: string): string[] => {
-		const result: string[] = [];
-		let current = '';
-		let inQuotes = false;
-
-		for (let i = 0; i < line.length; i++) {
-			const char = line[i];
-
-			if (char === '"') {
-				if (inQuotes && line[i + 1] === '"') {
-					current += '"';
-					i++; // Skip next quote
-				} else {
-					inQuotes = !inQuotes;
-				}
-			} else if (char === ',' && !inQuotes) {
-				result.push(current.trim());
-				current = '';
+	for (let index = 0; index < csv.length; index += 1) {
+		const character = csv[index];
+		if (character === '"') {
+			if (inQuotes && csv[index + 1] === '"') {
+				current += '"';
+				index += 1;
 			} else {
-				current += char;
+				inQuotes = !inQuotes;
 			}
+		} else if (character === ',' && !inQuotes) {
+			row.push(current.trim());
+			current = '';
+		} else if ((character === '\n' || character === '\r') && !inQuotes) {
+			if (character === '\r' && csv[index + 1] === '\n') index += 1;
+			row.push(current.trim());
+			records.push(row);
+			row = [];
+			current = '';
+		} else {
+			current += character;
 		}
+	}
+	row.push(current.trim());
+	records.push(row);
 
-		result.push(current.trim());
-		return result;
-	};
+	if (records.length < 2) return '';
+	const [headers, ...rows] = records;
+	const escapeHtml = (value: string): string =>
+		value
+			.replaceAll('&', '&amp;')
+			.replaceAll('<', '&lt;')
+			.replaceAll('>', '&gt;')
+			.replaceAll('"', '&quot;')
+			.replaceAll("'", '&#39;');
+	const normalizedHeaders = headers.map((header) => header.trim().toLowerCase());
+	const identityColumnCount =
+		headers.length > 4 &&
+		normalizedHeaders[0] === 'name' &&
+		['id', 'username', 'student / staff id'].includes(normalizedHeaders[1])
+			? 2
+			: headers.length > 4 && ['session', '場次'].includes(normalizedHeaders[0])
+				? 1
+				: 0;
+	const columnGroups: number[][] = [];
+	const firstGroupSize = Math.min(4, headers.length);
+	columnGroups.push(Array.from({ length: firstGroupSize }, (_, index) => index));
+	for (let offset = firstGroupSize; offset < headers.length; ) {
+		const group = Array.from({ length: identityColumnCount }, (_, index) => index);
+		const availableColumns = 4 - identityColumnCount;
+		for (let index = offset; index < Math.min(offset + availableColumns, headers.length); index += 1) {
+			group.push(index);
+		}
+		columnGroups.push(group);
+		offset += availableColumns;
+	}
 
-	const headers = parseCSVLine(lines[0]);
-	const rows = lines.slice(1).map(parseCSVLine);
-
-	let tableHtml = `
-		<table style="width: 100%; border-collapse: collapse; margin: 10px 0;">
+	return columnGroups
+		.map((columnIndexes, groupIndex) => {
+			const columnWidth = `${(100 / columnIndexes.length).toFixed(2)}%`;
+			let tableHtml = `
+		<table style="width: 100%; border-collapse: collapse; table-layout: fixed; margin: ${groupIndex === 0 ? '10px' : '16px'} 0 10px;">
 			<thead>
 				<tr style="background-color: #f8f9fa;">`;
+			for (const columnIndex of columnIndexes) {
+				tableHtml += `<th width="${columnWidth}" style="width: ${columnWidth}; border: 1px solid #dee2e6; padding: 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; font-size: 13px; font-weight: 600;">${escapeHtml(headers[columnIndex] || '')}</th>`;
+			}
+			tableHtml += `</tr></thead><tbody>`;
 
-	headers.forEach((header) => {
-		tableHtml += `<th style="border: 1px solid #dee2e6; padding: 8px; text-align: left; font-weight: 600;">${header}</th>`;
-	});
+			rows.forEach((record, rowIndex) => {
+				const isGrandTotal = record[0] === 'Grand Total';
+				const background = isGrandTotal
+					? '#e3f2fd'
+					: rowIndex % 2 === 0
+						? '#ffffff'
+						: '#f8f9fa';
+				tableHtml += `<tr style="background-color: ${background}; ${isGrandTotal ? 'border-top: 2px solid #007bff;' : ''}">`;
+				for (const columnIndex of columnIndexes) {
+					tableHtml += `<td style="border: 1px solid #dee2e6; padding: 8px; vertical-align: top; overflow-wrap: break-word; white-space: pre-wrap; font-size: 14px; ${isGrandTotal ? 'font-weight: 700;' : ''}">${escapeHtml(record[columnIndex] || '')}</td>`;
+				}
+				tableHtml += `</tr>`;
+			});
 
-	tableHtml += `</tr></thead><tbody>`;
-
-	rows.forEach((row, index) => {
-		const isGrandTotal = row[0] === 'Grand Total';
-		const bgColor = isGrandTotal ? '#e3f2fd' : index % 2 === 0 ? '#ffffff' : '#f8f9fa';
-		const fontWeight = isGrandTotal ? 'font-weight: 700;' : '';
-		const borderTop = isGrandTotal ? 'border-top: 2px solid #007bff;' : '';
-
-		tableHtml += `<tr style="background-color: ${bgColor}; ${borderTop}">`;
-		row.forEach((cell) => {
-			tableHtml += `<td style="border: 1px solid #dee2e6; padding: 8px; ${fontWeight}">${cell || ''}</td>`;
-		});
-		tableHtml += `</tr>`;
-	});
-
-	tableHtml += `</tbody></table>`;
-
-	return tableHtml;
+			return `${tableHtml}</tbody></table>`;
+		})
+		.join('');
 }
 
 type ExpandedApplication = {

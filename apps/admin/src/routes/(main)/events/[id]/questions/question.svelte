@@ -169,6 +169,7 @@
 					bind:options={question.options}
 					{isEditing}
 					required={question.required}
+					questionId={question.id}
 				/>
 
 				{#if isEditing}

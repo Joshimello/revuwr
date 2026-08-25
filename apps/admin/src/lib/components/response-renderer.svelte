@@ -10,6 +10,16 @@
 	} from '$lib/response-display';
 	import { getResponseRepresentation } from '$lib/response-repr';
 	import BudgetRenderer from './budget-renderer.svelte';
+	import {
+		getActivityDisplayValue,
+		getActivityFieldLabel,
+		getActivityRowNumberLabel,
+		getMemberDisplayValue,
+		getMemberFieldLabel,
+		isActivityOptionsV2,
+		isMemberOptionsV2
+	} from '@repo/form-schema';
+	import { languageTag } from '$lib/paraglide/runtime';
 
 	type ResponseRendererVariant = 'detail' | 'table' | 'print';
 
@@ -35,6 +45,11 @@
 	$: shouldRenderValue = resolvedState === 'answered' || showStoredValue;
 	$: representation = getResponseRepresentation(data);
 	$: budgetResponse = response as Record<number, never>;
+	$: memberOptions = isMemberOptionsV2(question?.options) ? question.options : null;
+	$: activityOptions = isActivityOptionsV2(question?.options) ? question.options : null;
+	$: activityFields = activityOptions?.fields.filter((field) => field.enabled) ?? [];
+	let memberLocale: 'en' | 'zh-tw';
+	$: memberLocale = languageTag() === 'en' ? 'en' : 'zh-tw';
 
 	$: if (headless) {
 		repr = representation;
@@ -53,6 +68,21 @@
 			.replace(/([a-z])([A-Z])/g, '$1 $2')
 			.replaceAll('_', ' ')
 			.replace(/^./, (character) => character.toUpperCase());
+	}
+
+	function formatActivityValue(field: (typeof activityFields)[number], value: unknown): string {
+		if (field.type === 'date' && typeof value === 'string' && value) {
+			const date = new Date(`${value}T00:00:00Z`);
+			if (!Number.isNaN(date.getTime())) {
+				return new Intl.DateTimeFormat(memberLocale === 'zh-tw' ? 'zh-TW' : 'en-US', {
+					year: 'numeric',
+					month: 'short',
+					day: 'numeric',
+					timeZone: 'UTC'
+				}).format(date);
+			}
+		}
+		return getActivityDisplayValue(field, value, memberLocale);
 	}
 
 	function compactSummary(): string {
@@ -103,6 +133,64 @@
 	{:else if question.type === 'budget'}
 		<div class="overflow-x-auto">
 			<BudgetRenderer data={budgetResponse} headless={false} bind:repr />
+		</div>
+	{:else if question.type === 'member' && memberOptions && Array.isArray(response)}
+		<div class="overflow-x-auto rounded-md border">
+			<Table.Root class="min-w-max">
+				<Table.Header>
+					<Table.Row>
+						{#each memberOptions.fields as field}
+							<Table.Head class="min-w-32 whitespace-nowrap">
+								{getMemberFieldLabel(field, memberOptions.memberType, memberLocale)}
+							</Table.Head>
+						{/each}
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each response as row}
+						<Table.Row>
+							{#each memberOptions.fields as field}
+								<Table.Cell class="whitespace-nowrap align-top">
+									{getMemberDisplayValue(field, row?.[field.id], memberLocale)}
+								</Table.Cell>
+							{/each}
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+	{:else if question.type === 'activity' && activityOptions && Array.isArray(response)}
+		<div class="overflow-x-auto rounded-md border">
+			<Table.Root class="min-w-max">
+				<Table.Header>
+					<Table.Row>
+						{#if activityOptions.showRowNumber}
+							<Table.Head class="whitespace-nowrap">
+								{getActivityRowNumberLabel(activityOptions, memberLocale)}
+							</Table.Head>
+						{/if}
+						{#each activityFields as field}
+							<Table.Head class="min-w-32 whitespace-nowrap">
+								{getActivityFieldLabel(field, memberLocale)}
+							</Table.Head>
+						{/each}
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each response as row, index}
+						<Table.Row>
+							{#if activityOptions.showRowNumber}
+								<Table.Cell class="text-center font-medium">{index + 1}</Table.Cell>
+							{/if}
+							{#each activityFields as field}
+								<Table.Cell class="min-w-32 whitespace-pre-wrap align-top">
+									{formatActivityValue(field, row?.[field.id])}
+								</Table.Cell>
+							{/each}
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
 		</div>
 	{:else if ['member', 'activity'].includes(question.type) && Array.isArray(response)}
 		<div class="overflow-x-auto rounded-md border">

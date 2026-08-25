@@ -16,6 +16,7 @@
 		"typegen": "pocketbase-typegen --env --out ./src/lib/pocketbase/pocketbase-types.ts"
 	},
 	"dependencies": {
+		"@repo/form-schema": "workspace:*",
 		"@fontsource/geist-mono": "^5.2.8",
 		"@inlang/paraglide-sveltekit": "0.11.0",
 		"@internationalized/date": "3.7.0",

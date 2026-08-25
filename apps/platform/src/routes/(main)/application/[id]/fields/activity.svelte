@@ -10,38 +10,40 @@
 	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
 	import { CirclePlus, Edit, Trash } from 'lucide-svelte';
 	import { onMount } from 'svelte';
+	import { isActivityOptionsV2 } from '@repo/form-schema';
+	import ActivityV2 from './activity-v2.svelte';
 	import ActivityTimeSelect from './activity-time-select.svelte';
 	import { formatActivityTime } from './activity-time';
 
 	export let question: QuestionsResponse;
-	const options = question.options as {
+	const legacyOptions = question.options as {
 		isControlCount: boolean;
 		minCount: number;
 		maxCount: number;
 	};
+	$: v2Options = isActivityOptionsV2(question.options) ? question.options : null;
+	let v2Component: { checkValid: () => [boolean, string] } | undefined;
 
 	export let disabled = false;
-	export let value: {
-		date: string;
-		startTime: string;
-		endTime: string;
-		topic: string;
-		form: string;
-		location: string;
-		note: string;
-	}[];
+	// Legacy and schema-driven activity rows intentionally have different shapes.
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	export let value: any[];
 
 	export const checkValid = () => {
+		if (v2Options) return v2Component?.checkValid() ?? [false, ''];
 		if (value == null || disabled) {
 			return [false, ''];
 		}
 		if (
-			options.isControlCount &&
-			(value.length < options.minCount || value.length > options.maxCount)
+			legacyOptions.isControlCount &&
+			(value.length < legacyOptions.minCount || value.length > legacyOptions.maxCount)
 		) {
 			return [
 				false,
-				m.activity_sessions_required({ min: options.minCount, max: options.maxCount })
+				m.activity_sessions_required({
+					min: legacyOptions.minCount,
+					max: legacyOptions.maxCount
+				})
 			];
 		}
 		if (question.required && value.length == 0) {
@@ -106,7 +108,15 @@
 	};
 </script>
 
-{#if value}
+{#if v2Options}
+	<ActivityV2
+		bind:this={v2Component}
+		{question}
+		options={v2Options}
+		{disabled}
+		bind:value
+	/>
+{:else if value}
 	<div class="rounded-md border">
 		<div class="overflow-x-auto">
 			<Table.Root>
