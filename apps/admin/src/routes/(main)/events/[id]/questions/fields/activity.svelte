@@ -143,6 +143,19 @@
 		);
 		updateFields(fields);
 	}
+
+	function updateV2Count(key: 'minCount' | 'maxCount', event: Event) {
+		if (!v2) return;
+		const input = event.target as HTMLInputElement;
+		if (input.value === '') return;
+		options = { ...v2, [key]: input.valueAsNumber };
+	}
+
+	function finishV2Count(key: 'minCount' | 'maxCount', event: Event) {
+		if (!v2) return;
+		const input = event.target as HTMLInputElement;
+		if (input.value === '') options = { ...v2, [key]: 0 };
+	}
 </script>
 
 {#if v2}
@@ -297,9 +310,25 @@
 				<Checkbox bind:checked={v2.isControlCount} disabled={hasAnswers} />
 				<span>{m.control_activity_count()}</span>
 				{#if v2.isControlCount}
-					<Input type="number" bind:value={v2.minCount} class="h-8 w-20" min="0" disabled={hasAnswers} />
+					<Input
+						type="number"
+						value={v2.minCount}
+						class="h-8 w-20"
+						min="0"
+						disabled={hasAnswers}
+						on:input={(event) => updateV2Count('minCount', event)}
+						on:blur={(event) => finishV2Count('minCount', event)}
+					/>
 					<span>{m.range_to()}</span>
-					<Input type="number" bind:value={v2.maxCount} class="h-8 w-20" min="0" disabled={hasAnswers} />
+					<Input
+						type="number"
+						value={v2.maxCount}
+						class="h-8 w-20"
+						min="0"
+						disabled={hasAnswers}
+						on:input={(event) => updateV2Count('maxCount', event)}
+						on:blur={(event) => finishV2Count('maxCount', event)}
+					/>
 				{/if}
 			</div>
 		{/if}
