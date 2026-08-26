@@ -11,6 +11,7 @@ COPY package.json bun.lock ./
 COPY apps/admin/package.json apps/admin/package.json
 COPY apps/platform/package.json apps/platform/package.json
 COPY packages/config-eslint/package.json packages/config-eslint/package.json
+COPY packages/form-schema/package.json packages/form-schema/package.json
 RUN bun install --frozen-lockfile --ignore-scripts
 
 FROM deps AS build
