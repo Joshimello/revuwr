@@ -23,6 +23,28 @@ type ExpandedEvent = EventsResponse<
 	}
 >;
 
+const localizeQuestionSchemaError = (error: string) => {
+	const messages: Record<string, () => string> = {
+		'Add at least one member column.': m.member_schema_at_least_one,
+		'Member count must use non-negative whole numbers with maximum at least minimum.':
+			m.member_schema_count,
+		'Member column IDs must be unique.': m.member_schema_unique_ids,
+		'Preset member columns must remain required.': m.member_schema_preset_required,
+		'Custom member columns need a label.': m.member_schema_custom_label,
+		'Dropdown member columns need at least one choice.': m.member_schema_dropdown_choice,
+		'Dropdown choices need unique IDs and non-empty labels.': m.schema_dropdown_unique_choices,
+		'Enable at least one activity column.': m.activity_schema_at_least_one,
+		'Activity count must use non-negative whole numbers with maximum at least minimum.':
+			m.activity_schema_count,
+		'Activity column IDs must be unique.': m.activity_schema_unique_ids,
+		'Activity column IDs cannot use the reserved session key.': m.activity_schema_reserved_id,
+		'Custom activity columns need a label.': m.activity_schema_custom_label,
+		'Dropdown activity columns need at least one choice.': m.activity_schema_dropdown_choice
+	};
+
+	return messages[error]?.() ?? error;
+};
+
 export const createNewPage = (eventId: string) => {
 	const promise = new Promise<QuestionsResponse>((resolve, reject) => {
 		(async () => {
@@ -282,7 +304,7 @@ export const saveQuestion = (question: QuestionsResponse) => {
 				if (question.type === 'activity') {
 					if (isActivityOptionsV2(question.options)) {
 						const schemaError = validateActivitySchema(question.options);
-						if (schemaError) throw new Error(schemaError);
+						if (schemaError) throw new Error(localizeQuestionSchemaError(schemaError));
 					}
 					const [stored, answers] = await Promise.all([
 						pb.collection('questions').getOne<QuestionsResponse>(question.id),
@@ -317,16 +339,14 @@ export const saveQuestion = (question: QuestionsResponse) => {
 								activityStructureFingerprint(storedOptions) !==
 									activityStructureFingerprint(nextOptions));
 						if (structureChanged || stored.required !== question.required) {
-							throw new Error(
-								'This activity field is already in use. Only display labels can be changed.'
-							);
+							throw new Error(m.activity_field_in_use());
 						}
 					}
 				}
 				if (question.type === 'member') {
 					if (isMemberOptionsV2(question.options)) {
 						const schemaError = validateMemberSchema(question.options);
-						if (schemaError) throw new Error(schemaError);
+						if (schemaError) throw new Error(localizeQuestionSchemaError(schemaError));
 					}
 					const [stored, answers] = await Promise.all([
 						pb.collection('questions').getOne<QuestionsResponse>(question.id),
@@ -361,9 +381,7 @@ export const saveQuestion = (question: QuestionsResponse) => {
 								memberStructureFingerprint(storedOptions) !==
 									memberStructureFingerprint(nextOptions));
 						if (structureChanged || stored.required !== question.required) {
-							throw new Error(
-								'This member field is already in use. Only display labels can be changed.'
-							);
+							throw new Error(m.member_field_in_use());
 						}
 					}
 				}

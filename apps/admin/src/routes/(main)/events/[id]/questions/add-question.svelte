@@ -53,7 +53,7 @@
 				on:click={() => addQuestion(type)}
 			>
 				<svelte:component this={icon} size="16" class="shrink-0" />
-				<span>{label}</span>
+				<span>{label()}</span>
 			</Button>
 		{/each}
 	</Popover.Content>

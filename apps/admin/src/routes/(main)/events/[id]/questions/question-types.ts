@@ -30,63 +30,63 @@ import {
 export default {
 	info: {
 		icon: InfoIcon,
-		label: m.info(),
+		label: () => m.info(),
 		component: Info
 	},
 	shortText: {
 		icon: Minus,
-		label: m.short_text(),
+		label: () => m.short_text(),
 		component: ShortText
 	},
 	longText: {
 		icon: Text,
-		label: m.long_text(),
+		label: () => m.long_text(),
 		component: LongText
 	},
 	email: {
 		icon: Mail,
-		label: m.email(),
+		label: () => m.email(),
 		component: Email
 	},
 	phone: {
 		icon: PhoneIcon,
-		label: m.phone(),
+		label: () => m.phone(),
 		component: Phone
 	},
 	file: {
 		icon: FileUp,
-		label: m.file(),
+		label: () => m.file(),
 		component: File
 	},
 	checkbox: {
 		icon: CopyCheck,
-		label: m.multiple_choice(),
+		label: () => m.multiple_choice(),
 		component: Checkbox
 	},
 	radio: {
 		icon: CheckCircle,
-		label: m.single_choice(),
+		label: () => m.single_choice(),
 		component: Radio
 	},
 	budget: {
 		icon: TableIcon,
-		label: m.budget(),
+		label: () => m.budget(),
 		component: Budget
 	},
 	member: {
 		icon: UsersRound,
-		label: m.team_members(),
+		label: () => m.team_members(),
 		component: Member
 	},
 	activity: {
 		icon: CalendarRange,
-		label: m.activity(),
+		label: () => m.activity(),
 		component: Activity
 	}
 } as {
 	[key: string]: {
 		icon: ComponentType;
-		label: string;
+		label: () => string;
 		component: ComponentType;
 	};
 };

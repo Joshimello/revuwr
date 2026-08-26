@@ -4,6 +4,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
+	import { languageTag } from '$lib/paraglide/runtime.js';
 	import { pb } from '$lib/pocketbase/client';
 	import {
 		createActivityPreset,
@@ -15,7 +16,7 @@
 		type ActivityPreset,
 		type ActivityQuestionOptionsV2
 	} from '@repo/form-schema';
-	import { ArrowDown, ArrowUp, CirclePlus, Trash } from 'lucide-svelte';
+	import { ArrowDown, ArrowUp, ChevronDown, CirclePlus, Trash } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -35,6 +36,24 @@
 
 	$: v2 = isActivityOptionsV2(options) ? options : null;
 	$: enabledFields = v2?.fields.filter((field) => field.enabled) ?? [];
+	$: locale = languageTag() === 'zh-tw' ? 'zh-tw' : 'en';
+
+	function fieldTypeLabel(type: ActivityFieldType): string {
+		switch (type) {
+			case 'longText':
+				return m.multiline_text();
+			case 'date':
+				return m.date();
+			case 'time':
+				return m.time();
+			case 'select':
+				return m.dropdown();
+			case 'boolean':
+				return m.yes_no();
+			default:
+				return m.short_text();
+		}
+	}
 
 	onMount(async () => {
 		if (!questionId) return;
@@ -55,7 +74,7 @@
 
 	function upgradeLegacy() {
 		if (hasAnswers) {
-			toast.error('This legacy field already has applications and cannot be upgraded.');
+			toast.error(m.legacy_upgrade_unavailable());
 			return;
 		}
 		const upgraded = createActivityPreset('scheduled-session');
@@ -78,12 +97,12 @@
 			{
 				id,
 				type: newFieldType,
-				label: 'Custom field',
+				label: m.custom_field(),
 				required: false,
 				enabled: true,
 				builtIn: false,
 				...(newFieldType === 'select'
-					? { choices: [{ id: `choice-${crypto.randomUUID()}`, label: 'Option 1' }] }
+					? { choices: [{ id: `choice-${crypto.randomUUID()}`, label: m.option_number({ number: 1 }) }] }
 					: {})
 			}
 		]);
@@ -110,7 +129,7 @@
 			...(fields[fieldIndex].choices ?? []),
 			{
 				id: `choice-${crypto.randomUUID()}`,
-				label: `Option ${(fields[fieldIndex].choices?.length ?? 0) + 1}`
+				label: m.option_number({ number: (fields[fieldIndex].choices?.length ?? 0) + 1 })
 			}
 		];
 		updateFields(fields);
@@ -127,56 +146,63 @@
 </script>
 
 {#if v2}
-	<div class="space-y-5">
+	<div class="space-y-4">
 		{#if isEditing}
 			{#if hasAnswers}
 				<div class="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-					This activity schema is locked because an application already uses it. Display labels can
-					still be changed.
+					{m.activity_schema_locked()}
 				</div>
 			{/if}
 
-			<div class="space-y-2">
-				<div class="text-sm font-medium">Activity layout</div>
+			<div class="flex flex-col gap-2 md:flex-row md:items-center">
+				<div class="text-sm font-medium md:w-32 md:shrink-0">{m.activity_layout()}</div>
 				<div class="flex flex-wrap gap-2">
 					<Button
+						size="sm"
 						variant={v2.preset === 'scheduled-session' ? 'default' : 'outline'}
 						disabled={hasAnswers}
-						on:click={() => changePreset('scheduled-session')}>Scheduled session</Button
+						on:click={() => changePreset('scheduled-session')}>{m.scheduled_session()}</Button
 					>
 					<Button
+						size="sm"
 						variant={v2.preset === 'staff-plan' ? 'default' : 'outline'}
 						disabled={hasAnswers}
-						on:click={() => changePreset('staff-plan')}>Staff activity plan</Button
+						on:click={() => changePreset('staff-plan')}>{m.staff_activity_plan()}</Button
 					>
 				</div>
 			</div>
 
 			<div class="space-y-2">
-				<div class="text-sm font-medium">Columns</div>
+				<div class="text-sm font-medium">{m.columns()}</div>
 				{#each v2.fields as field, fieldIndex (field.id)}
-					<div class="rounded-md border p-3">
+					<div class="rounded-md border p-2">
 						<div class="flex flex-wrap items-center gap-2">
 							<div class="min-w-48 flex-1">
-								<Input bind:value={field.label} placeholder={getActivityFieldLabel(field)} />
+								<Input
+									class="h-8"
+									bind:value={field.label}
+									placeholder={getActivityFieldLabel(field, locale)}
+								/>
 							</div>
-							<span class="w-20 text-xs text-muted-foreground">{field.type}</span>
+							<span class="w-20 text-xs text-muted-foreground">{fieldTypeLabel(field.type)}</span>
 							<div class="flex items-center gap-1 text-xs">
-								<Checkbox bind:checked={field.enabled} disabled={hasAnswers} /> Visible
+								<Checkbox bind:checked={field.enabled} disabled={hasAnswers} /> {m.visible()}
 							</div>
 							<div class="flex items-center gap-1 text-xs">
 								<Checkbox bind:checked={field.required} disabled={hasAnswers || !field.enabled} />
-								Required
+								{m.required()}
 							</div>
 							<Button
 								variant="ghost"
 								size="icon"
+								class="h-8 w-8 shrink-0"
 								disabled={hasAnswers || fieldIndex === 0}
 								on:click={() => moveField(fieldIndex, -1)}><ArrowUp size="14" /></Button
 							>
 							<Button
 								variant="ghost"
 								size="icon"
+								class="h-8 w-8 shrink-0"
 								disabled={hasAnswers || fieldIndex === v2.fields.length - 1}
 								on:click={() => moveField(fieldIndex, 1)}><ArrowDown size="14" /></Button
 							>
@@ -184,6 +210,7 @@
 								<Button
 									variant="ghost"
 									size="icon"
+									class="h-8 w-8 shrink-0"
 									disabled={hasAnswers}
 									on:click={() => removeField(fieldIndex)}><Trash size="14" /></Button
 								>
@@ -191,63 +218,78 @@
 						</div>
 
 						{#if field.type === 'select'}
-							<div class="mt-2 space-y-1 pl-2">
-								{#each field.choices ?? [] as choice, choiceIndex (choice.id)}
-									<div class="flex items-center gap-2">
-										<Input
-											bind:value={choice.label}
-											placeholder={choice.id === 'physical'
-												? 'Physical'
-												: choice.id === 'online'
-													? 'Online'
-													: 'Choice label'}
-										/>
-										<Button
-											variant="ghost"
-											size="icon"
-											disabled={hasAnswers || (field.choices?.length ?? 0) <= 1}
-											on:click={() => removeChoice(fieldIndex, choiceIndex)}
-											><Trash size="13" /></Button
-										>
-									</div>
-								{/each}
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={hasAnswers}
-									on:click={() => addChoice(fieldIndex)}>Add choice</Button
+							<details class="group mt-1.5 border-t pt-1.5">
+								<summary
+									class="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground"
 								>
-							</div>
+									<ChevronDown class="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+									{m.options_count({ count: field.choices?.length ?? 0 })}
+								</summary>
+								<div class="grid gap-1 pt-1.5 md:grid-cols-2 xl:grid-cols-3">
+									{#each field.choices ?? [] as choice, choiceIndex (choice.id)}
+										<div class="flex items-center gap-1">
+											<Input
+												class="h-8"
+												bind:value={choice.label}
+												placeholder={choice.id === 'physical'
+													? m.physical()
+													: choice.id === 'online'
+														? m.online()
+														: m.choice_label()}
+											/>
+											<Button
+												variant="ghost"
+												size="icon"
+												class="h-8 w-8 shrink-0"
+												disabled={hasAnswers || (field.choices?.length ?? 0) <= 1}
+												on:click={() => removeChoice(fieldIndex, choiceIndex)}
+												><Trash size="13" /></Button
+											>
+										</div>
+									{/each}
+									<Button
+										variant="outline"
+										size="sm"
+										class="h-8 justify-self-start"
+										disabled={hasAnswers}
+										on:click={() => addChoice(fieldIndex)}>{m.add_choice()}</Button
+									>
+								</div>
+							</details>
 						{/if}
 					</div>
 				{/each}
 
-				<div class="flex flex-wrap items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2 pt-1">
 					<select
 						bind:value={newFieldType}
 						disabled={hasAnswers}
 						class="h-9 rounded-md border bg-background px-3 text-sm"
 					>
-						<option value="text">Short text</option>
-						<option value="longText">Multiline text</option>
-						<option value="date">Date</option>
-						<option value="time">Time</option>
-						<option value="select">Dropdown</option>
-						<option value="boolean">Yes / No</option>
+						<option value="text">{m.short_text()}</option>
+						<option value="longText">{m.multiline_text()}</option>
+						<option value="date">{m.date()}</option>
+						<option value="time">{m.time()}</option>
+						<option value="select">{m.dropdown()}</option>
+						<option value="boolean">{m.yes_no()}</option>
 					</select>
-					<Button variant="outline" disabled={hasAnswers} on:click={addCustomField}>
-						<CirclePlus size="16" /> Add custom column
+					<Button size="sm" variant="outline" disabled={hasAnswers} on:click={addCustomField}>
+						<CirclePlus size="16" /> {m.add_custom_column()}
 					</Button>
 				</div>
 			</div>
 
-			<div class="space-y-2 rounded-md border p-3">
+			<div class="flex flex-col gap-2 rounded-md border p-2 md:flex-row md:items-center">
 				<div class="flex items-center gap-2">
 					<Checkbox bind:checked={v2.showRowNumber} disabled={hasAnswers} />
-					<span class="text-sm">Show automatic session number</span>
+					<span class="text-sm">{m.show_automatic_session_number()}</span>
 				</div>
 				{#if v2.showRowNumber}
-					<Input bind:value={v2.rowNumberLabel} placeholder={getActivityRowNumberLabel(v2)} />
+					<Input
+						class="h-8 md:max-w-xs"
+						bind:value={v2.rowNumberLabel}
+						placeholder={getActivityRowNumberLabel(v2, locale)}
+					/>
 				{/if}
 			</div>
 
@@ -256,7 +298,7 @@
 				<span>{m.control_activity_count()}</span>
 				{#if v2.isControlCount}
 					<Input type="number" bind:value={v2.minCount} class="h-8 w-20" min="0" disabled={hasAnswers} />
-					<span>to</span>
+					<span>{m.range_to()}</span>
 					<Input type="number" bind:value={v2.maxCount} class="h-8 w-20" min="0" disabled={hasAnswers} />
 				{/if}
 			</div>
@@ -267,10 +309,10 @@
 				<Table.Header>
 					<Table.Row>
 						{#if v2.showRowNumber}
-							<Table.Head class="whitespace-nowrap">{getActivityRowNumberLabel(v2)}</Table.Head>
+							<Table.Head class="whitespace-nowrap">{getActivityRowNumberLabel(v2, locale)}</Table.Head>
 						{/if}
 						{#each enabledFields as field}
-							<Table.Head class="whitespace-nowrap">{getActivityFieldLabel(field)}</Table.Head>
+							<Table.Head class="whitespace-nowrap">{getActivityFieldLabel(field, locale)}</Table.Head>
 						{/each}
 					</Table.Row>
 				</Table.Header>
@@ -279,7 +321,7 @@
 
 		{#if !isEditing}
 			<span class="text-xs text-muted-foreground">
-				{v2.preset === 'staff-plan' ? 'Staff activity plan' : 'Scheduled sessions'} ·
+				{v2.preset === 'staff-plan' ? m.staff_activity_plan() : m.scheduled_sessions()} ·
 				{required ? m.required() : m.optional()}
 				{#if v2.isControlCount} · {v2.minCount}–{v2.maxCount}{/if}
 			</span>
@@ -288,13 +330,13 @@
 {:else}
 	<div class="space-y-4">
 		<div class="rounded-md border p-3 text-sm">
-			<div class="font-medium">Legacy activity field</div>
+			<div class="font-medium">{m.legacy_activity_field()}</div>
 			<div class="text-muted-foreground">
-				Existing activity columns and saved responses will continue to use the original format.
+				{m.legacy_activity_field_desc()}
 			</div>
 			{#if isEditing}
 				<Button class="mt-3" variant="outline" disabled={hasAnswers} on:click={upgradeLegacy}>
-					Upgrade to flexible scheduled sessions
+					{m.upgrade_flexible_sessions()}
 				</Button>
 			{/if}
 		</div>
@@ -304,7 +346,7 @@
 				<span>{m.control_activity_count()}</span>
 				{#if options.isControlCount}
 					<Input type="number" bind:value={options.minCount} class="h-8 w-20" min="0" disabled={hasAnswers} />
-					<span>to</span>
+					<span>{m.range_to()}</span>
 					<Input type="number" bind:value={options.maxCount} class="h-8 w-20" min="0" disabled={hasAnswers} />
 				{/if}
 			</div>
