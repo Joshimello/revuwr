@@ -240,6 +240,13 @@ export const actions: Actions = {
 			}
 
 			const question = storedAnswer.expand?.question;
+			if (
+				!question ||
+				!application.expand?.response ||
+				!isAnswerApplicable(storedAnswer, application.expand.response)
+			) {
+				return fail(409, { message: 'This question is not applicable to this application' });
+			}
 			const validation = validateAnswer(question, answer);
 			if (!validation.valid) {
 				return fail(422, {

@@ -77,49 +77,49 @@ export function isResponseEmpty(
 	}
 }
 
-/**
- * Mirrors the applicant platform's conditional-question behavior. Conditions are
- * treated as alternatives: matching any configured controller answer makes the
- * question applicable.
- */
+/** Mirrors the applicant platform's all-conditions-must-match behavior. */
 export function isQuestionApplicable(
 	question: QuestionsResponse<unknown, unknown> | undefined,
 	allAnswers: ExpandedAnswer[]
 ): boolean {
 	if (!question || !question.conditional) return true;
-	if (!question.conditionquestion || !question.conditionanswer) return false;
+	const conditionAnswers = question.conditionanswer;
+	if (
+		!Array.isArray(question.conditionquestion) ||
+		question.conditionquestion.length === 0 ||
+		!isRecord(conditionAnswers)
+	) {
+		return false;
+	}
 
-	for (const conditionQuestionId of question.conditionquestion) {
+	return question.conditionquestion.every((conditionQuestionId) => {
 		const conditionAnswer = allAnswers.find(
 			(answer) =>
 				answer.expand?.question?.id === conditionQuestionId ||
 				answer.question === conditionQuestionId
 		);
 
-		if (!conditionAnswer || !conditionAnswer.response) continue;
-		if (!isRecord(question.conditionanswer)) continue;
+		if (!conditionAnswer) return false;
 
-		const requiredAnswer = question.conditionanswer[conditionQuestionId];
-		if (requiredAnswer === undefined) continue;
+		const configuredAnswer = conditionAnswers[conditionQuestionId];
+		if (typeof configuredAnswer !== 'string') return false;
+		const requiredAnswer = configuredAnswer === '' ? '0' : configuredAnswer;
 
 		if (typeof conditionAnswer.response === 'string') {
-			if (conditionAnswer.response === requiredAnswer) return true;
-			continue;
+			return conditionAnswer.response === requiredAnswer;
 		}
 
-		if (!isRecord(conditionAnswer.response)) continue;
+		if (!isRecord(conditionAnswer.response)) return false;
 		const selected = conditionAnswer.response.selected;
 
 		if (typeof selected === 'number') {
-			if (selected.toString() === requiredAnswer) return true;
-		} else if (Array.isArray(selected)) {
-			if (selected.includes(Number.parseInt(String(requiredAnswer)))) return true;
-		} else if (Object.values(conditionAnswer.response).includes(requiredAnswer)) {
-			return true;
+			return selected.toString() === requiredAnswer;
 		}
-	}
-
-	return false;
+		if (Array.isArray(selected)) {
+			return selected.includes(Number.parseInt(requiredAnswer));
+		}
+		return Object.values(conditionAnswer.response).includes(requiredAnswer);
+	});
 }
 
 export function getAnswerDisplayState(

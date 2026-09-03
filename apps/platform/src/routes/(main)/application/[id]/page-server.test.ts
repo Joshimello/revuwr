@@ -147,6 +147,103 @@ describe('application actions', () => {
 		expect(fixture.answerUpdate).not.toHaveBeenCalled();
 	});
 
+	it('does not save an answer for a hidden conditional question', async () => {
+		const controller = question('radio', { id: 'controller' });
+		const hiddenQuestion = question('shortText', {
+			id: 'hidden',
+			conditional: true,
+			conditionquestion: ['controller'],
+			conditionanswer: { controller: '1' }
+		});
+		const app = application([
+			answer(controller, { selected: 0, others: null }),
+			answer(hiddenQuestion, null)
+		]);
+		const formData = new FormData();
+		formData.set('answerId', 'hidden-answer');
+		formData.set('answer', JSON.stringify('Not applicable'));
+		const fixture = actionEvent(app, {
+			request: new Request('http://localhost/application/application-id?/updateAnswer', {
+				method: 'POST',
+				body: formData
+			})
+		});
+
+		const result = await actions.updateAnswer!(fixture.event as never);
+
+		expect(result).toMatchObject({
+			status: 409,
+			data: { message: 'This question is not applicable to this application' }
+		});
+		expect(fixture.answerUpdate).not.toHaveBeenCalled();
+	});
+
+	it('submits with exactly one matching budget variant from an eight-way condition set', async () => {
+		const radioOptions = { choices: ['First', 'Second'], isOthers: false };
+		const bilingual = question('radio', { id: 'bilingual', options: radioOptions });
+		const group = question('radio', { id: 'group', options: radioOptions });
+		const crossCollege = question('radio', { id: 'cross-college', options: radioOptions });
+		const conditionIds = ['bilingual', 'group', 'cross-college'];
+		const combinations = [
+			['1', '0', '1'],
+			['1', '0', '0'],
+			['1', '1', '1'],
+			['1', '1', ''],
+			['0', '0', '1'],
+			['0', '0', '0'],
+			['0', '1', '1'],
+			['0', '1', '0']
+		];
+		const budgetRules = [
+			{
+				name: 'Materials',
+				defaultPrice: 0,
+				defaultQuantity: 0,
+				isConstantPrice: false,
+				isConstantQuantity: false,
+				calculationMethod: 'default',
+				minFinalTotal: 1,
+				maxFinalTotal: 20000
+			}
+		];
+		const budgetAnswers = combinations.map(([bilingualValue, groupValue, crossValue], index) => {
+			const budget = question('budget', {
+				id: `budget-${index}`,
+				conditional: true,
+				conditionquestion: conditionIds,
+				conditionanswer: {
+					bilingual: bilingualValue,
+					group: groupValue,
+					'cross-college': crossValue
+				},
+				options: budgetRules
+			});
+			const isMatchingVariant = bilingualValue === '1' && groupValue === '1' && crossValue === '';
+			return answer(
+				budget,
+				isMatchingVariant ? [{ defaultPrice: 1000, defaultQuantity: 1 }] : null
+			);
+		});
+		const fixture = actionEvent(
+			application([
+				answer(bilingual, { selected: 1, others: null }),
+				answer(group, { selected: 1, others: null }),
+				answer(crossCollege, { selected: 0, others: null }),
+				...budgetAnswers
+			]),
+			{}
+		);
+
+		await expect(actions.submit!(fixture.event as never)).rejects.toMatchObject({
+			status: 303,
+			location: '/'
+		});
+		expect(fixture.applicationUpdate).toHaveBeenCalledWith('application-id', {
+			status: 'submitted',
+			submissionTime: expect.any(String)
+		});
+	});
+
 	it('commits a valid submission even when confirmation email delivery fails', async () => {
 		const fixture = actionEvent(application([answer(question('info'), null)]), {
 			emailResult: { data: null, error: { message: 'Email unavailable' } }

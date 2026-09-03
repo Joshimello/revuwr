@@ -112,4 +112,30 @@ describe('answer display states', () => {
 			'answered'
 		);
 	});
+
+	it('requires every condition and treats legacy blank values as option zero', () => {
+		const firstController = question('radio', { id: 'first-controller' });
+		const secondController = question('radio', { id: 'second-controller' });
+		const conditional = question('budget', {
+			conditional: true,
+			conditionquestion: ['first-controller', 'second-controller'],
+			conditionanswer: { 'first-controller': '', 'second-controller': '1' }
+		});
+		const conditionalAnswer = answer(conditional, [{ defaultPrice: 100, defaultQuantity: 1 }]);
+
+		expect(
+			isQuestionApplicable(conditional, [
+				answer(firstController, { selected: 0 }),
+				answer(secondController, { selected: 1 }),
+				conditionalAnswer
+			])
+		).toBe(true);
+		expect(
+			isQuestionApplicable(conditional, [
+				answer(firstController, { selected: 1 }),
+				answer(secondController, { selected: 1 }),
+				conditionalAnswer
+			])
+		).toBe(false);
+	});
 });

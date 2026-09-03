@@ -17,68 +17,43 @@ export function shouldShowConditionalQuestion(
 	}
 
 	// If no condition questions or answers are defined, don't show
-	if (!question.conditionquestion || !question.conditionanswer) {
+	if (
+		!Array.isArray(question.conditionquestion) ||
+		question.conditionquestion.length === 0 ||
+		typeof question.conditionanswer !== 'object' ||
+		question.conditionanswer === null
+	) {
 		return false;
 	}
 
-	// Check if any of the condition questions have the required answer
-	for (const conditionQuestionId of question.conditionquestion) {
+	const requiredAnswers = question.conditionanswer as Record<string, unknown>;
+
+	// Every configured controller must match. Legacy question settings stored the
+	// first radio option as an empty string, so normalize it to option index 0.
+	return question.conditionquestion.every((conditionQuestionId) => {
 		const conditionAnswer = allAnswers.find(
 			(answer) => answer.expand?.question?.id === conditionQuestionId
 		);
+		const configuredAnswer = requiredAnswers[conditionQuestionId];
 
-		if (conditionAnswer && conditionAnswer.response) {
-			// Check if the response matches any of the required condition answers
-			const requiredAnswers = question.conditionanswer;
+		if (!conditionAnswer || typeof configuredAnswer !== 'string') return false;
 
-			// Check if this condition question matches any required answer
-			if (typeof requiredAnswers === 'object' && requiredAnswers !== null) {
-				const requiredAnswerForThisQuestion = (requiredAnswers as Record<string, string>)[
-					conditionQuestionId
-				];
-
-				if (requiredAnswerForThisQuestion !== undefined) {
-					// Handle different response types
-					if (typeof conditionAnswer.response === 'string') {
-						// For string responses, check direct match
-						if (conditionAnswer.response === requiredAnswerForThisQuestion) {
-							return true;
-						}
-					} else if (
-						typeof conditionAnswer.response === 'object' &&
-						conditionAnswer.response !== null
-					) {
-						const responseObj = conditionAnswer.response as Record<string, unknown>;
-
-						// Handle radio/single choice questions (response has 'selected' property)
-						if ('selected' in responseObj && typeof responseObj.selected === 'number') {
-							// Check if selected option index matches required answer
-							if (responseObj.selected.toString() === requiredAnswerForThisQuestion) {
-								return true;
-							}
-						}
-						// Handle checkbox/multiple choice questions (response has 'selected' array)
-						else if ('selected' in responseObj && Array.isArray(responseObj.selected)) {
-							// Check if any selected option matches required answer
-							if (responseObj.selected.includes(parseInt(requiredAnswerForThisQuestion))) {
-								return true;
-							}
-						}
-						// Handle other object responses
-						else {
-							// For other object types, try to match the required answer value
-							for (const value of Object.values(responseObj)) {
-								if (value === requiredAnswerForThisQuestion) {
-									return true;
-								}
-							}
-						}
-					}
-				}
-			}
+		const requiredAnswer = configuredAnswer === '' ? '0' : configuredAnswer;
+		if (typeof conditionAnswer.response === 'string') {
+			return conditionAnswer.response === requiredAnswer;
 		}
-	}
 
-	// If none of the conditions are met, don't show the question
-	return false;
+		if (typeof conditionAnswer.response !== 'object' || conditionAnswer.response === null) {
+			return false;
+		}
+
+		const responseObj = conditionAnswer.response as Record<string, unknown>;
+		if (typeof responseObj.selected === 'number') {
+			return responseObj.selected.toString() === requiredAnswer;
+		}
+		if (Array.isArray(responseObj.selected)) {
+			return responseObj.selected.includes(Number.parseInt(requiredAnswer));
+		}
+		return Object.values(responseObj).includes(requiredAnswer);
+	});
 }

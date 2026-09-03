@@ -76,7 +76,7 @@
 				delete newAnswers[oldQuestionId];
 			}
 			if (questionId) {
-				newAnswers[questionId] = newAnswers[questionId] || '';
+				newAnswers[questionId] = newAnswers[questionId] || '0';
 			}
 			question.conditionanswer = newAnswers;
 		}
@@ -109,6 +109,19 @@
 	};
 
 	const handleSave = async () => {
+		if (
+			question.conditional &&
+			Array.isArray(question.conditionquestion) &&
+			question.conditionanswer &&
+			typeof question.conditionanswer === 'object'
+		) {
+			question.conditionanswer = Object.fromEntries(
+				question.conditionquestion.map((questionId) => [
+					questionId,
+					question.conditionanswer?.[questionId] || '0'
+				])
+			);
+		}
 		await saveQuestion(question);
 		editingId = null;
 	};
@@ -229,7 +242,7 @@
 														{@const choices = questionOptions.choices}
 														<Select.Root
 															selected={{
-																value: question.conditionanswer?.[conditionQuestionId] || '',
+																value: question.conditionanswer?.[conditionQuestionId] || '0',
 																label:
 																	choices[
 																		parseInt(question.conditionanswer?.[conditionQuestionId] || '0')
