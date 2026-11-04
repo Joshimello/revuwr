@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/base-path';
 	import {
 		PUBLIC_USER_BIRTHDAY,
 		PUBLIC_USER_COUNTRY,
@@ -172,7 +173,7 @@
 </script>
 
 <div class="flex items-center gap-4">
-	<Button variant="outline" size="icon" class="h-7 w-7" href="/">
+	<Button variant="outline" size="icon" class="h-7 w-7" href={base + '/'}>
 		<ChevronLeft class="h-4 w-4" />
 		<span class="sr-only">{m.settings_back()}</span>
 	</Button>

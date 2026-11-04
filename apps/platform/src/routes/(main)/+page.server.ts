@@ -1,3 +1,4 @@
+import { base } from '$lib/base-path';
 import { applicationSummary } from '$lib/server/application-summary';
 import { deleteRecord, getRecord, listRecords, saveRecord, transaction } from '@repo/db';
 import { redirect, fail } from '@sveltejs/kit';
@@ -10,7 +11,7 @@ type ExpandedApplications = ApplicationsResponse<{
 
 export const load = async ({ locals }) => {
 	if (locals.user && !locals.user.init) {
-		return redirect(302, '/onboard');
+		return redirect(302, base + '/onboard');
 	}
 
 	let applications: ReturnType<typeof applicationSummary>[] = [];

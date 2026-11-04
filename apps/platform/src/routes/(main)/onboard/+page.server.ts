@@ -1,10 +1,11 @@
+import { base } from '$lib/base-path';
 import { saveRecord } from '@repo/db';
 import { error, isRedirect, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user || (locals.user && locals.user.init)) {
-		return redirect(303, '/');
+		return redirect(303, base + '/');
 	}
 };
 
@@ -28,7 +29,7 @@ export const actions: Actions = {
 				init: true
 			}, locals.user.id);
 
-			return redirect(303, '/?onboard=complete');
+			return redirect(303, base + '/?onboard=complete');
 		} catch (err) {
 			if (isRedirect(err)) {
 				return redirect(err.status, err.location);

@@ -1,3 +1,4 @@
+import { base } from '$lib/base-path';
 import { canApplyToAudience } from '$lib/server/event-eligibility';
 import { m } from '$lib/paraglide/messages';
 import { DataError, deleteRecord, getRecord, saveRecord, transaction } from '@repo/db';
@@ -355,7 +356,7 @@ export const actions: Actions = {
 					return fail(404, { message: 'Application not found' });
 				}
 				if (['submitted', 'resubmitted'].includes(application.status)) {
-					return redirect(303, `/`);
+					return redirect(303, base + '/');
 				}
 
 				if (application.expand?.event.status != 'active') {
@@ -442,7 +443,7 @@ export const actions: Actions = {
 				});
 			}
 
-			return redirect(303, `/`);
+			return redirect(303, base + '/');
 		} catch (err) {
 			if (isRedirect(err)) {
 				return redirect(err.status, err.location);
@@ -491,7 +492,7 @@ export const actions: Actions = {
 
 				return true;
 			});
-			if (result === true) redirect(303, '/');
+			if (result === true) redirect(303, base + '/');
 			return result;
 		} catch (err) {
 			if (isRedirect(err)) {
@@ -544,7 +545,7 @@ export const actions: Actions = {
 
 				return true;
 			});
-			if (result === true) redirect(303, '/');
+			if (result === true) redirect(303, base + '/');
 			return result;
 		} catch (err) {
 			if (isRedirect(err)) {

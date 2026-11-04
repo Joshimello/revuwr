@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/base-path';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { createPageStore } from '$lib/page-store';
@@ -104,7 +105,7 @@
 		</div>
 
 		<div class="mt-6 flex justify-end">
-			<Button variant="outline" href={`/review/${$page.params.id}/export`} target="_blank">
+			<Button variant="outline" href={`${base}/review/${$page.params.id}/export`} target="_blank">
 				Download all as PDF
 			</Button>
 		</div>
@@ -497,7 +498,7 @@
 						return async ({ result }) => {
 							if (result.type === 'success') {
 								toast.success('Reviews submitted successfully');
-								goto('/review/completed');
+								goto(base + '/review/completed');
 							} else if (result.type === 'failure') {
 								toast.error(String(result.data?.message || 'Review could not be saved'));
 							} else {

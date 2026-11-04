@@ -31,7 +31,7 @@
 
 				// Handle stored redirect
 				handleStoredRedirect();
-			} else if ($page.url.pathname !== '/onboard') {
+			} else if ($page.url.pathname !== base + '/onboard') {
 				// Normal redirect handling (but not on onboard page)
 				handleStoredRedirect();
 			}
@@ -186,7 +186,7 @@
 									</div>
 								</div>
 								<DropdownMenu.Separator />
-								<DropdownMenu.Item href="/settings" class="cursor-pointer">
+								<DropdownMenu.Item href={base + '/settings'} class="cursor-pointer">
 									<Settings2 size={16} class="mr-2" />
 									{m.settings()}
 								</DropdownMenu.Item>

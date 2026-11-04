@@ -1,3 +1,4 @@
+import { base } from '$lib/base-path';
 import { browser } from '$app/env';
 import { goto } from '$app/navigation';
 
@@ -43,5 +44,5 @@ export function handleStoredRedirect(): boolean {
  */
 export function redirectToLogin(currentUrl: string): void {
 	storeRedirectUrl(currentUrl);
-	window.location.href = '/api/auth/signin';
+	window.location.href = base + '/api/auth/signin';
 }

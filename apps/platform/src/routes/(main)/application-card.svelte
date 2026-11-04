@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/base-path';
 	import Status from '$lib/components/status.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -100,7 +101,7 @@
 						<DropdownMenu.Label>{m.application_actions()}</DropdownMenu.Label>
 						<DropdownMenu.Separator />
 						<DropdownMenu.Group>
-							<DropdownMenu.Item href="/create/{application.event.id}">
+							<DropdownMenu.Item href={base + '/create/' + application.event.id}>
 								<Info class="mr-2 h-4 w-4 flex-shrink-0" />
 								<span>Event Info</span>
 							</DropdownMenu.Item>
@@ -130,7 +131,7 @@
 					size="icon"
 					variant="default"
 					class="shrink-0"
-					href={`/application/${application.id}`}
+					href={base + '/application/' + application.id}
 				>
 					<ArrowUpRight size={16} />
 				</Button>

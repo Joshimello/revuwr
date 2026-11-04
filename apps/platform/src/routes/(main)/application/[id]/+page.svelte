@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$lib/base-path';
 	import Status from '$lib/components/status.svelte';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button';
@@ -155,7 +156,7 @@
 </script>
 
 <div class="flex items-center gap-4">
-	<Button variant="outline" size="icon" class="h-7 w-7" href="/">
+	<Button variant="outline" size="icon" class="h-7 w-7" href={base + '/'}>
 		<ChevronLeftIcon class="h-4 w-4" />
 		<span class="sr-only">{m.button_back()}</span>
 	</Button>
