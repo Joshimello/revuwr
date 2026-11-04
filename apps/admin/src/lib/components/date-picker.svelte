@@ -37,6 +37,6 @@
     {/snippet}
   </Popover.Trigger>
   <Popover.Content class="w-auto p-0">
-    <Calendar bind:value initialFocus onValueChange={onValueChange} />
+    <Calendar type="single" bind:value initialFocus onValueChange={onValueChange} />
   </Popover.Content>
 </Popover.Root>

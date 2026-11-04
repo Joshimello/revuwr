@@ -288,7 +288,7 @@
 				{/if}
 
 				{#if !isEditing}
-					<Button on:click={handleEdit} variant="ghost" size="icon" class="absolute right-1 top-1">
+					<Button aria-label={m.edit()} on:click={handleEdit} variant="ghost" size="icon" class="absolute right-1 top-1">
 						<Edit size="16" />
 					</Button>
 				{/if}
@@ -313,7 +313,7 @@
 					<Button on:click={handleCancel} variant="ghost" size="icon">
 						<SaveOff size="16" />
 					</Button>
-					<Button on:click={handleSave} variant="ghost" size="icon">
+					<Button aria-label={m.save()} on:click={handleSave} variant="ghost" size="icon">
 						<Save size="16" />
 					</Button>
 				</Card.Footer>

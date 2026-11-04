@@ -19,7 +19,6 @@
   });
 
   export let value: DateRange | undefined = undefined;
-  export let startValue: DateValue | undefined = undefined;
 
   export let sValue: Date | undefined;
   export let eValue: Date | undefined;
@@ -30,7 +29,7 @@
 </script>
 
 <div class="grid gap-2">
-  <Popover.Root openFocus>
+  <Popover.Root>
     <Popover.Trigger>
       {#snippet child({ props })}
       <Button
@@ -59,14 +58,13 @@
     <Popover.Content class="w-auto p-0" align="start">
       <RangeCalendar
         bind:value
-        bind:startValue
         initialFocus
         numberOfMonths={2}
         placeholder={value?.start}
         onValueChange={value => {
-          sValue = value.start?.toDate(getLocalTimeZone())
-          eValue = value.end?.toDate(getLocalTimeZone())
-          if (sValue && eValue) {
+          sValue = value?.start?.toDate(getLocalTimeZone())
+          eValue = value?.end?.toDate(getLocalTimeZone())
+          if (value && sValue && eValue) {
             onValueChange?.(value)
           }
         }}

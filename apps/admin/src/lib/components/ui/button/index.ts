@@ -1,4 +1,4 @@
-import type { Button as ButtonPrimitive } from "bits-ui-legacy";
+import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 import { type VariantProps, tv } from "tailwind-variants";
 import Root from "./button.svelte";
 
@@ -31,12 +31,12 @@ const buttonVariants = tv({
 type Variant = VariantProps<typeof buttonVariants>["variant"];
 type Size = VariantProps<typeof buttonVariants>["size"];
 
-type Props = ButtonPrimitive.Props & {
+type Props = HTMLButtonAttributes & Pick<HTMLAnchorAttributes, "href" | "target" | "rel"> & {
 	variant?: Variant;
 	size?: Size;
 };
 
-type Events = ButtonPrimitive.Events;
+type Events = { click: MouseEvent; keydown: KeyboardEvent };
 
 export {
 	Root,

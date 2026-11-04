@@ -1,13 +1,7 @@
 <script lang="ts">
-	import { RangeCalendar as RangeCalendarPrimitive } from "bits-ui-legacy";
-	import { cn } from "$lib/utils.js";
+	import { RangeCalendar as RangeCalendarPrimitive } from "bits-ui";
 
-	type $$Props = RangeCalendarPrimitive.GridHeadProps;
-
-	let className: string | undefined | null = undefined;
-	export { className as class };
+	let { ref = $bindable(null), ...restProps }: RangeCalendarPrimitive.GridHeadProps = $props();
 </script>
 
-<RangeCalendarPrimitive.GridHead class={cn(className)} {...$$restProps}>
-	<slot />
-</RangeCalendarPrimitive.GridHead>
+<RangeCalendarPrimitive.GridHead bind:ref {...restProps} />

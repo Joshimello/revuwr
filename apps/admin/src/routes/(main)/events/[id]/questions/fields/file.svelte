@@ -3,7 +3,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as Select from '$lib/components/ui/select';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { Selected } from 'bits-ui-legacy';
+	import type { Selected } from '$lib/components/ui/select';
 
 	export let options: {
 		isMaxFiles: boolean;

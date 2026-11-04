@@ -6,7 +6,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import { fileUrl } from '$lib/data/client';
 	import type { QuestionsResponse } from '@repo/db/types';
-	import type { Selected } from 'bits-ui-legacy';
+	import type { Selected } from '$lib/components/ui/select';
 	import { FileWarning, SquareArrowOutUpRight, Trash } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import Dropzone from 'svelte-file-dropzone';

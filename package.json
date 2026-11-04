@@ -30,7 +30,9 @@
     "devalue": "5.9.4",
     "follow-redirects": "1.16.2",
     "prosemirror-view": "1.42.3",
-    "svelte": "5.57.3"
+    "prosemirror-model": "1.25.12",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-transform": "1.12.4"
   },
   "scripts": {
     "build": "turbo run build",

@@ -35,6 +35,13 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	const tag = Date.now().toString();
 	await admin.goto(adminOrigin + '/events/new', { waitUntil: 'networkidle' });
 	await admin.locator('#name').fill('SQLite smoke ' + tag);
+	const audience = admin.getByRole('combobox').first();
+	await audience.click();
+	await admin.getByRole('option', { name: 'Students', exact: true }).click();
+	await expect(audience).toHaveText('Students');
+	await admin.getByRole('button', { name: 'Pick a date' }).click();
+	await expect(admin.getByRole('grid').first()).toBeVisible();
+	await admin.keyboard.press('Escape');
 	await admin.getByRole('button', { name: 'Create Event', exact: true }).click();
 	await expect(admin).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
 	const eventId = new URL(admin.url()).pathname.split('/').at(-1)!;
@@ -50,9 +57,17 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	await adminWrite(
 		admin,
 		'events/' + eventId,
-		{ questions: [question.id], targetAudience: 'students' },
+		{ questions: [question.id] },
 		'PATCH'
 	);
+	await admin.goto(adminOrigin + '/events/' + eventId + '/questions', { waitUntil: 'networkidle' });
+	await admin.getByRole('button', { name: 'Edit' }).click();
+	const titleEditor = admin.locator('.tiptap[contenteditable=true]').first();
+	await expect(titleEditor).toHaveText('Portfolio');
+	await titleEditor.fill('Portfolio attachment');
+	await admin.getByRole('button', { name: 'Save' }).click();
+	await expect(admin.getByText('Portfolio attachment', { exact: true })).toBeVisible();
+
 	const applicantUser = await adminWrite(admin, 'users', {
 		username: 'dev-applicant',
 		email: 'dev-applicant@example.test',
