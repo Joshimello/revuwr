@@ -424,6 +424,7 @@ export const actions: Actions = {
 			try {
 				const emailResult =
 					!user.disableNotify &&
+					user.email &&
 					(await locals.rs?.emails.send({
 						from: `${PUBLIC_ACME} <notification@mail.nthumods.com>`,
 						to: [locals.user.email],

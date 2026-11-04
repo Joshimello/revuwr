@@ -90,6 +90,7 @@
 	"onboard_fullname": "Full Name",
 	"onboard_student_staff_id": "Student or Staff ID",
 	"onboard_email": "Email",
+	"onboard_no_email": "You can continue without an email address. Email notifications will be unavailable.",
 	"onboard_phone": "Phone number",
 	"onboard_phone_invalid": "(Invalid mobile number)",
 	"onboard_country": "Country",

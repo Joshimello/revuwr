@@ -12,13 +12,13 @@ async function adminWrite(page: Page, path: string, data: unknown, method = 'POS
 	return response.json();
 }
 
-async function applicantLogin(page: Page) {
+async function applicantLogin(page: Page, expectedPath = '/') {
 	const start = await page.request.get(platformOrigin + '/api/auth/signin', { maxRedirects: 0 });
 	const callback = new URL(start.headers().location, platformOrigin);
 	expect(callback.origin).toBe(platformOrigin);
 	expect(callback.pathname).toBe('/api/auth/callback/local');
 	await page.goto(callback.href);
-	await expect(page).toHaveURL(platformOrigin + '/');
+	await expect(page).toHaveURL(platformOrigin + expectedPath);
 }
 
 test('Admin, applicants, and reviewers share the SQLite database', async ({ browser }) => {
@@ -80,14 +80,9 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	await admin.getByRole('button', { name: 'Save' }).click();
 	await expect(admin.getByText('Portfolio attachment', { exact: true })).toBeVisible();
 
-	const applicantUser = await adminWrite(admin, 'users', {
-		username: 'dev-applicant',
-		email: 'dev-applicant@example.test',
-		init: true
-	});
 	const otherUser = await adminWrite(admin, 'users', {
 		username: 'other-' + tag,
-		email: 'other-' + tag + '@example.test',
+		email: 'dev-applicant@example.test',
 		init: true
 	});
 	const otherApplication = await adminWrite(admin, 'applications', {
@@ -97,7 +92,24 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	});
 
 	const applicant = await browser.newPage();
-	await applicantLogin(applicant);
+	await applicantLogin(applicant, '/onboard');
+	const users = await admin.request.get(adminOrigin + '/api/data/users');
+	expect(users.ok()).toBeTruthy();
+	const accounts: { id: string; username: string; email: string }[] = await users.json();
+	const applicantUser = accounts.find((account) => account.username === 'dev-applicant');
+	expect(applicantUser?.email).toBe('');
+	expect(accounts.find((account) => account.id === otherUser.id)?.email).toBe(otherUser.email);
+	if (!applicantUser) throw new Error('NTHU sign-in did not create a separate applicant');
+	const onboarding = await applicant.request.post(platformOrigin + '/onboard', {
+		form: {
+			language: 'en',
+			phone: '0912345678',
+			occupation: 'student',
+			department: 'Computer Science'
+		},
+		headers: { origin: platformOrigin, accept: 'application/json' }
+	});
+	expect((await onboarding.json()).type).toBe('redirect');
 	const attemptedSelfVerification = await applicant.request.patch(
 		platformOrigin + '/api/data/users/' + applicantUser.id,
 		{

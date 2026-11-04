@@ -72,12 +72,23 @@ export const GET: RequestHandler = async ({ url, cookies, params }) => {
 				.where(sql`lower(${schema.users.username}) = ${profile.userid.toLowerCase()}`)
 				.get();
 		if (existing?.nthuId && existing.nthuId !== profile.uuid) error(409, 'Account already linked');
+		const contactEmail = profile.email?.trim();
+		const emailOwner = contactEmail
+			? db()
+					.select({ id: schema.users.id })
+					.from(schema.users)
+					.where(sql`lower(${schema.users.email}) = ${contactEmail.toLowerCase()}`)
+					.get()
+			: undefined;
+		// Contact email can belong to a different legacy account. Only the provider identity
+		// or username can select the account, and a collision must leave both accounts intact.
+		const email = emailOwner && emailOwner.id !== existing?.id ? undefined : contactEmail;
 		return saveRecord(
 			'users',
 			{
 				username: profile.userid,
 				nthuId: profile.uuid,
-				email: profile.email || '',
+				email: email || undefined,
 				name: profile.name || '',
 				nameEn: profile.name_en || '',
 				verified: true

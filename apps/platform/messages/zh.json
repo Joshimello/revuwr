@@ -90,6 +90,7 @@
 	"onboard_fullname": "全名",
 	"onboard_student_staff_id": "學號或員工編號",
 	"onboard_email": "電子郵件",
+	"onboard_no_email": "您可以在沒有電子郵件地址的情況下繼續，但無法收到電子郵件通知。",
 	"onboard_phone": "電話號碼",
 	"onboard_phone_invalid": "（手機號碼無效）",
 	"onboard_country": "國家/地區",

@@ -42,7 +42,6 @@
 		values.name &&
 		values.username &&
 		/^(?:\+8869\d{8}|09\d{8})$/.test(values.phone) &&
-		values.email &&
 		(PUBLIC_USER_COUNTRY === 'show' ? values.country : true) &&
 		(PUBLIC_USER_BIRTHDAY === 'show' ? values.birthday : true);
 

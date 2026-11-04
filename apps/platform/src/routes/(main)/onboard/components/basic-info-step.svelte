@@ -39,6 +39,9 @@
 	<div class="flex-1">
 		<Label>{m.onboard_email()}</Label>
 		<Input type="text" bind:value={values.email} disabled />
+		{#if !values.email}
+			<p class="mt-1 text-sm text-muted-foreground">{m.onboard_no_email()}</p>
+		{/if}
 	</div>
 	<div class="flex-1">
 		<Label>
