@@ -1,4 +1,4 @@
-name: Build Compose stack
+name: Test and publish production images
 
 on:
   pull_request:
@@ -6,20 +6,74 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
+env:
+  ADMIN_IMAGE: ghcr.io/joshimello/revuwr-admin:sha-${{ github.sha }}
+  PLATFORM_IMAGE: ghcr.io/joshimello/revuwr-platform:sha-${{ github.sha }}
+
 jobs:
   compose:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Build and start
-        run: docker compose up --build --wait
-      - name: Verify both apps
+      - name: Build the release images
         run: |
-          curl --retry 5 --retry-connrefused --fail http://localhost:3000/auth
-          curl --retry 5 --retry-connrefused --fail http://localhost:3001/
+          docker build --platform linux/amd64 --tag "$ADMIN_IMAGE" \
+            --build-arg APP=admin \
+            --build-arg APP_ORIGIN=https://fsga-admin.nthumods.com \
+            --build-arg PUBLIC_PLATFORM_URL=https://fsga.et.nthu.edu.tw .
+          docker build --platform linux/amd64 --tag "$PLATFORM_IMAGE" \
+            --build-arg APP=platform \
+            --build-arg APP_ORIGIN=https://fsga.et.nthu.edu.tw \
+            --build-arg 'PUBLIC_ACME=NTHU CTLD' \
+            --build-arg PUBLIC_USER_COUNTRY=show \
+            --build-arg PUBLIC_USER_OCCUPATION=show \
+            --build-arg PUBLIC_USER_DEPARTMENT=hide \
+            --build-arg PUBLIC_USER_BIRTHDAY=hide .
+      - name: Verify image-only Compose startup
+        run: docker compose up --no-build --pull never --wait admin platform
+      - name: Verify Admin login against SQLite under Node
+        run: |
+          docker compose exec -T \
+            -e BOOTSTRAP_ADMIN_EMAIL=release-smoke@example.test \
+            -e BOOTSTRAP_ADMIN_PASSWORD=synthetic-release-test-password \
+            admin node /app/packages/db/bootstrap.mjs
+          docker compose exec -T admin node --input-type=module - <<'JS'
+          const response = await fetch('http://127.0.0.1:3000/auth', {
+            method: 'POST',
+            redirect: 'manual',
+            headers: {
+              origin: 'https://fsga-admin.nthumods.com',
+              accept: 'text/html',
+              'x-forwarded-for': '192.0.2.1'
+            },
+            body: new URLSearchParams({
+              email: 'release-smoke@example.test',
+              password: 'synthetic-release-test-password'
+            })
+          });
+          if (!response.headers.get('set-cookie')?.includes('revuwr_admin=')) {
+            throw new Error(`Admin login failed with HTTP ${response.status}`);
+          }
+          JS
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tested images
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          docker push "$ADMIN_IMAGE"
+          docker push "$PLATFORM_IMAGE"
       - name: Show logs on failure
         if: failure()
         run: docker compose logs
-      - name: Stop stack
+      - name: Stop the test stack
         if: always()
         run: docker compose down -v

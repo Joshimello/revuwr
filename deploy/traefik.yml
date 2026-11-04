@@ -1,0 +1,30 @@
+http:
+  routers:
+    admin:
+      rule: Host(`fsga-admin.nthumods.com`)
+      entryPoints: [https]
+      service: admin
+      middlewares: [compress]
+      tls:
+        certResolver: letsencrypt
+    platform:
+      rule: Host(`fsga.et.nthu.edu.tw`)
+      entryPoints: [https]
+      service: platform
+      middlewares: [compress]
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    compress:
+      compress: {}
+
+  services:
+    admin:
+      loadBalancer:
+        servers:
+          - url: http://admin:3000
+    platform:
+      loadBalancer:
+        servers:
+          - url: http://platform:3000

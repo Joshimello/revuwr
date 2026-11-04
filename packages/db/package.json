@@ -9,10 +9,12 @@
     "./types": "./types.ts"
   },
   "dependencies": {
+    "better-sqlite3": "13.0.3",
     "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "drizzle-kit": "^0.31.11",
-    "@types/bun": "^1.4.4"
+    "@types/better-sqlite3": "9.6.0",
+    "@types/bun": "^1.4.4",
+    "drizzle-kit": "^0.31.11"
   }
 }

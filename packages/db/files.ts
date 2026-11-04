@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, openAsBlob, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import { dataDir } from './connection';
@@ -109,8 +109,15 @@ export function deleteFileBytes(id: string) {
 
 export async function download(entry: ReturnType<typeof findFile>, inline = false) {
   if (!entry) return new Response('File not found', { status: 404 });
-  const body = Bun.file(resolve(directory, entry.file.id));
-  if (!(await body.exists())) return new Response('File not found', { status: 404 });
+  let body: Blob;
+  try {
+    body = await openAsBlob(resolve(directory, entry.file.id));
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ERR_INVALID_ARG_VALUE')
+      return new Response('File not found', { status: 404 });
+    throw error;
+  }
   const name = encodeURIComponent(entry.file.name).replace(
     /['()*]/g,
     (c) => '%' + c.charCodeAt(0).toString(16)

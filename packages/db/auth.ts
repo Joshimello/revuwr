@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { argon2, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { and, eq, lte, lt } from 'drizzle-orm';
 import { DataError, db, randomToken, schema, transaction } from './records';
 
@@ -57,20 +58,31 @@ export function revokeSessions(kind: Kind, subject: string) {
     .run();
 }
 
-export function hashPassword(password: unknown) {
+const deriveArgon2 = promisify(argon2);
+const argon2Params = { memory: 65536, passes: 2, parallelism: 1, tagLength: 32 };
+const argon2Prefix = '$argon2id$v=19$m=65536,t=2,p=1$';
+const unpaddedBase64 = (bytes: Buffer) => bytes.toString('base64').replace(/=+$/, '');
+
+function derivePassword(password: string, nonce: Buffer) {
+  return deriveArgon2('argon2id', { ...argon2Params, message: Buffer.from(password), nonce });
+}
+
+export async function hashPassword(password: unknown) {
   if (typeof password !== 'string' || password.length < 8 || password.length > 1024) {
     throw new DataError(400, 'Password must be 8–1024 characters');
   }
-  return Bun.password.hash(password, { algorithm: 'argon2id' });
+  const salt = randomBytes(32);
+  const tag = await derivePassword(password, salt);
+  return argon2Prefix + unpaddedBase64(salt) + '$' + unpaddedBase64(tag);
 }
 
 export async function verifyPassword(password: unknown, hash: string | null | undefined) {
-  return (
-    typeof password === 'string' &&
-    password.length <= 1024 &&
-    !!hash &&
-    (await Bun.password.verify(password, hash))
-  );
+  if (typeof password !== 'string' || password.length > 1024 || !hash?.startsWith(argon2Prefix))
+    return false;
+  const parts = /^([A-Za-z0-9+/]{43})\$([A-Za-z0-9+/]{43})$/.exec(hash.slice(argon2Prefix.length));
+  if (!parts) return false;
+  const tag = await derivePassword(password, Buffer.from(parts[1], 'base64'));
+  return timingSafeEqual(tag, Buffer.from(parts[2], 'base64'));
 }
 
 export function findAdmin(email: string) {

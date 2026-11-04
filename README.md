@@ -4,7 +4,7 @@ Revuwr runs event applications and reviews. Admin and Platform use the same SQLi
 
 ## Local development
 
-Use Bun 1.4.4 and Node 24. From the repo root:
+Use Bun 1.4.4 and Node 24.7 or later in the Node 24 release line. From the repo root:
 
 ```sh
 bun install
@@ -17,20 +17,22 @@ The local database and uploads are in `.data/`. The dev seed adds Admin account 
 
 ## Docker Compose
 
-Copy `.env.example` to `.env`. For production, set both HTTPS origins before building the images, `PUBLIC_PLATFORM_URL` (including the Platform base path if used), and the NTHU OAuth credentials. The NTHU OAuth callback defaults to the existing registration at `https://fsga.et.nthu.edu.tw/api/auth/callback/nthu`. Set `NTHU_OAUTH_REDIRECT_URI` only if the callback registered with NTHU changes. Set `MAIL_ENABLED=true` and `RS_API_KEY` to enable production email.
+GitHub Actions builds and tests the Linux AMD64 images and publishes them to GHCR using the source commit as the tag. The production server runs Node 24 and pulls the images. Copy `.env.example` to `.env` and set `ADMIN_IMAGE` and `PLATFORM_IMAGE` to the two published image digests from the same release. If the packages are private, authenticate Docker to GHCR with a read-only package credential.
+
+Configure `ACME_EMAIL` and the NTHU OAuth credentials on the host. The public addresses are `https://fsga-admin.nthumods.com` and `https://fsga.et.nthu.edu.tw`. The existing NTHU callback is `https://fsga.et.nthu.edu.tw/api/auth/callback/nthu`. Set `NTHU_OAUTH_REDIRECT_URI` only if the registration changes. Set `MAIL_ENABLED=true` and `RS_API_KEY` to enable production email.
 
 ```sh
-docker compose up --build --wait
-docker compose run --rm --no-deps admin bun /app/packages/db/bootstrap.ts
+docker compose up -d --wait
+docker compose run --rm --no-deps admin node /app/packages/db/bootstrap.mjs
 ```
 
-Use the same Compose file in Komodo. Run one replica per app on a single host with a local Docker volume. The published ports bind to loopback by default for a reverse proxy on the host. If Admin runs behind a trusted proxy that overwrites the client address header, set `ADMIN_ADDRESS_HEADER` and, for X-Forwarded-For, `ADMIN_XFF_DEPTH` to match the proxy chain. Otherwise Admin limits attempts using the direct peer address. The `migrate` service runs before either app and applies the checked-in Drizzle migrations. The `data` volume contains the database, its SQLite sidecars, and uploads.
+Run the second command only to create an Admin account. Traefik terminates TLS on ports 80 and 443. The apps are on the private Compose network and have no published ports. The `migrate` service applies the checked-in Drizzle migrations before either app starts. Keep the Compose project name stable. Its `data` volume holds SQLite, its sidecars, and uploads, and `tls` holds the proxy certificate state.
 
-When changing the schema, generate and commit a migration with `cd packages/db && bun --bun drizzle-kit generate --name <change>`. Stop both apps and back up the volume before upgrading, then run `docker compose up --build --wait`.
+For a schema change, generate and commit a migration with `cd packages/db && bun --bun drizzle-kit generate --name <change>`. For upgrades, back up the volume, update both image digests in `.env`, then run `docker compose up -d --wait`.
 
 ## Backup, restore, and cutover
 
-Stop both apps before archiving the complete volume. Restart them after the archive is written.
+Stop both apps before archiving the complete data volume. Restart them after the archive is written. Archive the TLS volume separately and protect it as private key material.
 
 ```sh
 docker compose stop admin platform
@@ -38,14 +40,13 @@ docker compose run --rm -T --no-deps admin tar -C /data -czf - . > revuwr-data.t
 docker compose start admin platform
 ```
 
-Restore into a fresh Compose project with unused app ports. Set its origins and Platform URL to match the new ports or domains. Run the restore before starting either app.
+To verify a backup, restore it into a new Compose project and start the two apps there without the public proxy.
 
 ```sh
-docker compose -p revuwr-restore build admin
 docker compose -p revuwr-restore run --rm -T --no-deps admin tar -C /data -xzf - < revuwr-data.tar.gz
-docker compose -p revuwr-restore up --build --wait
+docker compose -p revuwr-restore up -d --wait admin platform
 ```
 
-The SQLite stack starts empty. Before switching traffic, archive the PocketBase database and uploads, bootstrap the first Admin, and test sign-in, submissions, reviews, and exports on the new stack. If the new stack has accepted writes, preserve its volume and reconcile those records before switching traffic back. The old archive is available for manual data migration.
+A fresh volume starts empty. For the one-time PocketBase cutover, archive its database and uploads, import the final snapshot, and verify both public origins, live NTHU sign-in, submissions, reviews, and exports before reopening writes. Keep the old deployment and its data through the rollback window. If the new stack has accepted production writes, preserve its volume and reconcile those records before switching traffic back.
 
 For an event limited to students or faculty, set each eligible applicant’s **Verified affiliation** under Admin → Users → Quick edit. Existing self-reported occupations do not establish eligibility.

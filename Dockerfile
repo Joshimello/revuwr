@@ -11,7 +11,7 @@ COPY packages/form-schema/package.json packages/form-schema/package.json
 COPY packages/db/package.json packages/db/package.json
 RUN bun install --frozen-lockfile --ignore-scripts
 
-FROM node:24-bookworm-slim AS node
+FROM node:24.22.2-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS node
 FROM deps AS build
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 
@@ -40,8 +40,10 @@ RUN case "${APP}" in \
 	admin|platform) cd "apps/${APP}" && node ../../node_modules/vite/bin/vite.js build ;; \
 	*) echo "Unsupported APP: ${APP}" >&2; exit 1 ;; \
 	esac
+RUN bun build --target=node --packages=external --entry-naming '[name].mjs' \
+	--outdir /app/packages/db packages/db/migrate.ts packages/db/bootstrap.ts
 
-FROM oven/bun:1.4.4 AS runner
+FROM node AS runner
 WORKDIR /app
 
 ARG APP
@@ -55,4 +57,4 @@ COPY --from=build /app/packages/db ./packages/db
 COPY --from=build /app/apps/${APP}/package.json ./package.json
 
 EXPOSE 3000
-CMD ["bun", "build/index.js"]
+CMD ["node", "build/index.js"]
