@@ -1,5 +1,13 @@
 import { getResponseRepresentation } from '$lib/response-repr';
 
+const escapeHtml = (value: string): string =>
+	value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll("'", '&#39;');
+
 /**
  * Parse CSV string into HTML table
  */
@@ -39,13 +47,6 @@ function parseCSVToTable(csvString: string): string {
 
 	if (records.length < 2) return '';
 	const [headers, ...rows] = records;
-	const escapeHtml = (value: string): string =>
-		value
-			.replaceAll('&', '&amp;')
-			.replaceAll('<', '&lt;')
-			.replaceAll('>', '&gt;')
-			.replaceAll('"', '&quot;')
-			.replaceAll("'", '&#39;');
 	const normalizedHeaders = headers.map((header) => header.trim().toLowerCase());
 	const identityColumnCount =
 		headers.length > 4 &&
@@ -184,7 +185,7 @@ export function generateApplicationSummaryEmail(application: ExpandedApplication
 					const tableHtml = parseCSVToTable(responseText);
 					displayContent = tableHtml || '';
 				} else {
-					displayContent = responseText;
+					displayContent = escapeHtml(responseText);
 				}
 
 				// Only add to email if there's actual content
@@ -192,7 +193,7 @@ export function generateApplicationSummaryEmail(application: ExpandedApplication
 					responsesHtml += `
 						<div style="margin-bottom: 20px;">
 							<div style="font-weight: bold; color: #333; margin-bottom: 8px; padding: 8px; background-color: #f8f9fa; border-left: 3px solid #007bff;">
-								${questionTitle}
+								${escapeHtml(questionTitle)}
 							</div>
 							<div style="padding: 8px; background-color: #fff; border: 1px solid #e9ecef; border-radius: 4px; overflow-x: auto;">
 								${displayContent}
@@ -221,7 +222,7 @@ export function generateApplicationSummaryEmail(application: ExpandedApplication
 
 	<div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
 		<h2 style="color: #333; margin-top: 0; margin-bottom: 15px;">Event</h2>
-		<div style="font-size: 18px; font-weight: 600; color: #007bff;">${eventName}</div>
+		<div style="font-size: 18px; font-weight: 600; color: #007bff;">${escapeHtml(eventName)}</div>
 	</div>
 
 	<div style="margin-bottom: 30px;">

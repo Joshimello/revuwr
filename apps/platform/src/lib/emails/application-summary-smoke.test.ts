@@ -55,8 +55,7 @@ test('renders flexible member and activity tables in the submission email', asyn
 						{
 							date: '2026-08-28',
 							method: 'Workshop / 工作坊',
-							content:
-								'1. Discuss teaching priorities\n2. Design student feedback questionnaire',
+							content: '1. Discuss teaching priorities\n2. Design student feedback questionnaire',
 							speaker: 'XX University, XX Department, Professor Chen',
 							note: 'E2E submission test row',
 							status: 'confirmed'
@@ -83,4 +82,24 @@ test('renders flexible member and activity tables in the submission email', asyn
 	);
 	expect(html.match(/<table/g)).toHaveLength(5);
 	expect(html).not.toContain('>Time<');
+});
+
+test('escapes applicant answers and labels in HTML email', () => {
+	const html = generateApplicationSummaryEmail({
+		id: 'application-2',
+		expand: {
+			event: { name: '<b>Event</b>' },
+			response: [
+				{
+					response: '<img src=x onerror=alert(1)>',
+					expand: { question: { title: 'A & B', type: 'shortText', page: 1 } }
+				}
+			]
+		}
+	} as never);
+
+	expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+	expect(html).toContain('&lt;b&gt;Event&lt;/b&gt;');
+	expect(html).toContain('A &amp; B');
+	expect(html).not.toContain('<img');
 });

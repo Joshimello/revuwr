@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { csvCell } from './csv';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
@@ -146,7 +147,7 @@
 		const csvContent = [
 			headers.join(','),
 			...data.map((row) =>
-				headers.map((header) => `"${String(row[header] || '').replace(/"/g, '""')}"`).join(',')
+				headers.map((header) => csvCell(row[header])).join(',')
 			)
 		].join('\n');
 
