@@ -6,14 +6,9 @@
 	import { fileUrl } from '$lib/data/client';
 	import { Eye, FileIcon } from '@lucide/svelte';
 
-	type Review = {
-		reviewId: string;
-		reviewer: string;
-		status: string | undefined;
-		comment: string | undefined;
-	};
+	import type { ApplicationReview } from './types';
 
-	export let reviews: Review[];
+	export let reviews: ApplicationReview[];
 
 	let open = false;
 </script>

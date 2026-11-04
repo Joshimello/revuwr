@@ -557,7 +557,7 @@ export async function generateApplicationPdf(
 	application: NormalizedExportApplication,
 	fields: ApplicationExportRequest['fields'],
 	font: Buffer
-): Promise<Buffer> {
+): Promise<Buffer<ArrayBuffer>> {
 	const labels = getExportLabels(data.locale);
 	const document = new PDFDocument({
 		autoFirstPage: true,
@@ -572,7 +572,7 @@ export async function generateApplicationPdf(
 	});
 	const chunks: Buffer[] = [];
 	document.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
-	const completed = new Promise<Buffer>((resolve, reject) => {
+	const completed = new Promise<Buffer<ArrayBuffer>>((resolve, reject) => {
 		document.on('end', () => resolve(Buffer.concat(chunks)));
 		document.on('error', reject);
 	});

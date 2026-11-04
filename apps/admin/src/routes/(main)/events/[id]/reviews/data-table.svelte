@@ -177,7 +177,7 @@
 			bind:value={$filterValue}
 		/>
 		<StatusFilter bind:selectedStatuses />
-		<DropdownMenu.Root closeOnItemClick={false}>
+		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
 				<Button variant="outline" {...props}>
@@ -189,7 +189,7 @@
 				<ScrollArea>
 					{#each flatColumns as col}
 						{#if !hiddenCols.includes(col.id)}
-							<DropdownMenu.CheckboxItem bind:checked={hideForId[col.id]}>
+							<DropdownMenu.CheckboxItem closeOnSelect={false} bind:checked={hideForId[col.id]}>
 								{col.header}
 							</DropdownMenu.CheckboxItem>
 						{/if}

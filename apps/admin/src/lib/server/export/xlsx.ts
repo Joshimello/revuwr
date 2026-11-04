@@ -239,7 +239,7 @@ function createFullColumns(
 async function generateCompactWorkbook(
 	data: NormalizedApplicationExport,
 	fields: ApplicationExportRequest['fields']
-): Promise<Buffer> {
+): Promise<Buffer<ArrayBuffer>> {
 	const workbook = new ExcelJS.Workbook();
 	workbook.creator = 'Revuwer';
 	workbook.created = new Date();
@@ -315,7 +315,7 @@ async function generateCompactWorkbook(
 async function generateFullWorkbook(
 	data: NormalizedApplicationExport,
 	fields: ApplicationExportRequest['fields']
-): Promise<Buffer> {
+): Promise<Buffer<ArrayBuffer>> {
 	const workbook = new ExcelJS.Workbook();
 	workbook.creator = 'Revuwer';
 	workbook.created = new Date();
@@ -482,7 +482,7 @@ export async function generateApplicationWorkbook(
 	data: NormalizedApplicationExport,
 	fields: ApplicationExportRequest['fields'],
 	representation: ApplicationExportRequest['xlsxRepresentation'] = 'compact'
-): Promise<Buffer> {
+): Promise<Buffer<ArrayBuffer>> {
 	const hasExpandedTables = data.questions.some(
 		(question) => question.type === 'member' || question.type === 'activity'
 	);

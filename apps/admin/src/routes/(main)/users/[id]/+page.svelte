@@ -11,6 +11,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
 	import { api, fileUrl } from '$lib/data/client';
+	import type { ApplicationsResponse, EventsResponse, UsersResponse } from '@repo/db/types';
 	import {
 		Building2,
 		Calendar,
@@ -24,9 +25,11 @@
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import type { ExpandedUsersResponse } from '../types';
+	type ExpandedUser = UsersResponse<{
+		applications: ApplicationsResponse<{ event: EventsResponse }>[];
+	}>;
 
-	let record: ExpandedUsersResponse | null = null;
+	let record: ExpandedUser | null = null;
 	let loading = true;
 
 	// Set breadcrumbs reactively based on user data
@@ -43,7 +46,7 @@
 
 	onMount(async () => {
 		try {
-			record = await api.read<ExpandedUsersResponse>('users', $page.params.id, {
+			record = await api.read<ExpandedUser>('users', $page.params.id, {
 				include: 'applications.event'
 			});
 		} catch (err) {
@@ -68,7 +71,7 @@
 		});
 	}
 
-	const getAvatarUrl = (user: ExpandedUsersResponse) => {
+	const getAvatarUrl = (user: ExpandedUser) => {
 		if (!user.avatar) return null;
 		return fileUrl(user.collectionId, user.id, user.avatar);
 	};
@@ -350,7 +353,11 @@
 				<Card.Title>{m.applications()}</Card.Title>
 				<Card.Description>
 					{#if record.expand?.applications}
-						{m.applications_found({ count: record.expand.applications.length })}
+						{#if record.expand.applications.length === 1}
+							{m.one_application_found()}
+						{:else}
+							{m.applications_found({ count: record.expand.applications.length })}
+						{/if}
 					{:else}
 						{m.no_applications_found()}
 					{/if}

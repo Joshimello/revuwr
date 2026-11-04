@@ -8,8 +8,9 @@
 		"build": "vite build",
 		"preview": "bun --bun vite preview",
 		"test": "bun run test:integration && bun run test:unit",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"messages:compile": "paraglide-js compile --outdir ./src/lib/paraglide --strategy url baseLocale --output-structure locale-modules",
+		"check": "bun run messages:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "bun run messages:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "eslint .",
 		"test:integration": "playwright test",
 		"test:unit": "vitest"

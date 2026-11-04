@@ -34,6 +34,7 @@
 	let newFieldType: MemberFieldType = 'text';
 
 	$: v2 = isMemberOptionsV2(options) ? options : null;
+	let locale: 'zh-tw' | 'en';
 	$: locale = getLocale() === 'zh-tw' ? 'zh-tw' : 'en';
 
 	function fieldTypeLabel(type: MemberFieldType): string {

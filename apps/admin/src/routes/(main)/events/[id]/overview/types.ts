@@ -31,3 +31,16 @@ export type ExpandedReviews = ReviewsResponse<
 		questions: QuestionsResponse[];
 	}
 >;
+
+export type ApplicationReview = {
+	reviewId: string;
+	reviewer: string;
+	status: string | undefined;
+	comment: string | undefined;
+	files: { collectionId: string; recordId: string; file: string }[];
+};
+
+export type ReviewedApplication = {
+	application: ExpandedApplication;
+	reviews: ApplicationReview[];
+};

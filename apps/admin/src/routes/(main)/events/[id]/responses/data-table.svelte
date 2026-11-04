@@ -24,7 +24,7 @@
 		addSortBy,
 		addTableFilter
 	} from '@humanspeak/svelte-headless-table/plugins';
-	import { type Writable } from 'svelte/store';
+	import { derived, type Readable } from 'svelte/store';
 	import DataTableAction from './data-table-action.svelte';
 	import DataTableCell from './data-table-cell.svelte';
 	import DataTableCheckbox from './data-table-checkbox.svelte';
@@ -49,17 +49,18 @@
 		}
 	>;
 
-	export let data: Writable<ExpandedApplications[]>;
+	export let data: Readable<ExpandedApplications[]>;
 	export let event: ExpandedEvents;
 	const statusKeys = Object.keys(statuses);
 	let selectedStatuses = [...defaultSelectedStatuses];
 
-	data.subscribe((items) => {
-		items.sort((a, b) => new Date(a.created).getTime() - new Date(b.created).getTime());
-		items.forEach((item, index) => (item.index = index + 1));
-	});
+	const indexedApplications = derived(data, (items) =>
+		[...items]
+			.sort((a, b) => new Date(a.created).getTime() - new Date(b.created).getTime())
+			.map((item, index) => ({ ...item, index: index + 1 }))
+	);
 
-	const table = createTable(data, {
+	const table = createTable(indexedApplications, {
 		sort: addSortBy(),
 		filter: addTableFilter({
 			fn: ({ filterValue, value }) => value.toLowerCase().includes(filterValue.toLowerCase())
@@ -308,7 +309,7 @@
 			bind:value={$filterValue}
 		/>
 		<StatusFilter bind:selectedStatuses />
-		<DropdownMenu.Root closeOnItemClick={false}>
+		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
 				<Button variant="outline" {...props}>
@@ -321,7 +322,7 @@
 				<ScrollArea class="h-96">
 					{#each flatColumns as col}
 						{#if !hiddenCols.includes(col.id)}
-							<DropdownMenu.CheckboxItem bind:checked={hideForId[col.id]}>
+							<DropdownMenu.CheckboxItem closeOnSelect={false} bind:checked={hideForId[col.id]}>
 								{col.header}
 							</DropdownMenu.CheckboxItem>
 						{/if}

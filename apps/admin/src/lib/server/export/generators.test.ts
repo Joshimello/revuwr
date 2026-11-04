@@ -13,6 +13,12 @@ import { applicationExportRequestSchema } from './schema';
 import { generateApplicationWorkbook } from './xlsx';
 import { createActivityPreset, createMemberPreset } from '@repo/form-schema';
 
+function readHeaders(worksheet: ExcelJS.Worksheet) {
+	const headers: string[] = [];
+	worksheet.getRow(1).eachCell((cell) => headers.push(cell.text));
+	return headers;
+}
+
 const fields: ApplicationExportRequest['fields'] = {
 	application: ['serial', 'status'],
 	applicant: ['name', 'birthday'],
@@ -364,12 +370,8 @@ describe('application exports', () => {
 		await workbook.xlsx.load(
 			output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer
 		);
-		const worksheet = workbook.worksheets[0];
-		expect(
-			worksheet
-				.getRow(1)
-				.values.some((value) => String(value).includes('是否同時申請其它跨域富學社群'))
-		).toBe(true);
+		const headers = readHeaders(workbook.worksheets[0]);
+		expect(headers.some((value) => value.includes('是否同時申請其它跨域富學社群'))).toBe(true);
 	});
 
 	it('normalizes and exports the staff activity plan with derived session numbers', async () => {
@@ -453,7 +455,7 @@ describe('application exports', () => {
 		await workbook.xlsx.load(
 			output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer
 		);
-		const headers = workbook.worksheets[0].getRow(1).values.map(String);
+		const headers = readHeaders(workbook.worksheets[0]);
 		expect(headers.some((value) => value.includes('場次'))).toBe(true);
 		expect(headers.some((value) => value.includes('邀請講者'))).toBe(true);
 	});

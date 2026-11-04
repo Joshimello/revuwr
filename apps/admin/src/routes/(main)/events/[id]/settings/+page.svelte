@@ -212,7 +212,7 @@
 				<div class="flex gap-4">
 					{#if settings.image && settings.collectionId}
 						<img
-							src={fileUrl(settings.collectionId, $page.params.id, settings.image)}
+							src={fileUrl(settings.collectionId, data.event.id, settings.image)}
 							class="border-1 h-32 w-32 rounded-md border object-cover md:h-72 md:w-72"
 							alt=""
 						/>
@@ -312,7 +312,7 @@
 					Allow applicants to withdraw submitted applications
 				</Label>
 			</div>
-			<EndEarlyButton eventId={$page.params.id} onEventEnded={handleEventEnded} />
+			<EndEarlyButton eventId={data.event.id} onEventEnded={handleEventEnded} />
 		</div>
 	</Card.Content>
 </Card.Root>

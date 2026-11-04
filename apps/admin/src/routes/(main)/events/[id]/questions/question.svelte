@@ -234,12 +234,10 @@
 										{#if conditionQuestionId}
 											{#each questions.filter((q) => q.id === conditionQuestionId) as selectedQuestion}
 												{@const questionOptions = selectedQuestion.options}
-												{@const hasChoices =
-													questionOptions && Array.isArray(questionOptions.choices)}
+												{@const choices = questionOptions?.choices}
 												<div class="flex flex-col">
 													<span class="text-xs font-bold">{m.condition_answer()}</span>
-													{#if hasChoices}
-														{@const choices = questionOptions.choices}
+													{#if Array.isArray(choices)}
 														<Select.Root
 															selected={{
 																value: question.conditionanswer?.[conditionQuestionId] || '0',

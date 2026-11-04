@@ -36,6 +36,7 @@
 
 	$: v2 = isActivityOptionsV2(options) ? options : null;
 	$: enabledFields = v2?.fields.filter((field) => field.enabled) ?? [];
+	let locale: 'zh-tw' | 'en';
 	$: locale = getLocale() === 'zh-tw' ? 'zh-tw' : 'en';
 
 	function fieldTypeLabel(type: ActivityFieldType): string {

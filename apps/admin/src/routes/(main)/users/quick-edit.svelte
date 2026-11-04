@@ -117,8 +117,7 @@
 						<Label for="name">{m.full_name()}</Label>
 						<Input
 							id="name"
-							value={formData.name}
-							on:input={(e) => (formData.name = e.target.value)}
+							bind:value={formData.name}
 							placeholder={m.enter_full_name()}
 						/>
 					</div>
@@ -127,8 +126,7 @@
 						<Label for="nameEn">{m.english_name()}</Label>
 						<Input
 							id="nameEn"
-							value={formData.nameEn}
-							on:input={(e) => (formData.nameEn = e.target.value)}
+							bind:value={formData.nameEn}
 							placeholder={m.enter_english_name()}
 						/>
 					</div>
@@ -150,8 +148,7 @@
 						<Input
 							id="email"
 							type="email"
-							value={formData.email}
-							on:input={(e) => (formData.email = e.target.value)}
+							bind:value={formData.email}
 							placeholder={m.enter_email()}
 						/>
 					</div>
@@ -160,8 +157,7 @@
 						<Label for="phone">{m.phone()}</Label>
 						<Input
 							id="phone"
-							value={formData.phone}
-							on:input={(e) => (formData.phone = e.target.value)}
+							bind:value={formData.phone}
 							placeholder={m.enter_phone_number()}
 						/>
 					</div>
@@ -182,8 +178,7 @@
 						<Label for="occupation">{m.occupation()}</Label>
 						<select
 							id="occupation"
-							value={formData.occupation}
-							on:change={(e) => (formData.occupation = e.target.value)}
+							bind:value={formData.occupation}
 							class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							{#each occupationOptions as option}
@@ -207,8 +202,7 @@
 						<Label for="year">{m.year()}</Label>
 						<Input
 							id="year"
-							value={formData.year}
-							on:input={(e) => (formData.year = e.target.value)}
+							bind:value={formData.year}
 							placeholder={m.enter_year()}
 						/>
 					</div>
@@ -219,8 +213,7 @@
 						<Label for="department">{m.college()}</Label>
 						<Input
 							id="department"
-							value={formData.department}
-							on:input={(e) => (formData.department = e.target.value)}
+							bind:value={formData.department}
 							placeholder={m.enter_college()}
 						/>
 					</div>
@@ -229,8 +222,7 @@
 						<Label for="dept">{m.department()}</Label>
 						<Input
 							id="dept"
-							value={formData.dept}
-							on:input={(e) => (formData.dept = e.target.value)}
+							bind:value={formData.dept}
 							placeholder={m.enter_department()}
 						/>
 					</div>
@@ -251,8 +243,7 @@
 						<Label for="country">{m.country()}</Label>
 						<Input
 							id="country"
-							value={formData.country}
-							on:input={(e) => (formData.country = e.target.value)}
+							bind:value={formData.country}
 							placeholder={m.enter_country()}
 						/>
 					</div>

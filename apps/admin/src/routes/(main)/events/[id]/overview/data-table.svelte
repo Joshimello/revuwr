@@ -22,19 +22,9 @@
 	import DataTableAction from './data-table-action.svelte';
 	import DataTableControl from './data-table-control.svelte';
 	import DataTableReviews from './data-table-reviews.svelte';
-	import type { ExpandedApplication } from './types';
+	import type { ReviewedApplication } from './types';
 
-	type ReviewApplications = {
-		application: ExpandedApplication;
-		reviews: {
-			reviewId: string;
-			reviewer: string;
-			status: string | undefined;
-			comment: string | undefined;
-		}[];
-	}[];
-
-	export let data: Readable<ReviewApplications>;
+	export let data: Readable<ReviewedApplication[]>;
 	export let event: EventsResponse;
 	const statusKeys = Object.keys(statuses);
 	let selectedStatuses = [...defaultSelectedStatuses];
@@ -199,7 +189,7 @@
 			bind:value={$filterValue}
 		/>
 		<StatusFilter bind:selectedStatuses />
-		<DropdownMenu.Root closeOnItemClick={false}>
+		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
 				<Button variant="outline" {...props}>
@@ -212,7 +202,7 @@
 				<ScrollArea>
 					{#each flatColumns as col}
 						{#if !hiddenCols.includes(col.id)}
-							<DropdownMenu.CheckboxItem bind:checked={hideForId[col.id]}>
+							<DropdownMenu.CheckboxItem closeOnSelect={false} bind:checked={hideForId[col.id]}>
 								{col.header}
 							</DropdownMenu.CheckboxItem>
 						{/if}

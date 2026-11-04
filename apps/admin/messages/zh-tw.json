@@ -469,6 +469,7 @@
 	"initialized": "已初始化",
 	"not_initialized": "未初始化",
 	"applications_found": "找到 {count} 個申請",
+	"one_application_found": "找到 1 個申請",
 	"no_applications_found": "找不到申請",
 	"application_id": "申請 ID",
 	"unnamed_event": "未命名活動",

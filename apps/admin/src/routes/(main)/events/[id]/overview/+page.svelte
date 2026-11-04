@@ -10,57 +10,33 @@
 	import DataTable from './data-table.svelte';
 	import { refreshReviewRequests } from './methods';
 	import { event, reviewRequests } from './stores';
-	import type { ExpandedApplication } from './types';
+	import type { ReviewedApplication } from './types';
 
 	$: reviewApplications = (() => {
-		let arr: Record<
-			string,
-			{
-				application: ExpandedApplication;
-				reviews: {
-					reviewId: string;
-					reviewer: string;
-					status: string | undefined;
-					comment: string | undefined;
-					files: { collectionId: string; recordId: string; file: string }[];
-				}[];
-			}
-		> = {};
-		$reviewRequests.forEach((rr) => {
-			rr.expand?.applications.forEach((a) => {
-				const reviewData = rr.review?.[a.id];
-				if (arr[a.id]) {
-					arr[a.id].reviews = [
-						...arr[a.id].reviews,
-						{
-							reviewId: rr.id,
-							reviewer: rr.reviewerEmail,
-							status: reviewData?.status,
-							comment: reviewData?.comment,
-							files: reviewData?.files
-						}
-					];
-				} else {
-					arr[a.id] = {
-						application: a,
-						reviews: [
-							{
-								reviewId: rr.id,
-								reviewer: rr.reviewerEmail,
-								status: reviewData?.status,
-								comment: reviewData?.comment,
-								files: reviewData?.files
-							}
-						]
-					};
+		const byApplication = new Map<string, ReviewedApplication>();
+		for (const request of $reviewRequests) {
+			for (const application of request.expand?.applications ?? []) {
+				let entry = byApplication.get(application.id);
+				if (!entry) {
+					entry = { application, reviews: [] };
+					byApplication.set(application.id, entry);
 				}
-			});
-		});
-		return writable(Object.values(arr));
+				const review = request.review?.[application.id];
+				entry.reviews.push({
+					reviewId: request.id,
+					reviewer: request.reviewerEmail,
+					status: review?.status,
+					comment: review?.comment,
+					files: review?.files ?? []
+				});
+			}
+		}
+		return writable([...byApplication.values()]);
 	})();
 
 	onMount(() => {
-		void refreshReviewRequests($page.params.id);
+		const { id } = $page.params;
+		if (id) void refreshReviewRequests(id);
 	});
 </script>
 

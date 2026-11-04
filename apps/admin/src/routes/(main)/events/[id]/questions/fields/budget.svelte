@@ -601,7 +601,7 @@
 									bind:value={item.defaultPrice}
 									on:input={() => {
 										item.defaultPrice = Number(item.defaultPrice) || 0;
-										options = [...options];
+										options = [...(options ?? [])];
 									}}
 								/>
 							{/if}
@@ -615,7 +615,7 @@
 									bind:value={item.defaultQuantity}
 									on:input={() => {
 										item.defaultQuantity = Number(item.defaultQuantity) || 0;
-										options = [...options];
+										options = [...(options ?? [])];
 									}}
 								/>
 							{/if}

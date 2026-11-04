@@ -257,8 +257,7 @@
 							<div class="space-y-2">
 								<Label>{m.occupation()}</Label>
 								<select
-									value={bulkEditData.occupation}
-									on:change={(e) => (bulkEditData.occupation = e.target.value)}
+									bind:value={bulkEditData.occupation}
 									class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 								>
 									{#each occupationOptions as option}
@@ -270,8 +269,7 @@
 							<div class="space-y-2">
 								<Label>{m.year()}</Label>
 								<Input
-									value={bulkEditData.year}
-									on:input={(e) => (bulkEditData.year = e.target.value)}
+									bind:value={bulkEditData.year}
 									placeholder={m.leave_empty_for_no_change()}
 								/>
 							</div>
@@ -281,8 +279,7 @@
 							<div class="space-y-2">
 								<Label>{m.college()}</Label>
 								<Input
-									value={bulkEditData.department}
-									on:input={(e) => (bulkEditData.department = e.target.value)}
+									bind:value={bulkEditData.department}
 									placeholder={m.leave_empty_for_no_change()}
 								/>
 							</div>
@@ -290,8 +287,7 @@
 							<div class="space-y-2">
 								<Label>{m.department()}</Label>
 								<Input
-									value={bulkEditData.dept}
-									on:input={(e) => (bulkEditData.dept = e.target.value)}
+									bind:value={bulkEditData.dept}
 									placeholder={m.leave_empty_for_no_change()}
 								/>
 							</div>
@@ -310,8 +306,7 @@
 							<div class="space-y-2">
 								<Label>{m.country()}</Label>
 								<Input
-									value={bulkEditData.country}
-									on:input={(e) => (bulkEditData.country = e.target.value)}
+									bind:value={bulkEditData.country}
 									placeholder={m.leave_empty_for_no_change()}
 								/>
 							</div>
@@ -319,10 +314,7 @@
 							<div class="space-y-2">
 								<Label>{m.email_notifications()}</Label>
 								<select
-									value={bulkEditData.disableNotify}
-									on:change={(e) =>
-										(bulkEditData.disableNotify =
-											e.target.value === 'null' ? null : e.target.value === 'true')}
+									bind:value={bulkEditData.disableNotify}
 									class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 								>
 									{#each notificationOptions as option}
@@ -346,8 +338,7 @@
 					<div class="space-y-4">
 						<Label class="text-base font-medium">{m.export_format()}</Label>
 						<select
-							value={exportFormat}
-							on:change={(e) => (exportFormat = e.target.value)}
+							bind:value={exportFormat}
 							class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							<option value="csv">CSV</option>
@@ -408,8 +399,7 @@
 						<div class="space-y-2">
 							<Label>{m.email_subject()}</Label>
 							<Input
-								value={emailSubject}
-								on:input={(e) => (emailSubject = e.target.value)}
+								bind:value={emailSubject}
 								placeholder={m.enter_email_subject()}
 							/>
 						</div>
@@ -417,8 +407,7 @@
 						<div class="space-y-2">
 							<Label>{m.email_body()}</Label>
 							<textarea
-								value={emailBody}
-								on:input={(e) => (emailBody = e.target.value)}
+								bind:value={emailBody}
 								placeholder={m.enter_email_message()}
 								class="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 							></textarea>
