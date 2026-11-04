@@ -28,7 +28,7 @@
 		MessageCircle,
 		PencilLine,
 		X
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { ExpandedReviewsResponse } from '../../(main)/application/[id]/types';
 
@@ -82,23 +82,23 @@
 		<div class="flex flex-col gap-1">
 			Tips while reviewing:
 			<div class="flex gap-2 text-sm text-muted-foreground">
-				<Button class="h-5 w-5 bg-green-500" size="icon" disabled><Check size="16" /></Button>
+				<Button class="h-5 w-5 bg-green-500" size="icon" disabled><Check size={16} /></Button>
 				-> Approve application as it is
 			</div>
 			<div class="flex gap-2 text-sm text-muted-foreground">
-				<Button class="h-5 w-5 bg-amber-500" size="icon" disabled><PencilLine size="16" /></Button>
+				<Button class="h-5 w-5 bg-amber-500" size="icon" disabled><PencilLine size={16} /></Button>
 				-> Approve application with suggested edits
 			</div>
 			<div class="flex gap-2 text-sm text-muted-foreground">
-				<Button class="h-5 w-5 bg-red-500" size="icon" disabled><X size="16" /></Button>
+				<Button class="h-5 w-5 bg-red-500" size="icon" disabled><X size={16} /></Button>
 				-> Reject application
 			</div>
 			<span class="flex items-center gap-2 pl-0.5 text-sm text-muted-foreground">
-				<MessageCircle size="16" />
+				<MessageCircle size={16} />
 				You can also leave a comment for the applicant to see.
 			</span>
 			<span class="flex items-center gap-2 pl-0.5 text-sm text-muted-foreground">
-				<Download size="16" />
+				<Download size={16} />
 				You can download all applications as a PDF below.
 			</span>
 		</div>
@@ -119,26 +119,26 @@
 					<Badge class="bg-lime-100 text-lime-600" variant="outline">
 						{Object.values(reviewRequest?.review || {}).filter((i) => i.status === 'approved')
 							.length}
-						<FileCheck2 class="ml-1" size="14" />
+						<FileCheck2 class="ml-1" size={14} />
 						<span class="ml-1 font-normal">Approved</span>
 					</Badge>
 					<Badge class="bg-orange-100 text-orange-600" variant="outline">
 						{Object.values(reviewRequest?.review || {}).filter((i) => i.status === 'editsRequested')
 							.length}
-						<FileSearch2 class="ml-1" size="14" />
+						<FileSearch2 class="ml-1" size={14} />
 						<span class="ml-1 font-normal">Requested Edits</span>
 					</Badge>
 					<Badge class="bg-red-100 text-red-500" variant="outline">
 						{Object.values(reviewRequest?.review || {}).filter((i) => i.status === 'rejected')
 							.length}
-						<FileX2 class="ml-1" size="14" />
+						<FileX2 class="ml-1" size={14} />
 						<span class="ml-1 font-normal">Rejected</span>
 					</Badge>
 					<Badge class="bg-sky-100 text-sky-500" variant="outline">
 						{(reviewRequest?.applications || []).filter(
 							(i) => !Object.keys(reviewRequest?.review || {}).includes(i)
 						).length}
-						<FileClock class="ml-1" size="14" />
+						<FileClock class="ml-1" size={14} />
 						<span class="ml-1 font-normal">Unreviewed</span>
 					</Badge>
 				</div>
@@ -233,7 +233,7 @@
 													openedApplication = application;
 												}}
 											>
-												<X size="16" />
+												<X size={16} />
 											</Button>
 											{/snippet}
 										</Tooltip.Trigger>
@@ -255,7 +255,7 @@
 													openedApplication = application;
 												}}
 											>
-												<PencilLine size="16" />
+												<PencilLine size={16} />
 											</Button>
 											{/snippet}
 										</Tooltip.Trigger>
@@ -278,7 +278,7 @@
 													openedApplication = application;
 												}}
 											>
-												<Check size="16" />
+												<Check size={16} />
 											</Button>
 											{/snippet}
 										</Tooltip.Trigger>

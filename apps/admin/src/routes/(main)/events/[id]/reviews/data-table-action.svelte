@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
 	import type { ReviewsResponse } from '@repo/db/types';
-	import { Link2, SquareMenu } from 'lucide-svelte';
+	import { Link2, SquareMenu } from '@lucide/svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { statuses, default as Status } from '$lib/components/status.svelte';
 	import { api } from '$lib/data/client';
@@ -78,13 +78,13 @@
 			toast.success('Review link copied');
 		}}
 	>
-		<Link2 size="20" class="text-muted-foreground" />
+		<Link2 size={20} class="text-muted-foreground" />
 	</Button>
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
 			<Button variant="ghost" size="icon" {...props}>
-				<SquareMenu size="20" class="text-muted-foreground" />
+				<SquareMenu size={20} class="text-muted-foreground" />
 			</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>

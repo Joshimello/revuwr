@@ -6,7 +6,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { m } from '$lib/paraglide/messages.js';
-	import { Info } from 'lucide-svelte';
+	import { Info } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { isAnswerEffectivelyValid, validateAnswer } from './answer-validation';
 	import { getNextQuestionIndex } from './navigation';
@@ -266,7 +266,7 @@
 					<Tooltip.Trigger>
 						{#snippet child({ props })}
 						<Button {...props} variant="outline" size="icon" class="h-7 w-7">
-							<Info size="14" />
+							<Info size={14} />
 						</Button>
 						{/snippet}
 					</Tooltip.Trigger>

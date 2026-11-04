@@ -2,7 +2,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages.js';
-	import { RefreshCcw } from 'lucide-svelte';
+	import { RefreshCcw } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
 	let loading = false;
@@ -29,6 +29,6 @@
 	on:click={handleRefresh}
 	disabled={loading}
 >
-	<RefreshCcw size="14" class={loading ? 'animate-spin' : ''} />
+	<RefreshCcw size={14} class={loading ? 'animate-spin' : ''} />
 	{m.button_refresh()}
 </Button>

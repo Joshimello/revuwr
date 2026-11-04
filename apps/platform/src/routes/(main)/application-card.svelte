@@ -8,7 +8,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import type { applicationSummary } from '$lib/server/application-summary';
-	import { ArrowUpRight, Ellipsis, Info, Trash2, X } from 'lucide-svelte';
+	import { ArrowUpRight, Ellipsis, Info, Trash2, X } from '@lucide/svelte';
 
 	export let application: ReturnType<typeof applicationSummary>;
 
@@ -92,7 +92,7 @@
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
 						<Button {...props} size="icon" variant="outline" class="shrink-0">
-							<Ellipsis size="16" />
+							<Ellipsis size={16} />
 						</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
@@ -132,7 +132,7 @@
 					class="shrink-0"
 					href={`/application/${application.id}`}
 				>
-					<ArrowUpRight size="16" />
+					<ArrowUpRight size={16} />
 				</Button>
 			{/if}
 		</div>

@@ -13,7 +13,7 @@
 	import * as Popover from '$lib/components/ui/popover';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import * as m from '$lib/paraglide/messages.js';
-	import { ChevronDown } from 'lucide-svelte';
+	import { ChevronDown } from '@lucide/svelte';
 
 	export let selectedStatuses: string[] = [...defaultSelectedStatuses];
 

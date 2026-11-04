@@ -7,7 +7,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Separator } from '$lib/components/ui/separator';
 	import * as m from '$lib/paraglide/messages.js';
-	import { Edit3, Mail, SquareArrowOutUpRight, SquareMenu, Trash2, User } from 'lucide-svelte';
+	import { Edit3, Mail, SquareArrowOutUpRight, SquareMenu, Trash2, User } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { deleteUser, getAllUsers } from './methods';
 	import QuickEdit from './quick-edit.svelte';
@@ -33,33 +33,33 @@
 
 <div class="flex">
 	<Button variant="ghost" size="icon" href={`${PUBLIC_BASE_PATH}/users/${record.id}`}>
-		<SquareArrowOutUpRight size="20" class="text-muted-foreground" />
+		<SquareArrowOutUpRight size={20} class="text-muted-foreground" />
 	</Button>
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
 			<Button variant="ghost" size="icon" {...props}>
-				<SquareMenu size="20" class="text-muted-foreground" />
+				<SquareMenu size={20} class="text-muted-foreground" />
 			</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
 			<DropdownMenu.Group>
 				<DropdownMenu.Item onSelect={() => (quickEditOpen = true)}>
-					<Edit3 size="16" class="mr-2" />
+					<Edit3 size={16} class="mr-2" />
 					{m.quick_edit()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/users/${record.id}`}>
-					<User size="16" class="mr-2" />
+					<User size={16} class="mr-2" />
 					{m.user_details()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Item href={`mailto:${record.email}`} target="_blank">
-					<Mail size="16" class="mr-2" />
+					<Mail size={16} class="mr-2" />
 					{m.mail_user()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item onSelect={() => (deleteUserOpen = true)}>
-					<Trash2 size="16" class="mr-2" />
+					<Trash2 size={16} class="mr-2" />
 					{m.delete_data()}
 				</DropdownMenu.Item>
 			</DropdownMenu.Group>

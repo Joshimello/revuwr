@@ -27,7 +27,7 @@ Within each app, routes are under `src/routes`, shared utilities and components 
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript and Svelte 4 patterns already present in the apps. Prettier uses single quotes, no trailing commas, and `printWidth: 100`; let it handle formatting. Name Svelte components and route-local files in kebab case, such as `data-table-action.svelte`. Keep route helpers beside their route in files like `methods.ts`, `stores.ts`, and `types.ts`. Prefer primitives in `src/lib/components/ui` before adding new component patterns.
+Use TypeScript and Svelte 5. Existing components may use Svelte’s legacy syntax. Prettier uses single quotes, no trailing commas, and `printWidth: 100`; let it handle formatting. Name Svelte components and route-local files in kebab case, such as `data-table-action.svelte`. Keep route helpers beside their route in files like `methods.ts`, `stores.ts`, and `types.ts`. Prefer primitives in `src/lib/components/ui` before adding new component patterns.
 
 ## Testing Guidelines
 

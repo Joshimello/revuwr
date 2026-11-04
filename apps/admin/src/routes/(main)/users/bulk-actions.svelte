@@ -9,7 +9,7 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import * as m from '$lib/paraglide/messages.js';
 	import { api } from '$lib/data/client';
-	import { Building2, Download, Edit3, Mail, MapPin, Save, Users, X } from 'lucide-svelte';
+	import { Building2, Download, Edit3, Mail, MapPin, Save, Users, X } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { getAllUsers } from './methods';
 	import { users } from './stores';
@@ -202,7 +202,7 @@
 	<Dialog.Content class="max-h-[90vh] max-w-4xl overflow-y-auto">
 		<Dialog.Header>
 			<Dialog.Title class="flex items-center gap-2">
-				<Users size="20" />
+				<Users size={20} />
 				{m.bulk_actions()}
 				<Badge variant="secondary">{m.users_selected({ count: selectedUsers.length })}</Badge>
 			</Dialog.Title>
@@ -218,7 +218,7 @@
 					: 'text-muted-foreground hover:text-foreground'}"
 				on:click={() => (activeTab = 'edit')}
 			>
-				<Edit3 size="16" class="mr-2 inline" />
+				<Edit3 size={16} class="mr-2 inline" />
 				{m.bulk_edit()}
 			</button>
 			<button
@@ -228,7 +228,7 @@
 					: 'text-muted-foreground hover:text-foreground'}"
 				on:click={() => (activeTab = 'export')}
 			>
-				<Download size="16" class="mr-2 inline" />
+				<Download size={16} class="mr-2 inline" />
 				{m.export_data()}
 			</button>
 			<button
@@ -238,7 +238,7 @@
 					: 'text-muted-foreground hover:text-foreground'}"
 				on:click={() => (activeTab = 'notify')}
 			>
-				<Mail size="16" class="mr-2 inline" />
+				<Mail size={16} class="mr-2 inline" />
 				{m.notify()}
 			</button>
 		</div>
@@ -249,7 +249,7 @@
 				<div class="space-y-6">
 					<div class="space-y-4">
 						<div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-							<Building2 size="16" />
+							<Building2 size={16} />
 							{m.academic_information()}
 						</div>
 
@@ -302,7 +302,7 @@
 
 					<div class="space-y-4">
 						<div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-							<MapPin size="16" />
+							<MapPin size={16} />
 							{m.location_and_preferences()}
 						</div>
 
@@ -437,18 +437,18 @@
 
 		<Dialog.Footer class="gap-2">
 			<Button variant="outline" on:click={closeDialog} disabled={isLoading}>
-				<X size="16" />
+				<X size={16} />
 				{m.cancel()}
 			</Button>
 
 			{#if activeTab === 'edit'}
 				<Button on:click={applyBulkEdit} disabled={isLoading}>
-					<Save size="16" />
+					<Save size={16} />
 					{isLoading ? m.updating() : m.update_users({ count: selectedUsers.length })}
 				</Button>
 			{:else if activeTab === 'export'}
 				<Button on:click={exportUsers}>
-					<Download size="16" />
+					<Download size={16} />
 					{m.export_users({ count: selectedUsers.length })}
 				</Button>
 			{:else if activeTab === 'notify'}
@@ -464,7 +464,7 @@
 					}}
 					disabled={!emailSubject || !emailBody}
 				>
-					<Mail size="16" />
+					<Mail size={16} />
 					{m.open_email_client()}
 				</Button>
 			{/if}

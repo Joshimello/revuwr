@@ -13,7 +13,7 @@
 		ApplicationsResponse,
 		UsersResponse
 	} from '@repo/db/types';
-	import { Download, SquareArrowOutUpRight, SquareMenu, Trash2 } from 'lucide-svelte';
+	import { Download, SquareArrowOutUpRight, SquareMenu, Trash2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { applications } from './stores';
 
@@ -116,20 +116,20 @@
 
 <div class="flex">
 	<Button variant="ghost" size="icon" href={`${PUBLIC_BASE_PATH}/response/${record.id}`}>
-		<SquareArrowOutUpRight size="20" class="text-muted-foreground" />
+		<SquareArrowOutUpRight size={20} class="text-muted-foreground" />
 	</Button>
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
 			<Button variant="ghost" size="icon" {...props}>
-				<SquareMenu size="20" class="text-muted-foreground" />
+				<SquareMenu size={20} class="text-muted-foreground" />
 			</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
 			<DropdownMenu.Group>
 				<DropdownMenu.Item class="flex items-center gap-2" onSelect={() => (exportOpen = true)}>
-					<Download size="16" />
+					<Download size={16} />
 					{m.export_applications()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/response/${record.id}`}>
@@ -177,7 +177,7 @@
 						class="flex items-center gap-2 text-destructive"
 						onSelect={() => (trashOpen = true)}
 					>
-						<Trash2 size="16" />
+						<Trash2 size={16} />
 						{m.trash_response()}
 					</DropdownMenu.Item>
 				{/if}

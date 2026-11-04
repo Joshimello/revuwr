@@ -7,7 +7,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { fileUrl } from '$lib/data/client';
-	import { ChevronLeft, CircleAlertIcon, ExternalLinkIcon } from 'lucide-svelte';
+	import { ChevronLeft, CircleAlertIcon, ExternalLinkIcon } from '@lucide/svelte';
 	import ApplyButton from './apply-button.svelte';
 
 	export let data, form;

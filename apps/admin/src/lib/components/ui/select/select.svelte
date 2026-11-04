@@ -2,7 +2,7 @@
 	import { Select } from 'bits-ui';
 	import { setSelection, type Selected } from './context.js';
 
-	type Props = Omit<Select.SingleRootProps, 'type' | 'value' | 'onValueChange'> & {
+	type Props = Omit<Extract<Select.RootProps, { type: 'single' }>, 'type' | 'value' | 'onValueChange'> & {
 		selected?: Selected | Selected[];
 		multiple?: boolean;
 		onSelectedChange?: (selected: Selected | undefined) => void;

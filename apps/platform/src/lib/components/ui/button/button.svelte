@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { type Events, type Props, buttonVariants } from './index.js';
+	import { cn } from '$lib/utils';
 
 	type $$Props = Props;
 	type $$Events = Events;
@@ -18,7 +19,7 @@
 		{...$$restProps}
 		href={disabled ? undefined : href}
 		aria-disabled={disabled || undefined}
-		class={buttonVariants({ variant, size, class: className })}
+		class={buttonVariants({ variant, size, class: cn(className) })}
 		on:click
 		on:keydown
 	><slot /></a>
@@ -27,7 +28,7 @@
 		{...$$restProps}
 		{type}
 		{disabled}
-		class={buttonVariants({ variant, size, class: className })}
+		class={buttonVariants({ variant, size, class: cn(className) })}
 		on:click
 		on:keydown
 	><slot /></button>

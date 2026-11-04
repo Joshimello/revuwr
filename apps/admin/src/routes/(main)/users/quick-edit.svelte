@@ -8,7 +8,7 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import * as m from '$lib/paraglide/messages.js';
 	import { api } from '$lib/data/client';
-	import { Building2, Calendar, Edit3, Mail, MapPin, Save, User, X } from 'lucide-svelte';
+	import { Building2, Calendar, Edit3, Mail, MapPin, Save, User, X } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { getAllUsers } from './methods';
 	import { users } from './stores';
@@ -96,7 +96,7 @@
 	<Dialog.Content class="max-h-[90vh] max-w-2xl overflow-y-auto">
 		<Dialog.Header>
 			<Dialog.Title class="flex items-center gap-2">
-				<Edit3 size="20" />
+				<Edit3 size={20} />
 				{m.quick_edit()}: {record?.name}
 			</Dialog.Title>
 			<Dialog.Description>
@@ -108,7 +108,7 @@
 			<!-- Basic Information -->
 			<div class="space-y-4">
 				<div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-					<User size="16" />
+					<User size={16} />
 					{m.basic_information()}
 				</div>
 
@@ -140,7 +140,7 @@
 			<!-- Contact Information -->
 			<div class="space-y-4">
 				<div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-					<Mail size="16" />
+					<Mail size={16} />
 					{m.contact_information()}
 				</div>
 
@@ -173,7 +173,7 @@
 			<!-- Academic Information -->
 			<div class="space-y-4">
 				<div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-					<Building2 size="16" />
+					<Building2 size={16} />
 					{m.academic_information()}
 				</div>
 
@@ -242,7 +242,7 @@
 			<!-- Location & Preferences -->
 			<div class="space-y-4">
 				<div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-					<MapPin size="16" />
+					<MapPin size={16} />
 					{m.location_and_preferences()}
 				</div>
 
@@ -277,7 +277,7 @@
 			{#if record}
 				<div class="flex items-center gap-4 rounded-lg bg-muted/50 p-3">
 					<div class="flex items-center gap-2 text-xs text-muted-foreground">
-						<Calendar size="14" />
+						<Calendar size={14} />
 						{m.created()}: {new Date(record.created).toLocaleDateString()}
 					</div>
 					<Badge variant="outline" class="text-xs">
@@ -292,11 +292,11 @@
 
 		<Dialog.Footer class="gap-2">
 			<Button variant="outline" on:click={() => (open = false)} disabled={isLoading}>
-				<X size="16" />
+				<X size={16} />
 				{m.cancel()}
 			</Button>
 			<Button on:click={saveChanges} disabled={isLoading}>
-				<Save size="16" />
+				<Save size={16} />
 				{isLoading ? m.saving() : m.save_changes()}
 			</Button>
 		</Dialog.Footer>

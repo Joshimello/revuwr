@@ -5,7 +5,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { api } from '$lib/data/client';
 	import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
-	import { PenBox } from 'lucide-svelte';
+	import { PenBox } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import Budget from './budget.svelte';
 
@@ -73,7 +73,7 @@
 			class="h-8 gap-1.5"
 			on:click={prepareEditor}
 		>
-			<PenBox size="14" />
+			<PenBox size={14} />
 			{m.edit_response()}
 		</Button>
 		{/snippet}

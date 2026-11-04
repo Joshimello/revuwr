@@ -16,7 +16,7 @@
 		type ActivityPreset,
 		type ActivityQuestionOptionsV2
 	} from '@repo/form-schema';
-	import { ArrowDown, ArrowUp, ChevronDown, CirclePlus, Trash } from 'lucide-svelte';
+	import { ArrowDown, ArrowUp, ChevronDown, CirclePlus, Trash } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -210,14 +210,14 @@
 								size="icon"
 								class="h-8 w-8 shrink-0"
 								disabled={hasAnswers || fieldIndex === 0}
-								on:click={() => moveField(fieldIndex, -1)}><ArrowUp size="14" /></Button
+								on:click={() => moveField(fieldIndex, -1)}><ArrowUp size={14} /></Button
 							>
 							<Button
 								variant="ghost"
 								size="icon"
 								class="h-8 w-8 shrink-0"
 								disabled={hasAnswers || fieldIndex === v2.fields.length - 1}
-								on:click={() => moveField(fieldIndex, 1)}><ArrowDown size="14" /></Button
+								on:click={() => moveField(fieldIndex, 1)}><ArrowDown size={14} /></Button
 							>
 							{#if !field.builtIn}
 								<Button
@@ -225,7 +225,7 @@
 									size="icon"
 									class="h-8 w-8 shrink-0"
 									disabled={hasAnswers}
-									on:click={() => removeField(fieldIndex)}><Trash size="14" /></Button
+									on:click={() => removeField(fieldIndex)}><Trash size={14} /></Button
 								>
 							{/if}
 						</div>
@@ -256,7 +256,7 @@
 												class="h-8 w-8 shrink-0"
 												disabled={hasAnswers || (field.choices?.length ?? 0) <= 1}
 												on:click={() => removeChoice(fieldIndex, choiceIndex)}
-												><Trash size="13" /></Button
+												><Trash size={13} /></Button
 											>
 										</div>
 									{/each}
@@ -287,7 +287,7 @@
 						<option value="boolean">{m.yes_no()}</option>
 					</select>
 					<Button size="sm" variant="outline" disabled={hasAnswers} on:click={addCustomField}>
-						<CirclePlus size="16" /> {m.add_custom_column()}
+						<CirclePlus size={16} /> {m.add_custom_column()}
 					</Button>
 				</div>
 			</div>

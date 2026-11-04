@@ -2,7 +2,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { m } from '$lib/paraglide/messages.js';
-	import { ArrowLeft, ArrowRight, Bird, BriefcaseBusiness, UserPen } from 'lucide-svelte';
+	import { ArrowLeft, ArrowRight, Bird, BriefcaseBusiness, UserPen } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -97,7 +97,7 @@
 
 <Card.Root>
 	<Card.Header>
-		<svelte:component this={stages[currentStep].icon} size="64" strokeWidth="1" class="my-6" />
+		<svelte:component this={stages[currentStep].icon} size={64} strokeWidth="1" class="my-6" />
 		<Card.Title>
 			{stages[currentStep].title}
 		</Card.Title>
@@ -124,11 +124,11 @@
 				on:click={nextStep}
 			>
 				{m.onboard_next()}
-				<ArrowRight size="16" />
+				<ArrowRight size={16} />
 			</Button>
 		{:else if currentStep === 1}
 			<Button class="flex items-center gap-2" on:click={previousStep}>
-				<ArrowLeft size="16" />
+				<ArrowLeft size={16} />
 				{m.onboard_back()}
 			</Button>
 			<Button
@@ -137,11 +137,11 @@
 				on:click={nextStep}
 			>
 				{m.onboard_next()}
-				<ArrowRight size="16" />
+				<ArrowRight size={16} />
 			</Button>
 		{:else if currentStep === 2}
 			<Button class="flex items-center gap-2" on:click={previousStep}>
-				<ArrowLeft size="16" />
+				<ArrowLeft size={16} />
 				{m.onboard_back()}
 			</Button>
 			<Button
@@ -151,7 +151,7 @@
 				on:click={handleSubmit}
 			>
 				{m.onboard_finish()}
-				<ArrowRight size="16" />
+				<ArrowRight size={16} />
 			</Button>
 		{/if}
 	</Card.Footer>

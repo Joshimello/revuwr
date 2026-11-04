@@ -8,7 +8,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import { m } from '$lib/paraglide/messages.js';
 	import type { QuestionsResponse } from '@repo/db/types';
-	import { CirclePlus, Edit, Trash } from 'lucide-svelte';
+	import { CirclePlus, Edit, Trash } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { isActivityOptionsV2 } from '@repo/form-schema';
 	import ActivityV2 from './activity-v2.svelte';
@@ -163,7 +163,7 @@
 							<Table.Cell class="text-end">
 								<div class="flex items-center gap-1">
 									<Button {disabled} size="icon" variant="ghost" on:click={() => handleEdit(index)}>
-										<Edit size="16" />
+										<Edit size={16} />
 									</Button>
 									<Button
 										{disabled}
@@ -173,7 +173,7 @@
 											value = value.filter((_, i) => i !== index);
 										}}
 									>
-										<Trash size="16" />
+										<Trash size={16} />
 									</Button>
 								</div>
 							</Table.Cell>
@@ -187,7 +187,7 @@
 				<Dialog.Trigger>
 					{#snippet child({ props })}
 					<Button {disabled} variant="ghost" class="w-full" {...props}>
-						<CirclePlus size="16" />
+						<CirclePlus size={16} />
 						{m.activity_add_session()}
 					</Button>
 					{/snippet}

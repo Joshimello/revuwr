@@ -28,11 +28,11 @@ const buttonVariants = tv({
 	},
 });
 
-type Variant = VariantProps<typeof buttonVariants>["variant"];
+export type ButtonVariant = VariantProps<typeof buttonVariants>["variant"];
 type Size = VariantProps<typeof buttonVariants>["size"];
 
 type Props = HTMLButtonAttributes & Pick<HTMLAnchorAttributes, "href" | "target" | "rel"> & {
-	variant?: Variant;
+	variant?: ButtonVariant;
 	size?: Size;
 };
 

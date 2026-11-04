@@ -22,7 +22,7 @@
 		type MemberFieldDefinition,
 		type MemberQuestionOptionsV2
 	} from '@repo/form-schema';
-	import { CirclePlus, Edit, Trash } from 'lucide-svelte';
+	import { CirclePlus, Edit, Trash } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 
 	export let question: QuestionsResponse;
@@ -185,7 +185,7 @@
 							<Table.Cell>
 								<div class="flex items-center gap-1">
 									<Button {disabled} size="icon" variant="ghost" on:click={() => handleEdit(index)}>
-										<Edit size="16" />
+										<Edit size={16} />
 									</Button>
 									{#if !(index === 0 && firstRowIsApplicant)}
 										<Button
@@ -194,7 +194,7 @@
 											variant="ghost"
 											on:click={() => (value = value?.filter((_, rowIndex) => rowIndex !== index))}
 										>
-											<Trash size="16" />
+											<Trash size={16} />
 										</Button>
 									{/if}
 								</div>
@@ -207,7 +207,7 @@
 
 		<div class="flex justify-center border-t p-1">
 			<Button {disabled} variant="ghost" class="w-full" on:click={startAdd}>
-				<CirclePlus size="16" /> Add member
+				<CirclePlus size={16} /> Add member
 			</Button>
 		</div>
 	</div>

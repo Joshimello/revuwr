@@ -3,7 +3,7 @@
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages.js';
-	import { ChevronDown, ChevronLeft as ChevronLeftIcon, ChevronRight, Info, List } from 'lucide-svelte';
+	import { ChevronDown, ChevronLeft as ChevronLeftIcon, ChevronRight, Info, List } from '@lucide/svelte';
 	import * as Popover from '$lib/components/ui/popover';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { onMount } from 'svelte';

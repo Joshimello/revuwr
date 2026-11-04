@@ -11,7 +11,7 @@ import Info from './fields/info.svelte';
 import Budget from './fields/budget.svelte';
 
 import * as m from '$lib/paraglide/messages.js';
-import { type ComponentType } from 'svelte';
+import { type Component } from 'svelte';
 
 import {
 	Minus,
@@ -25,7 +25,7 @@ import {
 	CalendarRange,
 	InfoIcon,
 	TableIcon
-} from 'lucide-svelte';
+} from '@lucide/svelte';
 
 export default {
 	info: {
@@ -85,8 +85,8 @@ export default {
 	}
 } as {
 	[key: string]: {
-		icon: ComponentType;
+		icon: Component;
 		label: () => string;
-		component: ComponentType;
+		component: Component<any>;
 	};
 };

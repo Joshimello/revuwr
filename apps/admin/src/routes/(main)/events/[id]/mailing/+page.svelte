@@ -1,6 +1,6 @@
 <script lang="ts">
   import * as m from '$lib/paraglide/messages.js'
-  import { ChevronLeft } from 'lucide-svelte'
+  import { ChevronLeft } from '@lucide/svelte'
   import { createPageStore } from '$lib/page-store';
 	const page = createPageStore();
 	import { PUBLIC_BASE_PATH } from '$app/env/public';

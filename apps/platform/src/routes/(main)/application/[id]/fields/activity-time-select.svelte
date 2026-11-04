@@ -58,8 +58,8 @@
 		updateValue();
 	};
 
-	const updatePeriod = (selected: { value: ActivityTimePeriod } | undefined) => {
-		period = selected?.value ?? '';
+	const updatePeriod = (selected: { value: string } | undefined) => {
+		period = selected?.value === 'AM' || selected?.value === 'PM' ? selected.value : '';
 		updateValue();
 	};
 </script>

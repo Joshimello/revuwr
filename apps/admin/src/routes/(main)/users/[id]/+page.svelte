@@ -21,7 +21,7 @@
 		Mail,
 		Phone,
 		User
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import type { ExpandedUsersResponse } from '../types';

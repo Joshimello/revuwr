@@ -20,7 +20,7 @@
 		EventsResponse,
 		QuestionsResponse
 	} from '@repo/db/types';
-	import { X } from 'lucide-svelte';
+	import { X } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -201,7 +201,7 @@
 							selectedApplications = selectedApplications.filter((id) => id != application?.id);
 						}}
 					>
-						<X size="12" />
+						<X size={12} />
 					</Button>
 					{#if application?.serial}
 						{event?.responsePrefix}{application.serial.toString().padStart(3, '0')}

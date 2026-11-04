@@ -8,7 +8,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { EventsResponse } from '@repo/db/types';
-	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from 'lucide-svelte';
+	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from '@lucide/svelte';
 	import { createRender, createTable, Render, Subscribe } from '@humanspeak/svelte-headless-table';
 	import {
 		addColumnFilters,
@@ -240,11 +240,11 @@
 													on:click={props.sort.toggle}
 												>
 													{#if props.sort.order == 'asc'}
-														<ArrowDownAZ size="16" />
+														<ArrowDownAZ size={16} />
 													{:else if props.sort.order == 'desc'}
-														<ArrowUpZA size="16" />
+														<ArrowUpZA size={16} />
 													{:else}
-														<Minus size="16" />
+														<Minus size={16} />
 													{/if}
 												</Button>
 											{/if}

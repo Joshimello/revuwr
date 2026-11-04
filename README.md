@@ -17,7 +17,7 @@ The local database and uploads are in `.data/`. The dev seed adds Admin account 
 
 ## Docker Compose
 
-Copy `.env.example` to `.env`. For production, set both HTTPS origins, `PUBLIC_PLATFORM_URL` (including the Platform base path if used), and the NTHU OAuth credentials. The NTHU OAuth callback defaults to the existing registration at `https://fsga.et.nthu.edu.tw/api/auth/callback/nthu`. Set `NTHU_OAUTH_REDIRECT_URI` only if the callback registered with NTHU changes. Set `MAIL_ENABLED=true` and `RS_API_KEY` to enable production email.
+Copy `.env.example` to `.env`. For production, set both HTTPS origins before building the images, `PUBLIC_PLATFORM_URL` (including the Platform base path if used), and the NTHU OAuth credentials. The NTHU OAuth callback defaults to the existing registration at `https://fsga.et.nthu.edu.tw/api/auth/callback/nthu`. Set `NTHU_OAUTH_REDIRECT_URI` only if the callback registered with NTHU changes. Set `MAIL_ENABLED=true` and `RS_API_KEY` to enable production email.
 
 ```sh
 docker compose up --build --wait

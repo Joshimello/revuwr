@@ -16,7 +16,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { api, fileUrl } from '$lib/data/client';
 	import { fromDate } from '@internationalized/date';
-	import { ChevronLeft } from 'lucide-svelte';
+	import { ChevronLeft } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 	import type { EventSettings } from './+page.ts';

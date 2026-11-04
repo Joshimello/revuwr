@@ -4,7 +4,7 @@
 	import { PUBLIC_BASE_PATH } from '$app/env/public';
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages.js';
-	import { ChevronLeft } from 'lucide-svelte';
+	import { ChevronLeft } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { writable } from 'svelte/store';
 	import DataTable from './data-table.svelte';

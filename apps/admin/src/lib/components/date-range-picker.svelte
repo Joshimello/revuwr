@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Calendar as CalendarIcon } from "lucide-svelte";
+  import { Calendar as CalendarIcon } from "@lucide/svelte";
   import type { DateRange } from "bits-ui";
   import {
     CalendarDate,
@@ -58,7 +58,6 @@
     <Popover.Content class="w-auto p-0" align="start">
       <RangeCalendar
         bind:value
-        initialFocus
         numberOfMonths={2}
         placeholder={value?.start}
         onValueChange={value => {

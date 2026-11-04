@@ -16,7 +16,7 @@
 		type ActivityAnswerRowV2,
 		type ActivityQuestionOptionsV2
 	} from '@repo/form-schema';
-	import { ArrowDown, ArrowUp, CirclePlus, Edit, Trash } from 'lucide-svelte';
+	import { ArrowDown, ArrowUp, CirclePlus, Edit, Trash } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import ActivityTimeSelect from './activity-time-select.svelte';
 	import { formatActivityTime } from './activity-time';
@@ -139,16 +139,16 @@
 										size="icon"
 										variant="ghost"
 										disabled={disabled || index === 0}
-										on:click={() => moveRow(index, -1)}><ArrowUp size="16" /></Button
+										on:click={() => moveRow(index, -1)}><ArrowUp size={16} /></Button
 									>
 									<Button
 										size="icon"
 										variant="ghost"
 										disabled={disabled || index === value.length - 1}
-										on:click={() => moveRow(index, 1)}><ArrowDown size="16" /></Button
+										on:click={() => moveRow(index, 1)}><ArrowDown size={16} /></Button
 									>
 									<Button {disabled} size="icon" variant="ghost" on:click={() => handleEdit(index)}>
-										<Edit size="16" />
+										<Edit size={16} />
 									</Button>
 									<Button
 										{disabled}
@@ -156,7 +156,7 @@
 										variant="ghost"
 										on:click={() => (value = value.filter((_, rowIndex) => rowIndex !== index))}
 									>
-										<Trash size="16" />
+										<Trash size={16} />
 									</Button>
 								</div>
 							</Table.Cell>
@@ -176,7 +176,7 @@
 						{...props}
 						on:click={startAdding}
 					>
-						<CirclePlus size="16" />
+						<CirclePlus size={16} />
 						{m.activity_add_session()}
 					</Button>
 					{/snippet}

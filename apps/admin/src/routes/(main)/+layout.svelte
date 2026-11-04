@@ -21,7 +21,7 @@
 		LogOutIcon,
 		Menu,
 		Settings2Icon
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 
 	export let data;
@@ -59,7 +59,7 @@
 	}
 
 	function handleLogout() {
-		void api.command('logout', {}).then(() => goto(PUBLIC_BASE_PATH + '/auth', { invalidateAll: true }));
+		void api.command('logout', {}).then(() => goto(PUBLIC_BASE_PATH + '/auth', { refreshAll: true }));
 		document.cookie = 'pb_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
 	}
 
@@ -167,7 +167,7 @@
 				<Popover.Trigger>
 					{#snippet child({ props })}
 					<Button size="icon" variant="ghost" {...props} class="ml-auto">
-						<ALargeSmall size="16" />
+						<ALargeSmall size={16} />
 						<span class="sr-only">Text size</span>
 					</Button>
 					{/snippet}
@@ -190,7 +190,7 @@
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
 					<Button size="icon" variant="ghost" {...props}>
-						<Languages size="16" />
+						<Languages size={16} />
 						<span class="sr-only">Language</span>
 					</Button>
 					{/snippet}
@@ -201,6 +201,7 @@
 							<DropdownMenu.Item
 								href={localizeHref($page.url.pathname, { locale: lang })}
 								hreflang={lang}
+								data-sveltekit-reload
 								disabled={lang === getLocale()}
 							>
 								{#if lang === getLocale()}
@@ -215,7 +216,7 @@
 			</DropdownMenu.Root>
 
 			<Button size="icon" variant="ghost" on:click={handleLogout}>
-				<LogOutIcon size="16" />
+				<LogOutIcon size={16} />
 				<span class="sr-only">Sign out</span>
 			</Button>
 		</header>

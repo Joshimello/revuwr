@@ -5,7 +5,7 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import * as Select from '$lib/components/ui/select';
 	import * as m from '$lib/paraglide/messages.js';
-	import { Copy, Edit, MoveDown, MoveUp, Plus, Save, SaveOff, Trash, X } from 'lucide-svelte';
+	import { Copy, Edit, MoveDown, MoveUp, Plus, Save, SaveOff, Trash, X } from '@lucide/svelte';
 	import {
 		copyQuestion,
 		deleteQuestion,
@@ -143,14 +143,14 @@
 				variant="ghost"
 				on:click={handleMoveUp}
 			>
-				<MoveUp size="12" />
+				<MoveUp size={12} />
 			</Button>
 			<Button
 				class="h-full rounded-none px-0 text-muted-foreground"
 				variant="ghost"
 				on:click={handleMoveDown}
 			>
-				<MoveDown size="12" />
+				<MoveDown size={12} />
 			</Button>
 		</div>
 		<div class="w-full">
@@ -195,7 +195,7 @@
 							<div class="flex items-center justify-between">
 								<span class="text-sm font-medium">{m.conditions_must_be_met()}</span>
 								<Button on:click={addCondition} variant="outline" size="sm" class="h-8 px-2">
-									<Plus size="14" class="mr-1" />
+									<Plus size={14} class="mr-1" />
 									{m.add_condition()}
 								</Button>
 							</div>
@@ -273,7 +273,7 @@
 										size="sm"
 										class="mt-5 h-8 w-8 p-0 text-destructive hover:bg-destructive hover:text-destructive-foreground"
 									>
-										<X size="14" />
+										<X size={14} />
 									</Button>
 								</div>
 							{/each}
@@ -289,7 +289,7 @@
 
 				{#if !isEditing}
 					<Button aria-label={m.edit()} on:click={handleEdit} variant="ghost" size="icon" class="absolute right-1 top-1">
-						<Edit size="16" />
+						<Edit size={16} />
 					</Button>
 				{/if}
 			</Card.Content>
@@ -305,16 +305,16 @@
 						size="icon"
 						class="text-destructive hover:bg-destructive hover:text-destructive-foreground"
 					>
-						<Trash size="16" />
+						<Trash size={16} />
 					</Button>
 					<Button on:click={handleCopy} variant="ghost" size="icon">
-						<Copy size="16" />
+						<Copy size={16} />
 					</Button>
 					<Button on:click={handleCancel} variant="ghost" size="icon">
-						<SaveOff size="16" />
+						<SaveOff size={16} />
 					</Button>
 					<Button aria-label={m.save()} on:click={handleSave} variant="ghost" size="icon">
-						<Save size="16" />
+						<Save size={16} />
 					</Button>
 				</Card.Footer>
 			{/if}
@@ -326,7 +326,7 @@
 			[{question.type}.{question.id}]: Unknown question type
 		</span>
 		<Button variant="outline" size="icon" on:click={handleDelete}>
-			<Trash size="16" />
+			<Trash size={16} />
 		</Button>
 	</div>
 {/if}

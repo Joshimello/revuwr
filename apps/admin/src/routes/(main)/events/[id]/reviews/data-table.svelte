@@ -12,7 +12,7 @@
 		addColumnFilters
 	} from '@humanspeak/svelte-headless-table/plugins';
 	import { Button } from '$lib/components/ui/button';
-	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from 'lucide-svelte';
+	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from '@lucide/svelte';
 	import { Input } from '$lib/components/ui/input';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
@@ -217,11 +217,11 @@
 													on:click={props.sort.toggle}
 												>
 													{#if props.sort.order == 'asc'}
-														<ArrowDownAZ size="16" />
+														<ArrowDownAZ size={16} />
 													{:else if props.sort.order == 'desc'}
-														<ArrowUpZA size="16" />
+														<ArrowUpZA size={16} />
 													{:else}
-														<Minus size="16" />
+														<Minus size={16} />
 													{/if}
 												</Button>
 											{/if}

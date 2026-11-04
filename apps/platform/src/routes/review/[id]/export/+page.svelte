@@ -7,7 +7,7 @@
 	import ResponseRenderer from '$lib/components/response-renderer.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
-	import { Printer } from 'lucide-svelte';
+	import { Printer } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 
 	export let data;

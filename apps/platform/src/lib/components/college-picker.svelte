@@ -7,9 +7,9 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { api } from '$lib/data/client';
 	import { cn } from '$lib/utils.js';
-	import { onMount, tick } from 'svelte';
-	import CaretSort from 'svelte-radix/CaretSort.svelte';
-	import Check from 'svelte-radix/Check.svelte';
+	import { onMount } from 'svelte';
+	import CaretSort from '@lucide/svelte/icons/chevrons-up-down';
+	import Check from '@lucide/svelte/icons/check';
 	import { toast } from 'svelte-sonner';
 
 	let open = false;
@@ -59,18 +59,15 @@
 		colleges.find((f) => f.code === selectedId)?.[`name_${lang}`] ??
 		m.college_picker_select_placeholder();
 
-	function closeAndFocusTrigger(triggerId: string) {
+	function closePicker() {
 		open = false;
-		tick().then(() => {
-			document.getElementById(triggerId)?.focus();
-		});
 		if (onCollegeChange) {
 			onCollegeChange(value);
 		}
 	}
 </script>
 
-<Popover.Root bind:open let:ids>
+<Popover.Root bind:open>
 	<Popover.Trigger>
 		{#snippet child({ props })}
 		<Button
@@ -97,7 +94,7 @@
 							onSelect={() => {
 								selectedId = college.code;
 								value = college.name_zh;
-								closeAndFocusTrigger(ids.trigger);
+								closePicker();
 							}}
 						>
 							<Check

@@ -54,7 +54,7 @@
 				size="sm"
 				on:click={() => addQuestion(type)}
 			>
-				<svelte:component this={icon} size="16" class="shrink-0" />
+				<svelte:component this={icon} size={16} class="shrink-0" />
 				<span>{label()}</span>
 			</Button>
 		{/each}

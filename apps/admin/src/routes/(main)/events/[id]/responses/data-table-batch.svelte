@@ -27,7 +27,7 @@
 		SquarePen,
 		Trash2,
 		UserRoundSearch
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { fly } from 'svelte/transition';
 	import { event as eventStore } from '../overview/stores';
@@ -207,7 +207,7 @@
 			</Card.Header>
 			<Card.Content class="grid grid-cols-2 gap-2 md:flex">
 				<Button class="flex items-center gap-2" on:click={() => (exportOpen = true)}>
-					<Download size="16" />
+					<Download size={16} />
 					{m.export_applications()}
 				</Button>
 
@@ -216,7 +216,7 @@
 					href={`mailto:?bcc=${selectedEmails.join(',')}`}
 					target="_blank"
 				>
-					<Mails size="16" />
+					<Mails size={16} />
 					{m.send_mail()}
 				</Button>
 
@@ -224,7 +224,7 @@
 					class="flex items-center gap-2"
 					href={`${PUBLIC_BASE_PATH}/events/${$page.params.id}/reviews/new?ids=${selectedIds.join(',')}`}
 				>
-					<UserRoundSearch size="16" />
+					<UserRoundSearch size={16} />
 					{m.send_for_review()}
 				</Button>
 
@@ -232,7 +232,7 @@
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
 						<Button class="flex items-center gap-2" {...props}>
-							<SquarePen size="16" />
+							<SquarePen size={16} />
 							{m.edit_status()}
 						</Button>
 						{/snippet}
@@ -260,7 +260,7 @@
 						class="flex items-center gap-2 bg-green-500 text-white"
 						on:click={() => handleBatchApprove()}
 					>
-						<FileCheck size="16" strokeWidth="3" />
+						<FileCheck size={16} strokeWidth="3" />
 						{m.approve()}
 					</Button>
 
@@ -268,7 +268,7 @@
 						class="flex items-center gap-2 bg-amber-500 text-white"
 						on:click={() => handleBatchRequestEdit()}
 					>
-						<FileOutput size="16" strokeWidth="3" />
+						<FileOutput size={16} strokeWidth="3" />
 						{m.return_for_edits()}
 					</Button>
 
@@ -276,13 +276,13 @@
 						class="flex items-center gap-2 bg-red-500 text-white"
 						on:click={() => handleBatchReject()}
 					>
-						<FileX size="16" strokeWidth="3" />
+						<FileX size={16} strokeWidth="3" />
 						{m.reject()}
 					</Button>
 				{/if}
 
 				<Button class="flex items-center gap-2" variant="destructive" on:click={handleBatchTrash}>
-					<Trash2 size="16" strokeWidth="3" />
+					<Trash2 size={16} strokeWidth="3" />
 					{m.trash_selected()}
 				</Button>
 			</Card.Content>

@@ -32,6 +32,18 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	await admin.locator('button[type=submit]').click();
 	await expect(admin).toHaveURL(new RegExp(adminOrigin + '/(events)?$'));
 
+	await admin.waitForLoadState('networkidle');
+	await admin.getByRole('button', { name: 'Language' }).click();
+	await admin.getByRole('menuitem', { name: 'zh-tw' }).click();
+	await expect(admin).toHaveURL(adminOrigin + '/zh-tw/events');
+	await expect(admin.locator('html')).toHaveAttribute('lang', 'zh-tw');
+	await admin.locator('nav a[href="/users"]').click();
+	await expect(admin).toHaveURL(adminOrigin + '/zh-tw/users');
+	await admin.waitForLoadState('networkidle');
+	await admin.getByRole('button', { name: 'Language' }).click();
+	await admin.getByRole('menuitem', { name: 'en' }).click();
+	await expect(admin).toHaveURL(adminOrigin + '/users');
+
 	const tag = Date.now().toString();
 	await admin.goto(adminOrigin + '/events/new', { waitUntil: 'networkidle' });
 	await admin.locator('#name').fill('SQLite smoke ' + tag);

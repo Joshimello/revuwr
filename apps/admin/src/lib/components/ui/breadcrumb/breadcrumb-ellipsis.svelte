@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { HTMLAttributes } from "svelte/elements";
-	import DotsHorizontal from "svelte-radix/DotsHorizontal.svelte";
+	import DotsHorizontal from "@lucide/svelte/icons/ellipsis";
 	import { cn } from "$lib/utils.js";
 
 	type $$Props = HTMLAttributes<HTMLSpanElement> & {

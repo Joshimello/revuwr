@@ -7,7 +7,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { api } from '$lib/data/client';
 	import type { EventsResponse } from '@repo/db/types';
-	import { ChevronLeft } from 'lucide-svelte';
+	import { ChevronLeft } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import DataTable from './data-table.svelte';

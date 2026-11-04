@@ -26,7 +26,7 @@
 	} from '@repo/db/types';
 	import type { DateValue } from '@internationalized/date';
 	import { parseDate } from '@internationalized/date';
-	import { AlertTriangle, ChevronLeft, Upload, X } from 'lucide-svelte';
+	import { AlertTriangle, ChevronLeft, Upload, X } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
 	export let data;

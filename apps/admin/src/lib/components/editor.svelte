@@ -7,7 +7,7 @@
 	import { Link } from '@tiptap/extension-link';
 	import { Color, TextStyle } from '@tiptap/extension-text-style';
 	import { Button } from '$lib/components/ui/button';
-	import { Bold, Italic, Link as LinkIcon } from 'lucide-svelte';
+	import { Bold, Italic, Link as LinkIcon } from '@lucide/svelte';
 
 	let editor: Readable<Editor>;
 	let className: string | undefined | null = undefined;
@@ -94,13 +94,13 @@
 				data-testid="setColor"
 			/>
 			<Button variant="outline" class="h-6 w-6" on:click={toggleBold} size="icon">
-				<Bold size="12" />
+				<Bold size={12} />
 			</Button>
 			<Button variant="outline" class="h-6 w-6" on:click={toggleItalic} size="icon">
-				<Italic size="12" />
+				<Italic size={12} />
 			</Button>
 			<Button variant="outline" class="h-6 w-6" on:click={setLink} size="icon">
-				<LinkIcon size="12" />
+				<LinkIcon size={12} />
 			</Button>
 		</div>
 	</BubbleMenu>

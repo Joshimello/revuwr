@@ -8,7 +8,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
 	import { api } from '$lib/data/client';
-	import { Download, SquareArrowOutUpRight, SquareMenu } from 'lucide-svelte';
+	import { Download, SquareArrowOutUpRight, SquareMenu } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { reviewRequests } from './stores';
 	import type { ExpandedApplication } from './types';
@@ -93,13 +93,13 @@
 
 <div class="flex">
 	<Button variant="ghost" size="icon" href={`${PUBLIC_BASE_PATH}/response/${record.id}`}>
-		<SquareArrowOutUpRight size="20" class="text-muted-foreground" />
+		<SquareArrowOutUpRight size={20} class="text-muted-foreground" />
 	</Button>
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
 			<Button variant="ghost" size="icon" {...props}>
-				<SquareMenu size="20" class="text-muted-foreground" />
+				<SquareMenu size={20} class="text-muted-foreground" />
 			</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
@@ -123,7 +123,7 @@
 					</DropdownMenu.SubContent>
 				</DropdownMenu.Sub>
 				<DropdownMenu.Item class="flex items-center gap-2" onSelect={() => (exportOpen = true)}>
-					<Download size="16" />
+					<Download size={16} />
 					{m.export_applications()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Item href={`mailto:${record.expand?.responder.email}`} target="_blank">

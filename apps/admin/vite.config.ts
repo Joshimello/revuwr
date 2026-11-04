@@ -7,6 +7,9 @@ import { defineConfig } from 'vitest/config';
 process.env.PUBLIC_BASE_PATH ??= '';
 process.env.PUBLIC_PLATFORM_URL ??= 'http://localhost:3001';
 
+const routePrefix = ':protocol://:domain(.*)::port?' + process.env.PUBLIC_BASE_PATH;
+const routePattern = routePrefix + '/:path(.*)?';
+
 export default defineConfig({
 	server: { port: 3000, strictPort: true },
 	plugins: [
@@ -14,7 +17,11 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
-			strategy: ['url', 'baseLocale']
+			strategy: ['url', 'baseLocale'],
+			urlPatterns: [{
+				pattern: routePattern,
+				localized: [['zh-tw', routePrefix + '/zh-tw/:path(.*)?'], ['en', routePattern]]
+			}]
 		}),
 		sveltekit({
 			adapter: adapter(),

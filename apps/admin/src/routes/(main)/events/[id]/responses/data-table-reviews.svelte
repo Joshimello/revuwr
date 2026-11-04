@@ -4,7 +4,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as m from '$lib/paraglide/messages.js';
 	import { fileUrl } from '$lib/data/client';
-	import { Eye, FileIcon } from 'lucide-svelte';
+	import { Eye, FileIcon } from '@lucide/svelte';
 	import { reviewRequests } from '../overview/stores';
 	import type { ApplicationsResponse } from '@repo/db/types';
 
@@ -49,7 +49,7 @@
 			</div>
 		</div>
 		<Button variant="ghost" size="icon" on:click={() => (open = true)}>
-			<Eye size="20" class="text-muted-foreground" />
+			<Eye size={20} class="text-muted-foreground" />
 		</Button>
 	{:else}
 		<div class="text-xs text-muted-foreground">

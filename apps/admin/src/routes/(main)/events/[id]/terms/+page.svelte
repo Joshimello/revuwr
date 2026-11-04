@@ -9,7 +9,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { api } from '$lib/data/client';
 	import type { EventsResponse } from '@repo/db/types';
-	import { ChevronLeft, CirclePlus, SaveAll, Trash } from 'lucide-svelte';
+	import { ChevronLeft, CirclePlus, SaveAll, Trash } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -139,7 +139,7 @@
 					terms = terms.filter((_, i) => i !== index);
 				}}
 			>
-				<Trash size="16" />
+				<Trash size={16} />
 			</Button>
 		</Card.Footer>
 	</Card.Root>

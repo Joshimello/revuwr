@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button } from "$lib/components/ui/button";
-	import { FileCheck, FileOutput, FileX } from "lucide-svelte";
+	import { FileCheck, FileOutput, FileX } from "@lucide/svelte";
   import * as Dialog from "$lib/components/ui/dialog"
 	import { Label } from "$lib/components/ui/label";
 	import { Textarea } from "$lib/components/ui/textarea";
@@ -90,7 +90,7 @@
     variant="default"
     on:click={() => (approveOpen = true)}
   >
-    <FileCheck size="14" strokeWidth="3" />
+    <FileCheck size={14} strokeWidth="3" />
   </Button>
   <Button
     class="flex items-center gap-1 bg-amber-500 text-white"
@@ -98,7 +98,7 @@
     variant="default"
     on:click={() => (requestEditOpen = true)}
   >
-    <FileOutput size="14" strokeWidth="3" />
+    <FileOutput size={14} strokeWidth="3" />
   </Button>
   <Button
     class="flex items-center gap-1 bg-red-500 text-white"
@@ -106,7 +106,7 @@
     variant="default"
     on:click={() => (rejectOpen = true)}
   >
-    <FileX size="14" strokeWidth="3" />
+    <FileX size={14} strokeWidth="3" />
   </Button>
 </div>
 

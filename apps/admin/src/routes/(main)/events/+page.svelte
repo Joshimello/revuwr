@@ -17,8 +17,8 @@
 		ListPlus,
 		MessageSquareReply,
 		Settings2
-	} from 'lucide-svelte';
-	import Ellipsis from 'lucide-svelte/icons/ellipsis';
+	} from '@lucide/svelte';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -229,19 +229,19 @@
 												{m.actions()}
 											</DropdownMenu.Label>
 											<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/events/${event.id}/settings`}>
-												<Settings2 size="16" class="mr-2" />
+												<Settings2 size={16} class="mr-2" />
 												{m.modify_settings()}
 											</DropdownMenu.Item>
 											<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/events/${event.id}/questions`}>
-												<ListPlus size="16" class="mr-2" />
+												<ListPlus size={16} class="mr-2" />
 												{m.edit_questions()}
 											</DropdownMenu.Item>
 											<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/events/${event.id}/responses`}>
-												<MessageSquareReply size="16" class="mr-2" />
+												<MessageSquareReply size={16} class="mr-2" />
 												{m.view_responses()}
 											</DropdownMenu.Item>
 											<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/events/${event.id}/reviews`}>
-												<ClipboardCheck size="16" class="mr-2" />
+												<ClipboardCheck size={16} class="mr-2" />
 												{m.manage_reviews()}
 											</DropdownMenu.Item>
 										</DropdownMenu.Content>
@@ -379,19 +379,19 @@
 												{m.actions()}
 											</DropdownMenu.Label>
 											<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/events/${event.id}/settings`}>
-												<Settings2 size="16" class="mr-2" />
+												<Settings2 size={16} class="mr-2" />
 												{m.modify_settings()}
 											</DropdownMenu.Item>
 											<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/events/${event.id}/questions`}>
-												<ListPlus size="16" class="mr-2" />
+												<ListPlus size={16} class="mr-2" />
 												{m.edit_questions()}
 											</DropdownMenu.Item>
 											<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/events/${event.id}/responses`}>
-												<MessageSquareReply size="16" class="mr-2" />
+												<MessageSquareReply size={16} class="mr-2" />
 												{m.view_responses()}
 											</DropdownMenu.Item>
 											<DropdownMenu.Item href={`${PUBLIC_BASE_PATH}/events/${event.id}/reviews`}>
-												<ClipboardCheck size="16" class="mr-2" />
+												<ClipboardCheck size={16} class="mr-2" />
 												{m.manage_reviews()}
 											</DropdownMenu.Item>
 										</DropdownMenu.Content>

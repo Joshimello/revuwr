@@ -26,7 +26,7 @@
 		ListPlus,
 		Settings,
 		SquareArrowOutUpRight
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -179,7 +179,7 @@
 										variant="ghost"
 										href={`${PUBLIC_BASE_PATH}/response/${application.id}`}
 									>
-										<SquareArrowOutUpRight size="16" />
+										<SquareArrowOutUpRight size={16} />
 									</Button>
 								</Table.Cell>
 							</Table.Row>
@@ -204,7 +204,7 @@
 					size="sm"
 					class="ml-auto gap-1"
 				>
-					<Grid2x2Check size="16" />
+					<Grid2x2Check size={16} />
 					{m.review_overview()}
 				</Button> -->
 				<Button
@@ -212,7 +212,7 @@
 					size="sm"
 					class="ml-auto gap-1"
 				>
-					<CirclePlus size="16" />
+					<CirclePlus size={16} />
 					{m.new_review()}
 				</Button>
 				<Button
@@ -221,7 +221,7 @@
 					class="ml-1 gap-1"
 				>
 					{m.view_all()}
-					<ArrowUpRight size="16" />
+					<ArrowUpRight size={16} />
 				</Button>
 			</Card.Header>
 			<Card.Content class="overflow-auto">
@@ -293,7 +293,7 @@
 											toast.success('Link copied ' + `${PUBLIC_PLATFORM_URL}/review/${review.id}`);
 										}}
 									>
-										<Link2 size="16" />
+										<Link2 size={16} />
 									</Button>
 								</Table.Cell>
 							</Table.Row>
@@ -310,14 +310,14 @@
 					class="flex w-full items-center justify-start gap-2"
 					href={event ? `${PUBLIC_BASE_PATH}/events/${event.id}/settings` : ''}
 				>
-					<Settings size="18" />
+					<Settings size={18} />
 					{m.settings()}
 				</Button>
 				<Button
 					class="flex w-full items-center justify-start gap-2"
 					href={event ? `${PUBLIC_BASE_PATH}/events/${event.id}/questions` : ''}
 				>
-					<ListPlus size="18" />
+					<ListPlus size={18} />
 					{m.questions()}
 					<Badge variant="secondary" class="ml-3">
 						{event ? event.questions.length : 0}
@@ -327,14 +327,14 @@
 					class="flex w-full items-center justify-start gap-2"
 					href={event ? `${PUBLIC_BASE_PATH}/events/${event.id}/terms` : ''}
 				>
-					<ListChecks size="18" />
+					<ListChecks size={18} />
 					{m.terms()}
 				</Button>
 				<!-- <Button
 					class="flex w-full items-center justify-start gap-2"
 					href={event ? `${PUBLIC_BASE_PATH}/events/${event.id}/mailing` : ''}
 				>
-					<Mail size="18" />
+					<Mail size={18} />
 					Mailing
 				</Button> -->
 				<Button
@@ -342,7 +342,7 @@
 					variant="secondary"
 					on:click={handleCopyFormURL}
 				>
-					<Link2 size="18" />
+					<Link2 size={18} />
 					{m.copy_form_url()}
 				</Button>
 			</Card.Content>

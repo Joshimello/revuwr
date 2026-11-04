@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CalendarIcon from "lucide-svelte/icons/calendar";
+  import CalendarIcon from "@lucide/svelte/icons/calendar";
   import {
     type DateValue,
     DateFormatter,
@@ -20,7 +20,7 @@
   export let onValueChange: OnChangeFn<DateValue | undefined>;
 </script>
  
-<Popover.Root openFocus>
+<Popover.Root>
   <Popover.Trigger>
     {#snippet child({ props })}
     <Button

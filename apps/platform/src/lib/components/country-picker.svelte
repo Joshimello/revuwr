@@ -5,9 +5,9 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils.js';
-	import { onMount, tick } from 'svelte';
-	import CaretSort from 'svelte-radix/CaretSort.svelte';
-	import Check from 'svelte-radix/Check.svelte';
+	import { onMount } from 'svelte';
+	import CaretSort from '@lucide/svelte/icons/chevrons-up-down';
+	import Check from '@lucide/svelte/icons/check';
 	import countries from 'world-countries';
 
 	let open = false;
@@ -59,18 +59,15 @@
 			: selectedCountry.name
 		: m.country_picker_select_placeholder();
 
-	function closeAndFocusTrigger(triggerId: string) {
+	function closePicker() {
 		open = false;
-		tick().then(() => {
-			document.getElementById(triggerId)?.focus();
-		});
 		if (onCountryChange) {
 			onCountryChange(value);
 		}
 	}
 </script>
 
-<Popover.Root bind:open let:ids>
+<Popover.Root bind:open>
 	<Popover.Trigger>
 		{#snippet child({ props })}
 		<Button
@@ -96,7 +93,7 @@
 							value={country.name}
 							onSelect={() => {
 								value = country.code;
-								closeAndFocusTrigger(ids.trigger);
+								closePicker();
 							}}
 						>
 							<Check

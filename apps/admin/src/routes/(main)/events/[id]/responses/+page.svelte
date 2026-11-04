@@ -14,7 +14,7 @@
 		QuestionsResponse,
 		UsersResponse
 	} from '@repo/db/types';
-	import { ChevronLeft } from 'lucide-svelte';
+	import { ChevronLeft } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { event as eventStore, reviewRequests } from '../overview/stores';

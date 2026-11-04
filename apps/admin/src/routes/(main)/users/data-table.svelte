@@ -5,7 +5,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import { ArrowDownAZ, ArrowUpZA, Minus, Users } from 'lucide-svelte';
+	import { ArrowDownAZ, ArrowUpZA, Minus, Users } from '@lucide/svelte';
 	import { createRender, createTable, Render, Subscribe } from '@humanspeak/svelte-headless-table';
 	import { addColumnFilters, addSortBy, addTableFilter } from '@humanspeak/svelte-headless-table/plugins';
 	import BulkActions from './bulk-actions.svelte';
@@ -158,7 +158,7 @@
 
 		{#if selectedUsers.length > 0}
 			<Button variant="outline" on:click={() => (bulkActionsOpen = true)}>
-				<Users size="16" />
+				<Users size={16} />
 				{m.bulk_actions()} ({selectedUsers.length})
 			</Button>
 		{/if}
@@ -265,11 +265,11 @@
 												}}
 											>
 												{#if props.sort.order == 'asc'}
-													<ArrowDownAZ size="16" />
+													<ArrowDownAZ size={16} />
 												{:else if props.sort.order == 'desc'}
-													<ArrowUpZA size="16" />
+													<ArrowUpZA size={16} />
 												{:else}
-													<Minus size="16" />
+													<Minus size={16} />
 												{/if}
 											</Button>
 										{/if}

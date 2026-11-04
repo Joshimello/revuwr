@@ -5,9 +5,8 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 	import { departments } from '$lib/consts/departments';
 	import { cn } from '$lib/utils.js';
-	import { tick } from 'svelte';
-	import CaretSort from 'svelte-radix/CaretSort.svelte';
-	import Check from 'svelte-radix/Check.svelte';
+	import CaretSort from '@lucide/svelte/icons/chevrons-up-down';
+	import Check from '@lucide/svelte/icons/check';
 
 	let open = false;
 	export let value: string = '';
@@ -36,18 +35,15 @@
 	$: selectedValue =
 		departments.find((f) => f.code === selectedId)?.[`name_${lang}`] ?? 'Select a department...';
 
-	function closeAndFocusTrigger(triggerId: string) {
+	function closePicker() {
 		open = false;
-		tick().then(() => {
-			document.getElementById(triggerId)?.focus();
-		});
 		if (onDepartmentChange) {
 			onDepartmentChange(value);
 		}
 	}
 </script>
 
-<Popover.Root bind:open let:ids>
+<Popover.Root bind:open>
 	<Popover.Trigger>
 		{#snippet child({ props })}
 		<Button
@@ -74,7 +70,7 @@
 							onSelect={() => {
 								selectedId = department.code;
 								value = department.name_zh;
-								closeAndFocusTrigger(ids.trigger);
+								closePicker();
 							}}
 						>
 							<Check

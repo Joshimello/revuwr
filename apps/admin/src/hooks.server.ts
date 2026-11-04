@@ -4,8 +4,7 @@ import type { Handle } from '@sveltejs/kit/hooks';
 
 export const handle: Handle = ({ event, resolve }) => {
 	event.locals.admin = readSession(event.cookies, 'admin');
-	return paraglideMiddleware(event.request, ({ request, locale }) => {
-		event.request = request;
+	return paraglideMiddleware(event.request, ({ locale }) => {
 		return resolve(event, {
 			transformPageChunk: ({ html }) => html.replace('%lang%', locale)
 		});

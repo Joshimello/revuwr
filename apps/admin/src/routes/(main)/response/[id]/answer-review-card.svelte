@@ -10,7 +10,7 @@
 		type AnswerDisplayState,
 		type ExpandedAnswer
 	} from '$lib/response-display';
-	import { AlertTriangle, MessageCircleReply } from 'lucide-svelte';
+	import { AlertTriangle, MessageCircleReply } from '@lucide/svelte';
 	import ResponseEditor from './response-editor.svelte';
 
 	type ReviewAnswer = AnswersResponse<
@@ -83,7 +83,7 @@
 						class="h-8 gap-1.5"
 						on:click={() => toggleEditRequest(answer.id, 'edit')}
 					>
-						<MessageCircleReply size="14" />
+						<MessageCircleReply size={14} />
 						{m.request_edit()}
 					</Button>
 				{/if}
@@ -176,7 +176,7 @@
 					class="h-8 gap-1.5"
 					on:click={() => toggleEditRequest(answer.id, requestedEdit ? '' : 'edit')}
 				>
-					<MessageCircleReply size="14" />
+					<MessageCircleReply size={14} />
 					{requestedEdit ? m.cancel_edit_request() : m.request_edit()}
 				</Button>
 			{/if}

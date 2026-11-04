@@ -4,7 +4,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import * as m from '$lib/paraglide/messages.js';
-	import { Plus, Trash } from 'lucide-svelte';
+	import { Plus, Trash } from '@lucide/svelte';
 
 	export let options: {
 		choices: string[];
@@ -41,7 +41,7 @@
 					options.choices = [...options.choices];
 				}}
 			>
-				<Trash size="16" />
+				<Trash size={16} />
 			</Button>
 		</div>
 	{/each}
@@ -59,7 +59,7 @@
 		class="flex w-max items-center gap-1 px-1"
 		on:click={() => [(options.choices = options.choices ? [...options.choices, ''] : [''])]}
 	>
-		<Plus size="16" />
+		<Plus size={16} />
 		{m.add_choice()}
 	</Button>
 

@@ -1,31 +1,28 @@
-module.exports = {
-  root: true,
-  extends: [
-    'eslint:recommended',
-    'plugin:@typescript-eslint/recommended',
-    'plugin:svelte/recommended',
-    'prettier',
-    'turbo'
-  ],
-  parser: '@typescript-eslint/parser',
-  plugins: ['@typescript-eslint'],
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2020,
-    extraFileExtensions: ['.svelte']
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import turbo from 'eslint-config-turbo/flat';
+import svelte from 'eslint-plugin-svelte';
+import globals from 'globals';
+import typescript from 'typescript-eslint';
+
+export default [
+  {
+    ignores: ['**/.svelte-kit/**', '**/build/**', '**/test-results/**', '**/src/lib/paraglide/**', '**/project.inlang/**']
   },
-  env: {
-    browser: true,
-    es2017: true,
-    node: true
-  },
-  overrides: [
-    {
-      files: ['*.svelte'],
-      parser: 'svelte-eslint-parser',
-      parserOptions: {
-        parser: '@typescript-eslint/parser'
-      }
+  js.configs.recommended,
+  ...typescript.configs.recommended,
+  ...svelte.configs.recommended,
+  {
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node, Bun: 'readonly' }
     }
-  ]
-};
+  },
+  {
+    files: ['**/*.svelte'],
+    languageOptions: {
+      parserOptions: { parser: typescript.parser }
+    }
+  },
+  ...turbo,
+  prettier
+];

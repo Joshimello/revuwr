@@ -36,7 +36,7 @@
 		Mail,
 		PenBox,
 		Search
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import AnswerReviewCard from './answer-review-card.svelte';
@@ -490,7 +490,7 @@
 								href={`mailto:${responder.email}`}
 								target="_blank"
 							>
-								<Mail size="12" />
+								<Mail size={12} />
 							</Button>
 						</div>
 
@@ -523,7 +523,7 @@
 								<DropdownMenu.Trigger>
 									{#snippet child({ props })}
 									<Button size="icon" variant="secondary" class="h-7 w-7" {...props}>
-										<PenBox size="12" />
+										<PenBox size={12} />
 									</Button>
 									{/snippet}
 								</DropdownMenu.Trigger>
@@ -565,7 +565,7 @@
 								<Popover.Trigger>
 									{#snippet child({ props })}
 									<Button size="icon" variant="secondary" class="h-7 w-7" {...props}>
-										<PenBox size="12" />
+										<PenBox size={12} />
 									</Button>
 									{/snippet}
 								</Popover.Trigger>
@@ -601,7 +601,7 @@
 								class="h-7 w-7"
 								on:click={() => (addNotesOpen = true)}
 							>
-								<PenBox size="12" />
+								<PenBox size={12} />
 							</Button>
 						</div>
 
@@ -615,7 +615,7 @@
 								class="h-7"
 								on:click={() => (exportOpen = true)}
 							>
-								<Download size="14" class="mr-1" />
+								<Download size={14} class="mr-1" />
 								{m.export_applications()}
 							</Button>
 						</div>
@@ -649,7 +649,7 @@
 					variant="outline"
 					on:click={() => (approveOpen = true)}
 				>
-					<FileCheck size="14" strokeWidth="3" />
+					<FileCheck size={14} strokeWidth="3" />
 					{m.approve()}
 				</Button>
 				<Button
@@ -659,7 +659,7 @@
 					disabled={!response.some((i) => i.status == 'edit')}
 					on:click={() => (requestEditOpen = true)}
 				>
-					<FileOutput size="14" strokeWidth="3" />
+					<FileOutput size={14} strokeWidth="3" />
 					{m.request_edits()} ({requestedEditCount})
 				</Button>
 				<Button
@@ -668,7 +668,7 @@
 					variant="outline"
 					on:click={() => (rejectOpen = true)}
 				>
-					<FileX size="14" strokeWidth="3" />
+					<FileX size={14} strokeWidth="3" />
 					{m.reject()}
 				</Button>
 			</Card.Content>

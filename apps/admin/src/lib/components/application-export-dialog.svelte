@@ -25,7 +25,7 @@
 		UsersResponse
 	} from '@repo/db/types';
 	import { getResponseRepresentation } from '$lib/response-repr';
-	import { Download, FileSpreadsheet, FileText, LoaderCircle } from 'lucide-svelte';
+	import { Download, FileSpreadsheet, FileText, LoaderCircle } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
 	type ExpandedEvent = EventsResponse<

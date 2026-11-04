@@ -7,7 +7,7 @@
 	import { fileUrl } from '$lib/data/client';
 	import type { QuestionsResponse } from '@repo/db/types';
 	import type { Selected } from '$lib/components/ui/select';
-	import { FileWarning, SquareArrowOutUpRight, Trash } from 'lucide-svelte';
+	import { FileWarning, SquareArrowOutUpRight, Trash } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import Dropzone from 'svelte-file-dropzone';
 	import { toast } from 'svelte-sonner';
@@ -190,7 +190,7 @@
 									}}
 								>
 									<Button {disabled} size="icon" variant="secondary" class="h-8 w-8" type="submit">
-										<Trash size="16" />
+										<Trash size={16} />
 									</Button>
 								</form>
 							</Table.Cell>
@@ -208,7 +208,7 @@
 									target="_blank"
 									rel="noopener noreferrer"
 								>
-									<SquareArrowOutUpRight size="16" />
+									<SquareArrowOutUpRight size={16} />
 								</Button>
 							</Table.Cell>
 						</Table.Row>
@@ -234,7 +234,7 @@
 
 	{#each fileRejections as { file, errors }}
 		<Alert.Root variant="destructive">
-			<FileWarning size="16" />
+			<FileWarning size={16} />
 			<Alert.Title>
 				{file.name}
 			</Alert.Title>

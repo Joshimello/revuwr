@@ -6,7 +6,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import * as m from '$lib/paraglide/messages.js';
-	import { ChevronLeft, CirclePlus } from 'lucide-svelte';
+	import { ChevronLeft, CirclePlus } from '@lucide/svelte';
 	import type { PageData } from './$types';
 	import AddQuestion from './add-question.svelte';
 	import { createNewPage } from './methods';
@@ -65,7 +65,7 @@
 				currentPage = question.page.toString();
 			}}
 		>
-			<CirclePlus size="16" />
+			<CirclePlus size={16} />
 			<span>{m.new_page()}</span>
 		</Button>
 	</div>

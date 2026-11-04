@@ -21,9 +21,9 @@ import {
 	CalendarRange,
 	InfoIcon,
 	TableIcon
-} from 'lucide-svelte';
+} from '@lucide/svelte';
 
-import { type ComponentType } from 'svelte';
+import { type Component } from 'svelte';
 import Budget from './fields/budget.svelte';
 
 export default {
@@ -84,8 +84,8 @@ export default {
 	}
 } as {
 	[key: string]: {
-		icon: ComponentType;
+		icon: Component;
 		label: string;
-		component: ComponentType;
+		component: Component<any>;
 	};
 };

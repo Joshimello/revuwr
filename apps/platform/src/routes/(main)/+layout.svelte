@@ -12,7 +12,7 @@
 	import { api, fileUrl } from '$lib/data/client';
 	import type { NotificationsResponse, UsersResponse } from '@repo/db/types';
 	import { handleStoredRedirect, redirectToLogin } from '$lib/utils/redirect';
-	import { Bell, LogIn, LogOut, Settings2 } from 'lucide-svelte';
+	import { Bell, LogIn, LogOut, Settings2 } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -25,7 +25,7 @@
 			// Check if we just completed onboarding
 			if ($page.url.searchParams.get('onboard') === 'complete') {
 				// Remove the parameter from URL
-				const url = new URL($page.url);
+				const url = new URL($page.url.href);
 				url.searchParams.delete('onboard');
 				window.history.replaceState({}, '', url.toString());
 
@@ -91,7 +91,7 @@
 								{...props}
 								class="relative h-9 w-9 rounded-full border border-border/50 bg-background/80 backdrop-blur-sm transition-all duration-200 hover:bg-accent/50 hover:shadow-md"
 							>
-								<Bell size="16" />
+								<Bell size={16} />
 								{#if notifications.length > 0}
 									<div
 										class="absolute -right-1 -top-1 h-3 w-3 rounded-full border border-background bg-red-500"
@@ -187,7 +187,7 @@
 								</div>
 								<DropdownMenu.Separator />
 								<DropdownMenu.Item href="/settings" class="cursor-pointer">
-									<Settings2 size="16" class="mr-2" />
+									<Settings2 size={16} class="mr-2" />
 									{m.settings()}
 								</DropdownMenu.Item>
 								<!-- <DropdownMenu.Item
@@ -195,7 +195,7 @@
 									target="_blank"
 									class="cursor-pointer"
 								>
-									<HelpCircle size="16" class="mr-2" />
+									<HelpCircle size={16} class="mr-2" />
 									Help
 								</DropdownMenu.Item> -->
 								<DropdownMenu.Separator />
@@ -206,7 +206,7 @@
 									}}
 									class="cursor-pointer text-red-600 focus:text-red-600"
 								>
-									<LogOut size="16" class="mr-2" />
+									<LogOut size={16} class="mr-2" />
 									{m.logout()}
 								</DropdownMenu.Item>
 							</DropdownMenu.Group>
@@ -218,7 +218,7 @@
 					class="flex items-center gap-2 rounded-full"
 					on:click={() => redirectToLogin($page.url.pathname)}
 				>
-					<LogIn size="16" />
+					<LogIn size={16} />
 					<span class="hidden md:inline">{m.sign_in()}</span>
 				</Button>
 			{/if}
