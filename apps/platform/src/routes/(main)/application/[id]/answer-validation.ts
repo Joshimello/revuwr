@@ -1,3 +1,4 @@
+import { evaluateBudgetFormula } from '@repo/form-schema';
 import type { QuestionsResponse } from '@repo/db/types';
 import { shouldShowConditionalQuestion } from './conditional-utils';
 import type { ExpandedResponse } from './types';
@@ -290,25 +291,6 @@ type BudgetCalculationValue = {
 	quantity: number;
 };
 
-function evaluateFormula(formula: string, values: BudgetCalculationValue[]): number | null {
-	const processed = formula.replace(/\{(\d+)([PQT])\}/g, (_match, index, type) => {
-		const itemIndex = Number(index) - 1;
-		if (itemIndex < 0 || itemIndex >= values.length) return '0';
-		const item = values[itemIndex];
-		if (type === 'P') return item.price.toString();
-		if (type === 'Q') return item.quantity.toString();
-		return (item.price * item.quantity).toString();
-	});
-
-	if (!/^[\d+\-*/().\s]+$/.test(processed)) return null;
-	try {
-		const result = Function(`"use strict"; return (${processed});`)();
-		return typeof result === 'number' && Number.isFinite(result) ? result : null;
-	} catch {
-		return null;
-	}
-}
-
 function calculateBudgetItem(
 	rule: BudgetRule,
 	value: BudgetCalculationValue,
@@ -318,7 +300,10 @@ function calculateBudgetItem(
 	if (!rule.calculationMethod || rule.calculationMethod === 'default') {
 		total = value.price * value.quantity;
 	} else {
-		const formulaValue = evaluateFormula(rule.customFormula ?? '', values);
+		const formulaValue = evaluateBudgetFormula(
+			rule.customFormula,
+			values.map(({ price, quantity }) => ({ defaultPrice: price, defaultQuantity: quantity }))
+		);
 		if (formulaValue === null) return null;
 
 		if (rule.calculationMethod === 'custom') {

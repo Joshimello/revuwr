@@ -1,3 +1,5 @@
+export { evaluateBudgetFormula } from './budget-formula';
+
 export type MemberType = 'student' | 'teacher';
 
 export type MemberFieldType =

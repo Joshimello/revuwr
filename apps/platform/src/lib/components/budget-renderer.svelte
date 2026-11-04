@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { evaluateBudgetFormula } from '@repo/form-schema';
 	import * as Table from '$lib/components/ui/table';
 
 	type Option = {
@@ -38,31 +39,7 @@
 	const arrayData = Object.values(data);
 
 	const parseFormula = (formula: string, data: Option[]) => {
-		let processedFormula = formula.replace(/\{(\d+)([PQT])\}/g, (match, index, type) => {
-			const arrayIndex = parseInt(index) - 1;
-			if (arrayIndex < 0 || arrayIndex >= arrayData.length) return '0';
-
-			const item = data[arrayIndex];
-
-			if (type === 'P') {
-				return item.defaultPrice.toString();
-			} else if (type === 'Q') {
-				return item.defaultQuantity.toString();
-			} else if (type === 'T') {
-				return (item.defaultPrice * item.defaultQuantity).toString();
-			}
-			return '0';
-		});
-
-		try {
-			const value = new Function(`return ${processedFormula}`)();
-			if (isNaN(value)) {
-				return 'ERROR';
-			}
-			return value;
-		} catch (error) {
-			return 'ERROR';
-		}
+		return evaluateBudgetFormula(formula, data ?? []) ?? 'ERROR';
 	};
 
 	const parseRange = (
@@ -71,6 +48,7 @@
 		range: { input: number[]; output: number[] }
 	) => {
 		const parsedFormula = parseFormula(formula, arrayData);
+		if (parsedFormula === 'ERROR') return 'ERROR';
 		const value = range.output[range.input.findLastIndex((value, index) => parsedFormula >= value)];
 		if (isNaN(value)) {
 			return 'ERROR';
@@ -114,6 +92,7 @@
 				}
 			}
 			
+			if (typeof itemValue !== 'number' || !Number.isFinite(itemValue)) return 'ERROR';
 			total += itemValue;
 		}
 		return total;

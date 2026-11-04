@@ -1,3 +1,4 @@
+import { evaluateBudgetFormula } from '@repo/form-schema';
 import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
 import { isMemberOptionsV2 } from '@repo/form-schema';
 
@@ -187,30 +188,7 @@ function parseCustomFormula(
 	formula: string,
 	data: { defaultPrice?: number; defaultQuantity?: number }[]
 ): number {
-	if (!formula) return 0;
-
-	const processedFormula = formula.replace(/\{(\d+)([PQT])\}/g, (match, index, type) => {
-		const arrayIndex = parseInt(index) - 1;
-		if (arrayIndex < 0 || arrayIndex >= data.length) return '0';
-
-		const item = data[arrayIndex];
-		if (type === 'P') {
-			return (item.defaultPrice || 0).toString();
-		} else if (type === 'Q') {
-			return (item.defaultQuantity || 0).toString();
-		} else if (type === 'T') {
-			return ((item.defaultPrice || 0) * (item.defaultQuantity || 0)).toString();
-		}
-		return '0';
-	});
-
-	try {
-		const value = new Function(`return ${processedFormula}`)();
-		return isNaN(value) ? 0 : Number(value);
-	} catch (error) {
-		console.warn('Error parsing custom formula:', formula, error);
-		return 0;
-	}
+	return evaluateBudgetFormula(formula, data) ?? 0;
 }
 
 /**

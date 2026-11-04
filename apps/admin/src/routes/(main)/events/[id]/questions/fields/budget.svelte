@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { evaluateBudgetFormula } from '@repo/form-schema';
 	import Editor from '$lib/components/editor.svelte';
 	import Range from '$lib/components/range.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -103,31 +104,7 @@
 	let customFormulaInput: HTMLInputElement;
 
 	const parseFormula = (formula: string, data: Option[]) => {
-		let processedFormula = formula.replace(/\{(\d+)([PQT])\}/g, (match, index, type) => {
-			const arrayIndex = parseInt(index) - 1;
-			if (arrayIndex < 0 || arrayIndex >= data.length) return '0';
-
-			const item = data[arrayIndex];
-			if (type === 'P') {
-				return item.defaultPrice.toString();
-			} else if (type === 'Q') {
-				return item.defaultQuantity.toString();
-			} else if (type === 'T') {
-				return (item.defaultPrice * item.defaultQuantity).toString();
-			}
-			return '0';
-		});
-
-		try {
-			const value = new Function(`return ${processedFormula}`)();
-			if (isNaN(value)) {
-				return 'ERROR';
-			}
-			return value;
-		} catch (error) {
-			console.log(error);
-			return 'ERROR';
-		}
+		return evaluateBudgetFormula(formula, data ?? []) ?? 'ERROR';
 	};
 
 	const parseRange = (
@@ -136,6 +113,7 @@
 		range: { input: number[]; output: number[] }
 	) => {
 		const parsedFormula = parseFormula(formula, data);
+		if (parsedFormula === 'ERROR') return 'ERROR';
 		const value = range.output[range.input.findLastIndex((value) => parsedFormula >= value)];
 		if (isNaN(value)) {
 			return 'ERROR';
@@ -165,26 +143,9 @@
 			let lastIndex = 0;
 			const regex = /\{(\d+)([PQT])\}/g;
 			let match;
-			let valid = true;
-
-			// Check if the formula has valid syntax by trying to parse it
-			const testFormula = formula.replace(regex, (match, index) => {
-				const arrayIndex = parseInt(index) - 1;
-				if (arrayIndex < 0 || arrayIndex >= (options || []).length) {
-					valid = false;
-					return '0';
-				}
-				return '1'; // Use 1 as test value
-			});
-
-			// Test if the formula is mathematically valid
-			try {
-				new Function(`return ${testFormula}`)();
-			} catch {
-				valid = false;
-			}
-
-			if (!valid) {
+			const references = [...formula.matchAll(regex)];
+			if (references.some((reference) => Number(reference[1]) < 1 || Number(reference[1]) > options!.length) ||
+				evaluateBudgetFormula(formula, options.map(() => ({ defaultPrice: 1, defaultQuantity: 1 }))) === null) {
 				return { valid: false, display: [] };
 			}
 
