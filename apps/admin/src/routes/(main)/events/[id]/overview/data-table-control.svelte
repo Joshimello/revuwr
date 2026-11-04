@@ -8,7 +8,7 @@
 	import { ScrollArea } from "$lib/components/ui/scroll-area";
 	import type { AnswersResponse, ApplicationsResponse, EventsResponse, QuestionsResponse, UsersResponse } from "@repo/db/types";
 	import { toast } from "svelte-sonner";
-	import { PUBLIC_PLATFORM_URL } from "$env/static/public";
+	import { PUBLIC_PLATFORM_URL } from "$app/env/public";
 	import { api } from "$lib/data/client";
   import * as m from '$lib/paraglide/messages.js'
   import { reviewRequests } from "./stores";

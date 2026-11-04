@@ -20,7 +20,7 @@ import {
 	verifyPassword
 } from '@repo/db/auth';
 import { addFileGroup, commitFiles, deleteFileBytes, removeFile, stageFiles } from '@repo/db/files';
-import { PUBLIC_PLATFORM_URL } from '$env/static/public';
+import { PUBLIC_PLATFORM_URL } from '$app/env/public';
 import { eq } from 'drizzle-orm';
 
 const resources = new Set<Resource>([

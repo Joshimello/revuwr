@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import { error, redirect } from '@sveltejs/kit';
 import { getRecord, saveRecord, transaction } from '@repo/db';
 import { readSession, startSession } from '@repo/db/auth';

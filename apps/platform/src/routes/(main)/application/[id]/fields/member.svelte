@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
 	import CollegePicker from '$lib/components/college-picker.svelte';
 	import CountryPicker from '$lib/components/country-picker.svelte';
 	import DepartmentPicker from '$lib/components/department-picker.svelte';

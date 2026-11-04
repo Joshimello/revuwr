@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { PUBLIC_BASE_PATH } from '$env/static/public';
+import { PUBLIC_BASE_PATH } from '$app/env/public';
 import * as m from '$lib/paraglide/messages.js';
 
 export interface BreadcrumbItem {

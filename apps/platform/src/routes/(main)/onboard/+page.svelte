@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PUBLIC_USER_DEPARTMENT, PUBLIC_USER_OCCUPATION } from '$env/static/public';
+	import { PUBLIC_USER_DEPARTMENT, PUBLIC_USER_OCCUPATION } from '$app/env/public';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import OnboardingStepper from './components/onboarding-stepper.svelte';
 

@@ -1,33 +1,7 @@
 import { fontFamily } from 'tailwindcss/defaultTheme';
-import colors from 'tailwindcss/colors';
 import type { Config } from 'tailwindcss';
 
-const colorSafelist: string[] = [];
-const deprecatedColors = [
-	'lightBlue',
-	'warmGray',
-	'trueGray',
-	'coolGray',
-	'blueGray',
-	'slate',
-	'zinc',
-	'neutral',
-	'stone'
-];
-for (const color in colors) {
-	if (deprecatedColors.includes(color)) {
-		continue;
-	}
-	const pallette = colors[color];
-	if (typeof pallette === 'object') {
-		colorSafelist.push(`bg-${color}-${200}`);
-	}
-}
-
 const config: Config = {
-	darkMode: ['class'],
-	content: ['./src/**/*.{html,js,svelte,ts}'],
-	safelist: ['dark', ...colorSafelist],
 	theme: {
 		container: {
 			center: true,

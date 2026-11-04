@@ -4,7 +4,7 @@
 		PUBLIC_USER_COUNTRY,
 		PUBLIC_USER_DEPARTMENT,
 		PUBLIC_USER_OCCUPATION
-	} from '$env/static/public';
+	} from '$app/env/public';
 	import CollegePicker from '$lib/components/college-picker.svelte';
 	import CountryPicker from '$lib/components/country-picker.svelte';
 	import DatePicker from '$lib/components/date-picker.svelte';

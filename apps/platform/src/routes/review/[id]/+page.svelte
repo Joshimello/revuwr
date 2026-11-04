@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
 	import ResponseRenderer from '$lib/components/response-renderer.svelte';
 	import Status from '$lib/components/status.svelte';
 	import { Badge } from '$lib/components/ui/badge';

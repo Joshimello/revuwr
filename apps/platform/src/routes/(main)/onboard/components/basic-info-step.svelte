@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PUBLIC_USER_BIRTHDAY, PUBLIC_USER_COUNTRY } from '$env/static/public';
+	import { PUBLIC_USER_BIRTHDAY, PUBLIC_USER_COUNTRY } from '$app/env/public';
 	import CountryPicker from '$lib/components/country-picker.svelte';
 	import DatePicker from '$lib/components/date-picker.svelte';
 	import { Input } from '$lib/components/ui/input';

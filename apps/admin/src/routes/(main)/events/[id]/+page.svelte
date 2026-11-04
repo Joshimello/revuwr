@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import { PUBLIC_BASE_PATH, PUBLIC_PLATFORM_URL } from '$env/static/public';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
+	import { PUBLIC_BASE_PATH, PUBLIC_PLATFORM_URL } from '$app/env/public';
 	import { setBreadcrumbs } from '$lib/breadcrumbs.js';
 	import Status from '$lib/components/status.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -34,6 +35,7 @@
 	}>;
 
 	type ExpandedReviews = ReviewsResponse<Record<string, { status: string; comment: string }>>;
+
 
 	let id = $page.params.id;
 	let event: EventsResponse | null = null;

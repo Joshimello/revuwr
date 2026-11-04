@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import type { Query, Resource, RecordFor } from '@repo/db';
 
 type Options = Query & { fetch?: typeof fetch };

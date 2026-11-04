@@ -29,11 +29,11 @@ services:
       context: .
       args:
         APP: admin
+        APP_ORIGIN: ${ADMIN_ORIGIN:-http://localhost:3000}
         PUBLIC_BASE_PATH: ${ADMIN_PUBLIC_BASE_PATH:-}
         PUBLIC_PLATFORM_URL: ${PUBLIC_PLATFORM_URL:-http://localhost:3001}
     environment:
       <<: *runtime
-      ORIGIN: ${ADMIN_ORIGIN:-http://localhost:3000}
       ADDRESS_HEADER: ${ADMIN_ADDRESS_HEADER:-}
       XFF_DEPTH: ${ADMIN_XFF_DEPTH:-1}
     ports:
@@ -45,6 +45,7 @@ services:
       context: .
       args:
         APP: platform
+        APP_ORIGIN: ${PLATFORM_ORIGIN:-http://localhost:3001}
         PUBLIC_ACME: ${PUBLIC_ACME:-Revuwr}
         PUBLIC_BASE_PATH: ${PLATFORM_PUBLIC_BASE_PATH:-}
         PUBLIC_USER_BIRTHDAY: ${PUBLIC_USER_BIRTHDAY:-hide}
@@ -53,7 +54,6 @@ services:
         PUBLIC_USER_OCCUPATION: ${PUBLIC_USER_OCCUPATION:-hide}
     environment:
       <<: *runtime
-      ORIGIN: ${PLATFORM_ORIGIN:-http://localhost:3001}
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       RS_API_KEY: ${RS_API_KEY:-}
       NTHU_OAUTH_CLIENT_ID: ${NTHU_OAUTH_CLIENT_ID:-}

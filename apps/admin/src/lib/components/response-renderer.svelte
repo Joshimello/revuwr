@@ -19,7 +19,7 @@
 		isActivityOptionsV2,
 		isMemberOptionsV2
 	} from '@repo/form-schema';
-	import { languageTag } from '$lib/paraglide/runtime';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	type ResponseRendererVariant = 'detail' | 'table' | 'print';
 
@@ -49,7 +49,7 @@
 	$: activityOptions = isActivityOptionsV2(question?.options) ? question.options : null;
 	$: activityFields = activityOptions?.fields.filter((field) => field.enabled) ?? [];
 	let memberLocale: 'en' | 'zh-tw';
-	$: memberLocale = languageTag() === 'en' ? 'en' : 'zh-tw';
+	$: memberLocale = getLocale() === 'en' ? 'en' : 'zh-tw';
 
 	$: if (headless) {
 		repr = representation;

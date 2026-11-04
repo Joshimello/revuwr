@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PUBLIC_BASE_PATH } from '$env/static/public';
+	import { PUBLIC_BASE_PATH } from '$app/env/public';
 	import { setBreadcrumbs } from '$lib/breadcrumbs.js';
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages.js';

@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import type { RecordFor } from '@repo/db';
 
 async function read<T>(response: Response): Promise<T> {

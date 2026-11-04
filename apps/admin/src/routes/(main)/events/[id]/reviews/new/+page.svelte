@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { PUBLIC_BASE_PATH } from '$env/static/public';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
+	import { PUBLIC_BASE_PATH } from '$app/env/public';
 	import { setBreadcrumbs } from '$lib/breadcrumbs.js';
 	import DatePicker from '$lib/components/date-picker.svelte';
 	import { Badge } from '$lib/components/ui/badge';

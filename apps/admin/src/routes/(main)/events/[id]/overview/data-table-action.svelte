@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PUBLIC_BASE_PATH } from '$env/static/public';
+	import { PUBLIC_BASE_PATH } from '$app/env/public';
 	import ApplicationExportDialog from '$lib/components/application-export-dialog.svelte';
 	import { default as Status, statuses } from '$lib/components/status.svelte';
 	import { Button } from '$lib/components/ui/button';

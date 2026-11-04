@@ -1,4 +1,4 @@
-// file initialized by the Paraglide-SvelteKit CLI - Feel free to edit it
-import { i18n } from '$lib/i18n';
+import { deLocalizeUrl } from '$lib/paraglide/runtime.js';
+import type { Reroute } from '@sveltejs/kit/hooks';
 
-export const reroute = i18n.reroute();
+export const reroute: Reroute = ({ url }) => deLocalizeUrl(url).pathname;

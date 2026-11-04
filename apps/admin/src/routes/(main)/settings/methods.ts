@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import { api } from '$lib/data/client';
 
 export async function syncColleges() {

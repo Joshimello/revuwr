@@ -1,8 +1,8 @@
-import { env } from '$env/dynamic/private';
+import { MAIL_ENABLED, RS_API_KEY } from '$app/env/private';
 import { getRecord, DataError } from '@repo/db';
 import { readSession } from '@repo/db/auth';
 import { Resend } from 'resend';
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { paraglideMiddleware } from '$lib/paraglide/server';
 import { sequence } from '@sveltejs/kit/hooks';
 
@@ -27,7 +27,7 @@ const defaultHandle: Handle = ({ event, resolve }) => {
 		}
 	}
 	event.locals.rs =
-		env.RS_API_KEY && env.MAIL_ENABLED === 'true' ? new Resend(env.RS_API_KEY) : null;
+		RS_API_KEY && MAIL_ENABLED === 'true' ? new Resend(RS_API_KEY) : null;
 	return resolve(event);
 };
 

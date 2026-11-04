@@ -4,7 +4,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import { languageTag } from '$lib/paraglide/runtime.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { api } from '$lib/data/client';
 	import {
 		createMemberPreset,
@@ -34,7 +34,7 @@
 	let newFieldType: MemberFieldType = 'text';
 
 	$: v2 = isMemberOptionsV2(options) ? options : null;
-	$: locale = languageTag() === 'zh-tw' ? 'zh-tw' : 'en';
+	$: locale = getLocale() === 'zh-tw' ? 'zh-tw' : 'en';
 
 	function fieldTypeLabel(type: MemberFieldType): string {
 		switch (type) {

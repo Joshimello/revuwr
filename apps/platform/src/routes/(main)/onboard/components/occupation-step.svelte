@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PUBLIC_USER_DEPARTMENT, PUBLIC_USER_OCCUPATION } from '$env/static/public';
+	import { PUBLIC_USER_DEPARTMENT, PUBLIC_USER_OCCUPATION } from '$app/env/public';
 	import CollegePicker from '$lib/components/college-picker.svelte';
 	import DepartmentPicker from '$lib/components/department-picker.svelte';
 	import { Label } from '$lib/components/ui/label';

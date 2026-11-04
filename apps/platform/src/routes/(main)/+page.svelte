@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import { PUBLIC_ACME } from '$env/static/public';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
+	import { PUBLIC_ACME } from '$app/env/public';
 	import RefreshButton from '$lib/components/refresh-button.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Tabs from '$lib/components/ui/tabs';

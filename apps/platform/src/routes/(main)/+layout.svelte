@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { PUBLIC_ACME } from '$env/static/public';
+	import { base } from '$lib/base-path';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
+	import { PUBLIC_ACME } from '$app/env/public';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Popover from '$lib/components/ui/popover';

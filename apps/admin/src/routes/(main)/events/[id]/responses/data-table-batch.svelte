@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import { PUBLIC_BASE_PATH, PUBLIC_PLATFORM_URL } from '$env/static/public';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
+	import { PUBLIC_BASE_PATH, PUBLIC_PLATFORM_URL } from '$app/env/public';
 	import ApplicationExportDialog from '$lib/components/application-export-dialog.svelte';
 	import { default as Status, statuses } from '$lib/components/status.svelte';
 	import { Button } from '$lib/components/ui/button';

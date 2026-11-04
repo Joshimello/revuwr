@@ -109,7 +109,9 @@
 
 <EditorContent editor={$editor} />
 
-<style lang="postcss">
+<style>
+	@reference "../../app.css";
+
 	:global(.tiptap p.is-editor-empty:first-child::before) {
 		content: attr(data-placeholder);
 		font-style: italic;

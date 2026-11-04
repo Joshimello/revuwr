@@ -1,6 +1,6 @@
-import { dev } from '$app/environment';
-import { base } from '$app/paths';
-import { env } from '$env/dynamic/private';
+import { dev } from '$app/env';
+import { base } from '$lib/base-path';
+import { NTHU_OAUTH_CLIENT_ID, NTHU_OAUTH_CLIENT_SECRET } from '$app/env/private';
 import { parseNthuProfile } from '$lib/data/nthu-profile';
 import { nthuCallbackUrl } from '$lib/data/nthu-oauth.server';
 import { error, redirect } from '@sveltejs/kit';
@@ -41,11 +41,11 @@ export const GET: RequestHandler = async ({ url, cookies, params }) => {
 			inschool: true
 		};
 	} else {
-		if (!env.NTHU_OAUTH_CLIENT_ID || !env.NTHU_OAUTH_CLIENT_SECRET)
+		if (!NTHU_OAUTH_CLIENT_ID || !NTHU_OAUTH_CLIENT_SECRET)
 			error(503, 'NTHU sign-in is unavailable');
 		const token = await providerRequest('token.php', {
-			client_id: env.NTHU_OAUTH_CLIENT_ID,
-			client_secret: env.NTHU_OAUTH_CLIENT_SECRET,
+			client_id: NTHU_OAUTH_CLIENT_ID,
+			client_secret: NTHU_OAUTH_CLIENT_SECRET,
 			grant_type: 'authorization_code',
 			redirect_uri: nthuCallbackUrl(),
 			code

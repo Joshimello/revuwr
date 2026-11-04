@@ -11,7 +11,7 @@
 		PUBLIC_USER_COUNTRY,
 		PUBLIC_USER_DEPARTMENT,
 		PUBLIC_USER_OCCUPATION
-	} from '$env/static/public';
+	} from '$app/env/public';
 	import type { DateValue } from '@internationalized/date';
 	import BasicInfoStep from './basic-info-step.svelte';
 	import LanguageStep from './language-step.svelte';

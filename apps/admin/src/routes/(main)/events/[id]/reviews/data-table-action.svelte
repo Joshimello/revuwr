@@ -7,7 +7,7 @@
 	import { api } from '$lib/data/client';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { toast } from 'svelte-sonner';
-	import { PUBLIC_PLATFORM_URL } from '$env/static/public';
+	import { PUBLIC_PLATFORM_URL } from '$app/env/public';
 	import { Label } from '$lib/components/ui/label';
 	import { Input } from '$lib/components/ui/input';
 	import DatePicker from '$lib/components/date-picker.svelte';

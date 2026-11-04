@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import { redirect } from '@sveltejs/kit';
 import { db, schema } from '@repo/db';
 import { eq } from 'drizzle-orm';

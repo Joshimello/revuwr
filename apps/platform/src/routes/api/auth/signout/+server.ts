@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import { redirect } from '@sveltejs/kit';
 import { endSession } from '@repo/db/auth';
 import type { RequestHandler } from './$types';

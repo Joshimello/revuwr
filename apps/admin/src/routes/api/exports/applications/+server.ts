@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import { DataError } from '@repo/db';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';

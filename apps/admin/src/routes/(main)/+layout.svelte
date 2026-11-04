@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { PUBLIC_BASE_PATH } from '$env/static/public';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
+	import { PUBLIC_BASE_PATH } from '$app/env/public';
 	import { breadcrumbs } from '$lib/breadcrumbs.js';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb';
@@ -9,9 +10,8 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Popover from '$lib/components/ui/popover';
 	import * as Sheet from '$lib/components/ui/sheet';
-	import { i18n } from '$lib/i18n.js';
 	import * as m from '$lib/paraglide/messages.js';
-	import { availableLanguageTags, languageTag } from '$lib/paraglide/runtime.js';
+	import { locales, getLocale, localizeHref } from '$lib/paraglide/runtime.js';
 	import { api } from '$lib/data/client';
 	import {
 		ALargeSmall,
@@ -191,13 +191,13 @@
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content>
 					<DropdownMenu.Group>
-						{#each availableLanguageTags as lang}
+						{#each locales as lang}
 							<DropdownMenu.Item
-								href={i18n.route($page.url.pathname)}
+								href={localizeHref($page.url.pathname, { locale: lang })}
 								hreflang={lang}
-								disabled={lang === languageTag()}
+								disabled={lang === getLocale()}
 							>
-								{#if lang === languageTag()}
+								{#if lang === getLocale()}
 									<span class="font-bold">{lang}</span>
 								{:else}
 									{lang}

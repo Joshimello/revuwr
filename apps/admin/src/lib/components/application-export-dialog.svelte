@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PUBLIC_BASE_PATH } from '$env/static/public';
+	import { PUBLIC_BASE_PATH } from '$app/env/public';
 	import type {
 		ApplicantExportField,
 		ApplicationExportField,
@@ -15,7 +15,7 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import { Switch } from '$lib/components/ui/switch';
 	import * as m from '$lib/paraglide/messages.js';
-	import { languageTag } from '$lib/paraglide/runtime.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { api } from '$lib/data/client';
 	import type {
 		AnswersResponse,
@@ -191,7 +191,7 @@
 		const date = new Date(value);
 		if (Number.isNaN(date.getTime())) return value;
 
-		const locale = languageTag() === 'zh-tw' ? 'zh-TW' : 'en-US';
+		const locale = getLocale() === 'zh-tw' ? 'zh-TW' : 'en-US';
 		if (dateOnly) {
 			return new Intl.DateTimeFormat(locale, {
 				year: 'numeric',
@@ -351,7 +351,7 @@
 			applicationIds,
 			format,
 			xlsxRepresentation: fullExcelRepresentation ? 'full' : 'compact',
-			locale: languageTag(),
+			locale: getLocale(),
 			fields: {
 				application: selectedApplicationFields,
 				applicant: selectedApplicantFields,

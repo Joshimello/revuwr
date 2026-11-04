@@ -12,7 +12,7 @@ import {
 import { fail, redirect, isRedirect, error, isHttpError } from '@sveltejs/kit';
 import type { ExpandedApplication } from './types.js';
 import type { Actions, ServerLoad } from '@sveltejs/kit';
-import { PUBLIC_ACME } from '$env/static/public';
+import { PUBLIC_ACME } from '$app/env/public';
 import { generateApplicationSummaryEmail } from '$lib/emails/application-summary';
 import {
 	isAnswerApplicable,

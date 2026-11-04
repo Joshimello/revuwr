@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { PUBLIC_BASE_PATH } from '$env/static/public';
+	import { PUBLIC_BASE_PATH } from '$app/env/public';
 	import { setBreadcrumbs } from '$lib/breadcrumbs.js';
 	import DateRangePicker from '$lib/components/date-range-picker.svelte';
 	import { Button } from '$lib/components/ui/button';

@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import { fail, redirect } from '@sveltejs/kit';
 import { findAdmin, reserveAdminLogin, startSession, verifyPassword } from '@repo/db/auth';
 import type { Actions } from './$types';

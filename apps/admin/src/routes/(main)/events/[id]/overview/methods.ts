@@ -2,7 +2,7 @@ import { reviewRequests, event } from "./stores";
 import type { ExpandedReviews } from "./types";
 import { api } from "$lib/data/client";
 import { toast } from "svelte-sonner";
-import { page } from "$app/stores";
+import { page } from "$lib/page-store";
 import { get } from "svelte/store";
 
 export const refreshReviewRequests = async () => {

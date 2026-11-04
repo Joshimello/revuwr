@@ -7,7 +7,7 @@
 	import { Switch } from "$lib/components/ui/switch";
 	import type { ApplicationsResponse, EventsResponse, UsersResponse } from "@repo/db/types";
 	import { toast } from "svelte-sonner";
-	import { PUBLIC_PLATFORM_URL } from "$env/static/public";
+	import { PUBLIC_PLATFORM_URL } from "$app/env/public";
 	import { api } from "$lib/data/client";
 	import * as m from '$lib/paraglide/messages.js'
 	import { applications } from "./stores";

@@ -4,7 +4,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import { languageTag } from '$lib/paraglide/runtime.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { api } from '$lib/data/client';
 	import {
 		createActivityPreset,
@@ -36,7 +36,7 @@
 
 	$: v2 = isActivityOptionsV2(options) ? options : null;
 	$: enabledFields = v2?.fields.filter((field) => field.enabled) ?? [];
-	$: locale = languageTag() === 'zh-tw' ? 'zh-tw' : 'en';
+	$: locale = getLocale() === 'zh-tw' ? 'zh-tw' : 'en';
 
 	function fieldTypeLabel(type: ActivityFieldType): string {
 		switch (type) {

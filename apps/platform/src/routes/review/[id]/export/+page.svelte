@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { createPageStore } from '$lib/page-store';
+	const page = createPageStore();
 	import ActivityTable from '$lib/components/activity-table.svelte';
 	import BudgetRenderer from '$lib/components/budget-renderer.svelte';
 	import MemberTable from '$lib/components/member-table.svelte';

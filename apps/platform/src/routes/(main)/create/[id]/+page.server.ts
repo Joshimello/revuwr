@@ -1,6 +1,6 @@
 import { canApplyToAudience } from '$lib/server/event-eligibility';
 import { applicationSummary } from '$lib/server/application-summary';
-import { base } from '$app/paths';
+import { base } from '$lib/base-path';
 import { getRecord, listRecords, saveRecord, transaction } from '@repo/db';
 import { error, fail, isRedirect, redirect } from '@sveltejs/kit';
 import { m } from '$lib/paraglide/messages';
