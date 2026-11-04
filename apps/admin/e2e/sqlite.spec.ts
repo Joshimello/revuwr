@@ -268,6 +268,56 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	expect(outcomes.map((result) => result.type).sort()).toEqual(['failure', 'redirect']);
 });
 
+test('Admin Users filters populate and filter after the users load', async ({ page }) => {
+	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
+	await page.getByLabel('Email').fill('admin@example.test');
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page).toHaveURL(adminOrigin + '/events');
+
+	const firstUser = 'filter-first@example.test';
+	const secondUser = 'filter-second@example.test';
+	await adminWrite(page, 'users', {
+		username: 'filter-first',
+		email: firstUser,
+		occupation: 'student',
+		department: 'Engineering',
+		dept: 'Computing'
+	});
+	await adminWrite(page, 'users', {
+		username: 'filter-second',
+		email: secondUser,
+		occupation: 'teacher',
+		department: 'Science',
+		dept: 'Physics'
+	});
+
+	await page.goto(adminOrigin + '/users');
+	const firstRow = page.getByRole('row').filter({ hasText: firstUser });
+	const secondRow = page.getByRole('row').filter({ hasText: secondUser });
+	await expect(firstRow).toBeVisible();
+	await expect(secondRow).toBeVisible();
+
+	for (const [label, value] of [
+		['Occupation', 'student'],
+		['College', 'Engineering'],
+		['Department', 'Computing']
+	]) {
+		const trigger = page.getByRole('combobox', { name: label, exact: true });
+		const option = page.getByRole('option', { name: value, exact: true });
+		await trigger.click();
+		await option.click();
+		await page.keyboard.press('Escape');
+		await expect(firstRow).toBeVisible();
+		await expect(secondRow).toHaveCount(0);
+
+		await trigger.click();
+		await option.click();
+		await page.keyboard.press('Escape');
+		await expect(secondRow).toBeVisible();
+	}
+});
+
 test('Admin rejects repeated password guesses for an account', async ({ request }) => {
 	for (let i = 0; i < 9; i++) {
 		const response = await request.post(adminOrigin + '/auth', {

@@ -30,13 +30,11 @@
 	const columns = table.createColumns([
 		table.column({
 			id: 'select',
-			accessor: (value) => value,
+			accessor: 'id',
 			header: m.select(),
-			cell: ({ value }) => {
-				return value;
-			},
 			plugins: {
-				sort: { disable: true }
+				sort: { disable: true },
+				filter: { exclude: true }
 			}
 		}),
 		table.column({
@@ -142,9 +140,23 @@
 	const { filterValue } = pluginStates.filter;
 	const { filterValues } = pluginStates.colFilter;
 
-	const allOccupations = [...new Set($users.map((user) => user.occupation))].sort();
-	const allDepartments = [...new Set($users.map((user) => user.department))].sort();
-	const allDepts = [...new Set($users.map((user) => user.dept))].sort().filter(Boolean);
+	let selectedOccupations: Select.Selected[] = [];
+	let selectedColleges: Select.Selected[] = [];
+	let selectedDepartments: Select.Selected[] = [];
+
+	function filterValuesFor(selection: Select.Selected[]) {
+		return selection.length ? selection.map((option) => option.value) : undefined;
+	}
+
+	$: $filterValues = {
+		occupation: filterValuesFor(selectedOccupations),
+		department: filterValuesFor(selectedColleges),
+		dept: filterValuesFor(selectedDepartments)
+	};
+
+	$: allOccupations = [...new Set($users.map((user) => user.occupation))].sort();
+	$: allColleges = [...new Set($users.map((user) => user.department))].sort();
+	$: allDepartments = [...new Set($users.map((user) => user.dept))].filter(Boolean).sort();
 </script>
 
 <div class=" flex max-w-5xl items-center justify-between gap-2">
@@ -165,20 +177,11 @@
 	</div>
 
 	<div class="flex items-center gap-2">
-		<Select.Root
-			multiple
-			onSelectedChange={(selected) => {
-				if (selected?.length == 0) {
-					$filterValues.occupation = undefined;
-					return;
-				}
-				$filterValues.occupation = selected?.map((s) => s.value);
-			}}
-		>
-			<Select.Trigger class="w-min">
+		<Select.Root multiple bind:selected={selectedOccupations}>
+			<Select.Trigger class="w-min" aria-label={m.occupation()}>
 				<Select.Value placeholder={m.occupation()} />
 			</Select.Trigger>
-			<Select.Content sameWidth={false}>
+			<Select.Content>
 				{#each allOccupations as occ}
 					<Select.Item value={occ} class="w-full">
 						{occ}
@@ -186,42 +189,24 @@
 				{/each}
 			</Select.Content>
 		</Select.Root>
-		<Select.Root
-			multiple
-			onSelectedChange={(selected) => {
-				if (selected?.length == 0) {
-					$filterValues.department = undefined;
-					return;
-				}
-				$filterValues.department = selected?.map((s) => s.value);
-			}}
-		>
-			<Select.Trigger class="w-min">
+		<Select.Root multiple bind:selected={selectedColleges}>
+			<Select.Trigger class="w-min" aria-label={m.college()}>
 				<Select.Value placeholder={m.college()} />
 			</Select.Trigger>
-			<Select.Content sameWidth={false}>
-				{#each allDepartments as dept}
+			<Select.Content>
+				{#each allColleges as dept}
 					<Select.Item value={dept} class="w-full">
 						{dept}
 					</Select.Item>
 				{/each}
 			</Select.Content>
 		</Select.Root>
-		<Select.Root
-			multiple
-			onSelectedChange={(selected) => {
-				if (selected?.length == 0) {
-					$filterValues.dept = undefined;
-					return;
-				}
-				$filterValues.dept = selected?.map((s) => s.value);
-			}}
-		>
-			<Select.Trigger class="w-min">
+		<Select.Root multiple bind:selected={selectedDepartments}>
+			<Select.Trigger class="w-min" aria-label={m.department()}>
 				<Select.Value placeholder={m.department()} />
 			</Select.Trigger>
-			<Select.Content sameWidth={false}>
-				{#each allDepts as dept}
+			<Select.Content>
+				{#each allDepartments as dept}
 					<Select.Item value={dept} class="w-full">
 						{dept}
 					</Select.Item>
