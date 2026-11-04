@@ -74,7 +74,6 @@
 	) => {
 		const parsedFormula = parseFormula(formula, data);
 		if (parsedFormula === 'ERROR') return 'ERROR';
-		if (parsedFormula === 'ERROR') return 'ERROR';
 
 		const value = range.output[range.input.findLastIndex((value) => parsedFormula >= value)];
 		if (isNaN(value)) {
@@ -128,15 +127,12 @@
 		arrayData.forEach((item) => {
 			const itemValue = calculateItemValue(item);
 
-			if (itemValue === 'ERROR' || Number.isNaN(itemValue)) {
+			if (typeof itemValue !== 'number' || !Number.isFinite(itemValue)) {
 				hasError = true;
 				return;
 			}
 
-			if (typeof itemValue === 'number') {
-				if (typeof itemValue !== 'number' || !Number.isFinite(itemValue)) return 'ERROR';
 			total += itemValue;
-			}
 		});
 
 		return hasError ? 'ERROR' : total;
