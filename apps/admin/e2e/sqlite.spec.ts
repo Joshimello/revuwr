@@ -26,7 +26,7 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 		permissions: ['clipboard-read', 'clipboard-write']
 	});
 	const admin = await adminContext.newPage();
-	await admin.goto(adminOrigin + '/auth');
+	await admin.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
 	await admin.getByLabel('Email').fill('admin@example.test');
 	await admin.getByLabel('Password').fill('revuwr-local-dev');
 	await admin.locator('button[type=submit]').click();

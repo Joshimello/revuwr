@@ -19,6 +19,6 @@ export const actions: Actions = {
 			return fail(401, { error: 'Invalid credentials', email });
 		}
 		startSession(cookies, 'admin', admin.id, url.protocol === 'https:');
-		redirect(303, base + '/');
+		redirect(303, base + '/events');
 	}
 };
