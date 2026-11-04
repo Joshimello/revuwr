@@ -16,14 +16,14 @@
 		UsersResponse
 	} from '@repo/db/types';
 	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from 'lucide-svelte';
-	import { createRender, createTable, Render, Subscribe } from 'svelte-headless-table';
+	import { createRender, createTable, Render, Subscribe } from '@humanspeak/svelte-headless-table';
 	import {
 		addColumnFilters,
 		addHiddenColumns,
 		addSelectedRows,
 		addSortBy,
 		addTableFilter
-	} from 'svelte-headless-table/plugins';
+	} from '@humanspeak/svelte-headless-table/plugins';
 	import { type Writable } from 'svelte/store';
 	import DataTableAction from './data-table-action.svelte';
 	import DataTableCell from './data-table-cell.svelte';

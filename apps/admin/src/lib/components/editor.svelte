@@ -5,8 +5,7 @@
 	import StarterKit from '@tiptap/starter-kit';
 	import Placeholder from '@tiptap/extension-placeholder';
 	import { Link } from '@tiptap/extension-link';
-	import TextStyle from '@tiptap/extension-text-style';
-	import { Color } from '@tiptap/extension-color';
+	import { Color, TextStyle } from '@tiptap/extension-text-style';
 	import { Button } from '$lib/components/ui/button';
 	import { Bold, Italic, Link as LinkIcon } from 'lucide-svelte';
 
@@ -19,7 +18,7 @@
 	onMount(() => {
 		editor = createEditor({
 			extensions: [
-				StarterKit,
+				StarterKit.configure({ link: false, underline: false }),
 				Placeholder.configure({
 					placeholder: placeholder || ''
 				}),
@@ -105,9 +104,8 @@
 			</Button>
 		</div>
 	</BubbleMenu>
+	<EditorContent editor={$editor} />
 {/if}
-
-<EditorContent editor={$editor} />
 
 <style>
 	@reference "../../app.css";

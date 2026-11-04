@@ -9,14 +9,14 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import type { EventsResponse } from '@repo/db/types';
 	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from 'lucide-svelte';
-	import { createRender, createTable, Render, Subscribe } from 'svelte-headless-table';
+	import { createRender, createTable, Render, Subscribe } from '@humanspeak/svelte-headless-table';
 	import {
 		addColumnFilters,
 		addHiddenColumns,
 		addSelectedRows,
 		addSortBy,
 		addTableFilter
-	} from 'svelte-headless-table/plugins';
+	} from '@humanspeak/svelte-headless-table/plugins';
 	import { type Readable } from 'svelte/store';
 	import DataTableCell from '../responses/data-table-cell.svelte';
 	import DataTableAction from './data-table-action.svelte';

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ReviewsResponse } from '@repo/db/types';
 	import { type Writable } from 'svelte/store';
-	import { createRender, createTable, Render, Subscribe } from 'svelte-headless-table';
+	import { createRender, createTable, Render, Subscribe } from '@humanspeak/svelte-headless-table';
 	import * as Table from '$lib/components/ui/table';
 	import DataTableAction from './data-table-action.svelte';
 	import {
@@ -10,7 +10,7 @@
 		addHiddenColumns,
 		addSelectedRows,
 		addColumnFilters
-	} from 'svelte-headless-table/plugins';
+	} from '@humanspeak/svelte-headless-table/plugins';
 	import { Button } from '$lib/components/ui/button';
 	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from 'lucide-svelte';
 	import { Input } from '$lib/components/ui/input';

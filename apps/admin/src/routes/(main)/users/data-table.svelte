@@ -6,8 +6,8 @@
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
 	import { ArrowDownAZ, ArrowUpZA, Minus, Users } from 'lucide-svelte';
-	import { createRender, createTable, Render, Subscribe } from 'svelte-headless-table';
-	import { addColumnFilters, addSortBy, addTableFilter } from 'svelte-headless-table/plugins';
+	import { createRender, createTable, Render, Subscribe } from '@humanspeak/svelte-headless-table';
+	import { addColumnFilters, addSortBy, addTableFilter } from '@humanspeak/svelte-headless-table/plugins';
 	import BulkActions from './bulk-actions.svelte';
 	import DataTableAction from './data-table-action.svelte';
 	import DataTableApplications from './data-table-applications.svelte';
