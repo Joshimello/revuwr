@@ -1,3 +1,4 @@
+import { canApplyToAudience } from '$lib/server/event-eligibility';
 import { applicationSummary } from '$lib/server/application-summary';
 import { base } from '$app/paths';
 import { getRecord, listRecords, saveRecord, transaction } from '@repo/db';
@@ -32,7 +33,8 @@ export const load = async ({ locals, params }) => {
 
 		return {
 			event: event,
-			applications: applications
+			applications,
+			eligible: !locals.user || canApplyToAudience(event.targetAudience, locals.user.id)
 		};
 	} catch (err) {
 		if (err instanceof Error) {
@@ -62,6 +64,10 @@ export const actions = {
 					(isEnded && event.afterStartDate !== 'allow')
 				) {
 					return fail(400, { message: m.error_event_not_open() });
+				}
+
+				if (!canApplyToAudience(event.targetAudience, user.id)) {
+					return fail(403, { message: m.error_affiliation_required() });
 				}
 
 				const applications = listRecords('applications', {

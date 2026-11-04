@@ -11,7 +11,7 @@
 	import ApplyButton from './apply-button.svelte';
 
 	export let data, form;
-	const { event, user, applications } = data;
+	const { event, user, applications, eligible } = data;
 
 	const formatDate = (date: string) => {
 		return new Date(date).toLocaleDateString('en-US', {
@@ -332,5 +332,5 @@
 {/if}
 
 <div class="mt-4">
-	<ApplyButton {event} {user} />
+	<ApplyButton {event} {user} {eligible} />
 </div>

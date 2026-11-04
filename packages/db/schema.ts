@@ -77,6 +77,7 @@ export const users = sqliteTable(
     occupation: text({ enum: ['student', 'teacher'] })
       .notNull()
       .default('student'),
+    verifiedAffiliation: text({ enum: ['student', 'teacher'] }),
     department: text().notNull().default(''),
     dept: text().notNull().default(''),
     year: text().notNull().default(''),

@@ -1,4 +1,5 @@
 {
+	"error_affiliation_required": "此活動需要已驗證的身分。請聯絡活動主辦單位。",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"application_name": "名稱",
 	"tabs_active": "活動中",

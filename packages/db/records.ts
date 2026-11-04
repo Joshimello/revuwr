@@ -238,6 +238,13 @@ export function saveRecord<R extends Exclude<Resource, 'files'>>(
       values[key] = value instanceof Date ? value.toISOString() : value;
     }
   }
+  if (
+    resource === 'users' &&
+    'verifiedAffiliation' in values &&
+    ![null, 'student', 'teacher'].includes(values.verifiedAffiliation)
+  ) {
+    throw new DataError(400, 'Invalid verified affiliation');
+  }
   if (resource === 'events' && values.reprQuestion === '') values.reprQuestion = null;
   if ('updated' in table) values.updated = new Date().toISOString();
 

@@ -15,6 +15,13 @@
       "when": 1793781653233,
       "tag": "0001_harden_admin_login",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793781756631,
+      "tag": "0002_verify_affiliation",
+      "breakpoints": true
     }
   ]
 }

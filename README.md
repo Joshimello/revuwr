@@ -47,3 +47,5 @@ docker compose -p revuwr-restore up --build --wait
 ```
 
 The SQLite stack starts empty. Before switching traffic, archive the PocketBase database and uploads, bootstrap the first Admin, and test sign-in, submissions, reviews, and exports on the new stack. If the new stack has accepted writes, preserve its volume and reconcile those records before switching traffic back. The old archive is available for manual data migration.
+
+For an event limited to students or faculty, set each eligible applicant’s **Verified affiliation** under Admin → Users → Quick edit. Existing self-reported occupations do not establish eligibility.

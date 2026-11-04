@@ -47,8 +47,13 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 		count: 1,
 		options: {}
 	});
-	await adminWrite(admin, 'events/' + eventId, { questions: [question.id] }, 'PATCH');
-	await adminWrite(admin, 'users', {
+	await adminWrite(
+		admin,
+		'events/' + eventId,
+		{ questions: [question.id], targetAudience: 'students' },
+		'PATCH'
+	);
+	const applicantUser = await adminWrite(admin, 'users', {
 		username: 'dev-applicant',
 		email: 'dev-applicant@example.test',
 		init: true
@@ -66,11 +71,43 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 
 	const applicant = await browser.newPage();
 	await applicantLogin(applicant);
+	const attemptedSelfVerification = await applicant.request.patch(
+		platformOrigin + '/api/data/users/' + applicantUser.id,
+		{
+			data: { occupation: 'student', verifiedAffiliation: 'student' },
+			headers: { origin: platformOrigin }
+		}
+	);
+	expect(attemptedSelfVerification.ok()).toBeTruthy();
+	expect((await attemptedSelfVerification.json()).verifiedAffiliation).toBeNull();
+	const restrictedUrl = platformOrigin + '/create/' + eventId;
+	const ineligible = await applicant.request.post(restrictedUrl, {
+		form: {},
+		headers: { origin: platformOrigin, accept: 'application/json' }
+	});
+	expect((await ineligible.json()).status).toBe(403);
+	await adminWrite(admin, 'users/' + applicantUser.id, { verifiedAffiliation: 'student' }, 'PATCH');
+
 	await applicant.goto(platformOrigin + '/create/' + eventId, { waitUntil: 'networkidle' });
 	await applicant.getByRole('button', { name: /Apply now/ }).click();
 	await expect(applicant).toHaveURL(/\/application\/[\w-]+$/);
 	const applicationUrl = applicant.url();
 	const applicationId = new URL(applicationUrl).pathname.split('/').at(-1)!;
+
+	const internalNote = 'PRIVATE_AUDIT_NOTE_' + tag;
+	await adminWrite(admin, 'applications/' + applicationId, { adminNote: internalNote }, 'PATCH');
+	for (const url of [platformOrigin + '/', restrictedUrl, applicationUrl]) {
+		const pageResponse = await applicant.request.get(url);
+		expect(pageResponse.ok()).toBeTruthy();
+		expect(await pageResponse.text()).not.toContain(internalNote);
+	}
+	await adminWrite(admin, 'users/' + applicantUser.id, { verifiedAffiliation: 'teacher' }, 'PATCH');
+	const ineligibleSubmit = await applicant.request.post(applicationUrl + '?/submit', {
+		form: {},
+		headers: { origin: platformOrigin, accept: 'application/json' }
+	});
+	expect((await ineligibleSubmit.json()).status).toBe(403);
+	await adminWrite(admin, 'users/' + applicantUser.id, { verifiedAffiliation: 'student' }, 'PATCH');
 
 	const otherApplicationUrl = platformOrigin + '/application/' + otherApplication.id;
 	expect((await applicant.request.get(otherApplicationUrl)).status()).toBe(403);
@@ -202,4 +239,14 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	);
 	const outcomes = await Promise.all(submissions.map((response) => response.json()));
 	expect(outcomes.map((result) => result.type).sort()).toEqual(['failure', 'redirect']);
+});
+
+test('Admin rejects repeated password guesses for an account', async ({ request }) => {
+	for (let i = 0; i < 9; i++) {
+		const response = await request.post(adminOrigin + '/auth', {
+			form: { email: 'unknown-admin@example.test', password: 'wrong-password' },
+			headers: { origin: adminOrigin, accept: 'application/json' }
+		});
+		expect((await response.json()).status).toBe(i < 8 ? 401 : 429);
+	}
 });

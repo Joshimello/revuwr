@@ -191,6 +191,7 @@ export type UsersRecord = {
   name?: string;
   nameEn?: string;
   occupation?: UsersOccupationOptions;
+  verifiedAffiliation?: 'student' | 'teacher' | null;
   phone?: string;
   updated: IsoAutoDateString;
   username: string;

@@ -1,4 +1,6 @@
 {
+	"verified_affiliation": "已驗證身分",
+	"affiliation_unverified": "未驗證",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 
 	"overview": "概覽",

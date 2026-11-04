@@ -1,4 +1,6 @@
 {
+	"verified_affiliation": "Verified affiliation",
+	"affiliation_unverified": "Unverified",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 
 	"overview": "Overview",

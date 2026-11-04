@@ -27,6 +27,7 @@
 		department: '',
 		dept: '',
 		occupation: '',
+		verifiedAffiliation: '',
 		year: '',
 		disableNotify: false
 	};
@@ -41,6 +42,7 @@
 		formData.department = record.department || '';
 		formData.dept = record.dept || '';
 		formData.occupation = record.occupation || '';
+		formData.verifiedAffiliation = record.verifiedAffiliation ?? '';
 		formData.year = record.year || '';
 		formData.disableNotify = record.disableNotify || false;
 	}
@@ -64,6 +66,7 @@
 				department: formData.department,
 				dept: formData.dept,
 				occupation: formData.occupation,
+				verifiedAffiliation: formData.verifiedAffiliation || null,
 				year: formData.year,
 				disableNotify: formData.disableNotify
 			});
@@ -183,6 +186,17 @@
 							on:change={(e) => (formData.occupation = e.target.value)}
 							class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 						>
+							{#each occupationOptions as option}
+								<option value={option.value}>{option.label}</option>
+							{/each}
+						</select>
+					</div>
+
+					<div class="space-y-2">
+						<Label for="verified-affiliation">{m.verified_affiliation()}</Label>
+						<select id="verified-affiliation" bind:value={formData.verifiedAffiliation}
+							class="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 py-2 text-sm">
+							<option value="">{m.affiliation_unverified()}</option>
 							{#each occupationOptions as option}
 								<option value={option.value}>{option.label}</option>
 							{/each}
