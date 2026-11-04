@@ -60,7 +60,7 @@
 	})();
 
 	onMount(() => {
-		refreshReviewRequests();
+		void refreshReviewRequests($page.params.id);
 	});
 </script>
 
