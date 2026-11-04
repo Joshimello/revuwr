@@ -11,8 +11,8 @@
 	export let data;
 	$: ({ user, applications } = data);
 
-	$: activeApplications = applications?.filter((a) => a.expand?.event?.status == 'active') || [];
-	$: archivedApplications = applications?.filter((a) => a.expand?.event?.status == 'archived') || [];
+	$: activeApplications = applications?.filter((a) => a.event.status == 'active') || [];
+	$: archivedApplications = applications?.filter((a) => a.event.status == 'archived') || [];
 </script>
 
 {#if user}

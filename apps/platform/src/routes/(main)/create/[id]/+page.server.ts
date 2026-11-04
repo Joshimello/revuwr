@@ -1,3 +1,4 @@
+import { applicationSummary } from '$lib/server/application-summary';
 import { base } from '$app/paths';
 import { getRecord, listRecords, saveRecord, transaction } from '@repo/db';
 import { error, fail, isRedirect, redirect } from '@sveltejs/kit';
@@ -13,41 +14,20 @@ import {
 type ExpandedApplicationsForCreate = ApplicationsResponse<{
 	response: AnswersResponse[];
 	event: EventsResponse;
-}> & {
-	reprAnswer?: string;
-};
+}>;
 
 export const load = async ({ locals, params }) => {
 	try {
 		const event = getRecord<Event>(Collections.Events, params.id);
 
-		let applications: ExpandedApplicationsForCreate[] = [];
+		let applications: ReturnType<typeof applicationSummary>[] = [];
 		if (locals.user) {
 			const rawApplications = listRecords<ExpandedApplicationsForCreate>(Collections.Applications, {
 				where: { responder: locals.user.id, event: event.id, excludeStatus: 'trashed' },
 				include: 'response,event'
 			});
 
-			// Process each application to find the representative answer
-			applications = rawApplications.map((app) => {
-				let reprAnswer = '';
-
-				if (app.expand?.event?.reprQuestion && app.expand?.response) {
-					// Find the answer that matches the representative question ID
-					const matchingAnswer = app.expand.response.find(
-						(answer) => answer.question === app.expand.event.reprQuestion
-					);
-
-					if (matchingAnswer) {
-						reprAnswer = (matchingAnswer.response as string) || '';
-					}
-				}
-
-				return {
-					...app,
-					reprAnswer
-				};
-			});
+			applications = rawApplications.map(applicationSummary);
 		}
 
 		return {

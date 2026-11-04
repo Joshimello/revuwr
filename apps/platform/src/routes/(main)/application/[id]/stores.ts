@@ -1,7 +1,7 @@
 import { writable, derived } from 'svelte/store';
-import type { ExpandedApplication } from './types';
+import type { ApplicantApplication } from './types';
 
-export const application = writable<ExpandedApplication | null>(null);
+export const application = writable<ApplicantApplication | null>(null);
 export const event = derived(application, ($application) => $application?.expand?.event || null);
 export const answers = derived(application, ($application) => $application?.expand?.response || []);
 

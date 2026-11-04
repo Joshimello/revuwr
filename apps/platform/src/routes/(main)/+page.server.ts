@@ -1,3 +1,4 @@
+import { applicationSummary } from '$lib/server/application-summary';
 import { deleteRecord, getRecord, listRecords, saveRecord, transaction } from '@repo/db';
 import { redirect, fail } from '@sveltejs/kit';
 import type { ApplicationsResponse, AnswersResponse, EventsResponse } from '@repo/db/types';
@@ -5,16 +6,14 @@ import type { ApplicationsResponse, AnswersResponse, EventsResponse } from '@rep
 type ExpandedApplications = ApplicationsResponse<{
 	response: AnswersResponse[];
 	event: EventsResponse;
-}> & {
-	reprAnswer?: string; // Add the computed representative answer
-};
+}>;
 
 export const load = async ({ locals }) => {
 	if (locals.user && !locals.user.init) {
 		return redirect(302, '/onboard');
 	}
 
-	let applications: ExpandedApplications[] = [];
+	let applications: ReturnType<typeof applicationSummary>[] = [];
 
 	if (locals.user) {
 		try {
@@ -23,24 +22,7 @@ export const load = async ({ locals }) => {
 				include: 'response,event'
 			});
 
-			applications = rawApplications.map((app) => {
-				let reprAnswer = '';
-
-				if (app.expand?.event?.reprQuestion && app.expand?.response) {
-					const matchingAnswer = app.expand.response.find(
-						(answer) => answer.question === app.expand.event.reprQuestion
-					);
-
-					if (matchingAnswer) {
-						reprAnswer = (matchingAnswer.response as string) || '';
-					}
-				}
-
-				return {
-					...app,
-					reprAnswer
-				};
-			});
+			applications = rawApplications.map(applicationSummary);
 		} catch (err) {
 			console.error('Failed to fetch applications:', err);
 			applications = [];

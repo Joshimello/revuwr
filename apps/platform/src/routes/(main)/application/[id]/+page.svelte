@@ -11,10 +11,10 @@
 	import { shouldShowConditionalQuestion } from './conditional-utils';
 	import Question from './question.svelte';
 	import { answers, application, currentIndex, event, isReadOnly } from './stores';
-	import type { ExpandedApplication, ExpandedResponse } from './types';
+	import type { ApplicantApplication, ExpandedResponse } from './types';
 
 	interface PageData {
-		application: ExpandedApplication;
+		application: ApplicantApplication;
 	}
 
 	export let data: PageData;

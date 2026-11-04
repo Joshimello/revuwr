@@ -92,7 +92,7 @@ export const load: ServerLoad = async ({ params, locals }) => {
 		}
 
 		return {
-			application
+			application: { id: application.id, status: application.status, expand: application.expand }
 		};
 	} catch (err) {
 		if (isHttpError(err)) throw err;

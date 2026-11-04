@@ -12,6 +12,8 @@ export type ExpandedApplication = ApplicationsResponse<{
 	response: ExpandedResponse[];
 }>;
 
+export type ApplicantApplication = Pick<ExpandedApplication, 'id' | 'status' | 'expand'>;
+
 export type ExpandedResponse = AnswersResponse<
 	unknown,
 	{

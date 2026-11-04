@@ -7,24 +7,13 @@
 	import { Progress } from '$lib/components/ui/progress';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import type {
-		AnswersResponse,
-		ApplicationsResponse,
-		EventsResponse
-	} from '@repo/db/types';
+	import type { applicationSummary } from '$lib/server/application-summary';
 	import { ArrowUpRight, Ellipsis, Info, Trash2, X } from 'lucide-svelte';
 
-	type ExpandedApplication = ApplicationsResponse<{
-		response: AnswersResponse[];
-		event: EventsResponse;
-	}> & {
-		reprAnswer?: string;
-	};
-
-	export let application: ExpandedApplication;
+	export let application: ReturnType<typeof applicationSummary>;
 
 	// Determine if event is archived based on event status
-	$: isEventArchived = application.expand?.event.status === 'archived';
+	$: isEventArchived = application.event.status === 'archived';
 
 	// For active events, determine viewability and menu options
 	$: isViewable =
@@ -37,13 +26,13 @@
 		!isEventArchived &&
 		(application.status === 'draft' || // Will show "Discard Draft"
 			(['submitted', 'resubmitted'].includes(application.status) &&
-				!!application.expand?.event.canWithdraw)); // Will show "Withdraw Application"
+				!!application.event.canWithdraw)); // Will show "Withdraw Application"
 
 	// For archived events, always show view button (read-only is enforced by the application page)
 	$: showViewButton = isEventArchived || isViewable;
 
-	$: completedCount = application.expand?.response.filter((i) => i.valid).length ?? 0;
-	$: totalCount = application.response.length;
+	$: completedCount = application.completedCount;
+	$: totalCount = application.totalCount;
 	$: completionPercentage = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
 
 	let withdrawForm: HTMLFormElement;
@@ -53,7 +42,7 @@
 	<Card.Header>
 		{#if application.serial}
 			<span class="text-lg font-bold leading-3">
-				{application.expand?.event.responsePrefix}{application.serial.toString().padStart(3, '0')}
+				{application.event.responsePrefix}{application.serial.toString().padStart(3, '0')}
 			</span>
 		{/if}
 		{#if application.reprAnswer}
@@ -77,7 +66,7 @@
 			</Badge>
 		</div>
 		<span class="pt-3 text-sm text-muted-foreground">
-			{application.expand?.event.name}
+			{application.event.name}
 		</span>
 	</Card.Header>
 	<Card.Content>
@@ -109,7 +98,7 @@
 						<DropdownMenu.Label>{m.application_actions()}</DropdownMenu.Label>
 						<DropdownMenu.Separator />
 						<DropdownMenu.Group>
-							<DropdownMenu.Item href="/create/{application.expand?.event.id}">
+							<DropdownMenu.Item href="/create/{application.event.id}">
 								<Info class="mr-2 h-4 w-4 flex-shrink-0" />
 								<span>Event Info</span>
 							</DropdownMenu.Item>
