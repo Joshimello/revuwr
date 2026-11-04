@@ -117,7 +117,6 @@
 	"error_rollback": "A rollback error occurred",
 	"error_unknown": "An unknown error occurred",
 	"error_unable_to_create_application": "Unable to create application",
-	"login_with_username": "Login with Username",
 	"notifications": "Notifications",
 	"loading": "Loading...",
 	"no_notifications": "No notifications",

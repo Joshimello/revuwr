@@ -27,7 +27,8 @@
 		"tailwind-variants": "^0.2.1",
 		"world-countries": "^5.1.0",
 		"@repo/db": "workspace:*",
-		"drizzle-orm": "^0.45.2"
+		"drizzle-orm": "^0.45.2",
+		"zod": "^4.4.3"
 	},
 	"devDependencies": {
 		"@fontsource/geist-sans": "^5.0.3",

@@ -199,8 +199,6 @@ const handle: RequestHandler = async ({ params, request, locals, url, cookies })
 		}
 		delete input.passwordHash;
 		delete input.nthuId;
-		if (table === 'users' && input.password !== undefined)
-			input.passwordHash = await hashPassword(input.password);
 		return json(
 			transaction(() => {
 				if (table === 'reviews') {

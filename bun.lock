@@ -93,6 +93,7 @@
         "tailwind-merge": "^2.6.1",
         "tailwind-variants": "^0.2.1",
         "world-countries": "^5.1.0",
+        "zod": "^4.4.3",
       },
       "devDependencies": {
         "@fontsource/geist-sans": "^5.0.3",

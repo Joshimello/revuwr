@@ -11,8 +11,7 @@
   let details = {
     userId: '',
     name: '',
-    email: '',
-    password: ''
+    email: ''
   }
 
 </script>
@@ -39,10 +38,6 @@
       <div class="flex flex-col gap-1">
         <Label>Email</Label>
         <Input bind:value={details.email} />
-      </div>
-      <div class="flex flex-col gap-1">
-        <Label>Password</Label>
-        <Input bind:value={details.password} />
       </div>
     </div>
     <Dialog.Footer>

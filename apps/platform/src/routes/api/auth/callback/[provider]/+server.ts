@@ -1,6 +1,7 @@
 import { dev } from '$app/environment';
 import { base } from '$app/paths';
 import { env } from '$env/dynamic/private';
+import { parseNthuProfile } from '$lib/data/nthu-profile';
 import { nthuCallbackUrl } from '$lib/data/nthu-oauth.server';
 import { error, redirect } from '@sveltejs/kit';
 import { db, saveRecord, schema, transaction } from '@repo/db';
@@ -11,7 +12,9 @@ import type { RequestHandler } from './$types';
 async function providerRequest(endpoint: string, body: Record<string, string>) {
 	const response = await fetch('https://oauth.ccxp.nthu.edu.tw/v1.1/' + endpoint, {
 		method: 'POST',
-		body: new URLSearchParams(body)
+		body: new URLSearchParams(body),
+		redirect: 'error',
+		signal: AbortSignal.timeout(10_000)
 	});
 	if (!response.ok) error(502, 'NTHU sign-in failed');
 	return response.json();
@@ -26,11 +29,20 @@ export const GET: RequestHandler = async ({ url, cookies, params }) => {
 	const local = dev && params.provider === 'local';
 	if (!local && params.provider !== 'nthu') error(404, 'Unknown provider');
 
-	let profile;
+	let resource: unknown;
 	if (local) {
-		profile = { uuid: 'local-dev', userid: 'dev-applicant', name: 'Dev Applicant', name_en: 'Dev Applicant', email: 'applicant@example.test', success: true, inschool: true };
+		resource = {
+			uuid: 'local-dev',
+			userid: 'dev-applicant',
+			name: 'Dev Applicant',
+			name_en: 'Dev Applicant',
+			email: 'dev-applicant@example.test',
+			success: true,
+			inschool: true
+		};
 	} else {
-		if (!env.NTHU_OAUTH_CLIENT_ID || !env.NTHU_OAUTH_CLIENT_SECRET) error(503, 'NTHU sign-in is unavailable');
+		if (!env.NTHU_OAUTH_CLIENT_ID || !env.NTHU_OAUTH_CLIENT_SECRET)
+			error(503, 'NTHU sign-in is unavailable');
 		const token = await providerRequest('token.php', {
 			client_id: env.NTHU_OAUTH_CLIENT_ID,
 			client_secret: env.NTHU_OAUTH_CLIENT_SECRET,
@@ -38,26 +50,40 @@ export const GET: RequestHandler = async ({ url, cookies, params }) => {
 			redirect_uri: nthuCallbackUrl(),
 			code
 		});
-		if (!token.access_token) error(400, 'Invalid authorization code');
-		profile = await providerRequest('resource.php', { access_token: token.access_token });
+		if (typeof token?.access_token !== 'string' || !token.access_token)
+			error(400, 'Invalid authorization code');
+		resource = await providerRequest('resource.php', { access_token: token.access_token });
 	}
 
-	if (!profile.success || !profile.inschool || typeof profile.uuid !== 'string' || !profile.uuid ||
-		typeof profile.userid !== 'string' || !profile.userid) error(403, 'Access restricted to NTHU members');
+	const profile = parseNthuProfile(resource);
+	if (!profile) error(403, 'Access restricted to NTHU members');
 
 	const user = transaction(() => {
-		const bound = db().select().from(schema.users).where(eq(schema.users.nthuId, profile.uuid)).get();
-		const existing = bound ?? db().select().from(schema.users)
-			.where(sql`lower(${schema.users.username}) = ${profile.userid.toLowerCase()}`).get();
+		const bound = db()
+			.select()
+			.from(schema.users)
+			.where(eq(schema.users.nthuId, profile.uuid))
+			.get();
+		const existing =
+			bound ??
+			db()
+				.select()
+				.from(schema.users)
+				.where(sql`lower(${schema.users.username}) = ${profile.userid.toLowerCase()}`)
+				.get();
 		if (existing?.nthuId && existing.nthuId !== profile.uuid) error(409, 'Account already linked');
-		return saveRecord('users', {
-			username: profile.userid,
-			nthuId: profile.uuid,
-			email: profile.email || '',
-			name: profile.name || '',
-			nameEn: profile.name_en || '',
-			verified: true
-		}, existing?.id);
+		return saveRecord(
+			'users',
+			{
+				username: profile.userid,
+				nthuId: profile.uuid,
+				email: profile.email || '',
+				name: profile.name || '',
+				nameEn: profile.name_en || '',
+				verified: true
+			},
+			existing?.id
+		);
 	});
 
 	startSession(cookies, 'applicant', user.id, url.protocol === 'https:');

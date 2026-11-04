@@ -13,7 +13,7 @@ bun run db:seed
 bun run dev
 ```
 
-The local database and uploads are in `.data/`. The dev seed adds `admin@example.test` and applicant username `applicant`, both with password `revuwr-local-dev`. Vite uses the ports it prints at startup. Set `PUBLIC_PLATFORM_URL` for Admin to the Platform origin when testing copied review links. The dev OAuth flow uses a synthetic identity. Outbound email requires both `MAIL_ENABLED=true` and a Resend key.
+The local database and uploads are in `.data/`. The dev seed adds Admin account `admin@example.test` with password `revuwr-local-dev`. Vite uses the ports it prints at startup. Set `PUBLIC_PLATFORM_URL` for Admin to the Platform origin when testing copied review links. Platform sign-in uses NTHU OAuth. In Vite dev, sign-in uses a synthetic identity. Outbound email requires both `MAIL_ENABLED=true` and a Resend key.
 
 ## Docker Compose
 
@@ -24,7 +24,7 @@ docker compose up --build --wait
 docker compose run --rm --no-deps admin bun /app/packages/db/bootstrap.ts
 ```
 
-Use the same Compose file in Komodo. Run one replica per app on a single host with a local Docker volume. The published ports bind to loopback by default for a reverse proxy on the host. The `migrate` service runs before either app and applies the checked-in Drizzle migrations. The `data` volume contains the database, its SQLite sidecars, and uploads.
+Use the same Compose file in Komodo. Run one replica per app on a single host with a local Docker volume. The published ports bind to loopback by default for a reverse proxy on the host. If Admin runs behind a trusted proxy that overwrites the client address header, set `ADMIN_ADDRESS_HEADER` and, for X-Forwarded-For, `ADMIN_XFF_DEPTH` to match the proxy chain. Otherwise Admin limits attempts using the direct peer address. The `migrate` service runs before either app and applies the checked-in Drizzle migrations. The `data` volume contains the database, its SQLite sidecars, and uploads.
 
 When changing the schema, generate and commit a migration with `cd packages/db && bun --bun drizzle-kit generate --name <change>`. Stop both apps and back up the volume before upgrading, then run `docker compose up --build --wait`.
 

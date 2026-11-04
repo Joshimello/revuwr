@@ -7,6 +7,5 @@ export type ExpandedUsersResponse = UsersResponse<{
 export type CreateUserDetails = {
   userId: string,
   name: string,
-  email: string,
-  password: string
+  email: string
 }

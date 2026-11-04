@@ -90,7 +90,6 @@ export const users = sqliteTable(
     created: timestamp(),
     updated: timestamp(),
     avatar: text().notNull().default(''),
-    passwordHash: text(),
     nthuId: text().unique()
   },
   (t) => [
@@ -252,6 +251,16 @@ export const admins = sqliteTable('admins', {
   email: text().notNull().unique(),
   passwordHash: text().notNull()
 });
+
+export const adminLoginLimits = sqliteTable(
+  'admin_login_limits',
+  {
+    key: text().primaryKey(),
+    attempts: integer().notNull(),
+    expires: integer().notNull()
+  },
+  (t) => [index('admin_login_limits_expires').on(t.expires)]
+);
 
 export const sessions = sqliteTable(
   'sessions',

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { and, eq, lt, sql } from 'drizzle-orm';
-import { DataError, db, randomToken, schema } from './records';
+import { and, eq, lte, lt } from 'drizzle-orm';
+import { DataError, db, randomToken, schema, transaction } from './records';
 
 type Kind = typeof schema.sessions.$inferSelect.kind;
 type Cookies = {
@@ -81,13 +81,39 @@ export function findAdmin(email: string) {
     .get();
 }
 
-export function findApplicant(identity: string) {
-  const normalized = identity.trim().toLowerCase();
-  return db()
-    .select()
-    .from(schema.users)
-    .where(
-      sql`lower(${schema.users.username}) = ${normalized} or lower(${schema.users.email}) = ${normalized}`
-    )
-    .get();
+const loginWindow = 15 * 60 * 1000;
+
+export function reserveAdminLogin(email: string, address: string) {
+  const now = Date.now();
+  const table = schema.adminLoginLimits;
+  const keys = [
+    { id: key('account:' + email.trim().toLowerCase()), limit: 8 },
+    { id: key('address:' + address), limit: 40 }
+  ];
+
+  return transaction(() => {
+    db().delete(table).where(lte(table.expires, now)).run();
+    const attempts = keys.map((entry) => ({
+      ...entry,
+      row: db().select().from(table).where(eq(table.key, entry.id)).get()
+    }));
+    const blocked = attempts.filter(({ row, limit }) => row && row.attempts >= limit);
+    if (blocked.length) {
+      return Math.ceil(Math.max(...blocked.map(({ row }) => row!.expires - now)) / 1000);
+    }
+    for (const { id, row } of attempts) {
+      if (row)
+        db()
+          .update(table)
+          .set({ attempts: row.attempts + 1 })
+          .where(eq(table.key, id))
+          .run();
+      else
+        db()
+          .insert(table)
+          .values({ key: id, attempts: 1, expires: now + loginWindow })
+          .run();
+    }
+    return 0;
+  });
 }

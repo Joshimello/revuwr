@@ -12,11 +12,12 @@ async function adminWrite(page: Page, path: string, data: unknown, method = 'POS
 	return response.json();
 }
 
-async function applicantLogin(page: Page, username: string) {
-	await page.goto(platformOrigin + '/login');
-	await page.getByLabel('Username').fill(username);
-	await page.getByLabel('Password').fill('revuwr-local-dev');
-	await page.getByRole('button', { name: 'Sign In' }).click();
+async function applicantLogin(page: Page) {
+	const start = await page.request.get(platformOrigin + '/api/auth/signin', { maxRedirects: 0 });
+	const callback = new URL(start.headers().location, platformOrigin);
+	expect(callback.origin).toBe(platformOrigin);
+	expect(callback.pathname).toBe('/api/auth/callback/local');
+	await page.goto(callback.href);
 	await expect(page).toHaveURL(platformOrigin + '/');
 }
 
@@ -47,31 +48,38 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 		options: {}
 	});
 	await adminWrite(admin, 'events/' + eventId, { questions: [question.id] }, 'PATCH');
-	for (const prefix of ['applicant-', 'other-']) {
-		await adminWrite(admin, 'users', {
-			username: prefix + tag,
-			email: prefix + tag + '@example.test',
-			password: 'revuwr-local-dev',
-			init: true
-		});
-	}
+	await adminWrite(admin, 'users', {
+		username: 'dev-applicant',
+		email: 'dev-applicant@example.test',
+		init: true
+	});
+	const otherUser = await adminWrite(admin, 'users', {
+		username: 'other-' + tag,
+		email: 'other-' + tag + '@example.test',
+		init: true
+	});
+	const otherApplication = await adminWrite(admin, 'applications', {
+		event: eventId,
+		responder: otherUser.id,
+		status: 'draft'
+	});
 
 	const applicant = await browser.newPage();
-	await applicantLogin(applicant, 'applicant-' + tag);
+	await applicantLogin(applicant);
 	await applicant.goto(platformOrigin + '/create/' + eventId, { waitUntil: 'networkidle' });
 	await applicant.getByRole('button', { name: /Apply now/ }).click();
 	await expect(applicant).toHaveURL(/\/application\/[\w-]+$/);
 	const applicationUrl = applicant.url();
 	const applicationId = new URL(applicationUrl).pathname.split('/').at(-1)!;
 
-	const other = await browser.newPage();
-	await applicantLogin(other, 'other-' + tag);
-	expect((await other.request.get(applicationUrl)).status()).toBe(403);
-	const otherWrite = await other.request.post(applicationUrl + '?/submit', {
+	const otherApplicationUrl = platformOrigin + '/application/' + otherApplication.id;
+	expect((await applicant.request.get(otherApplicationUrl)).status()).toBe(403);
+	const otherWrite = await applicant.request.post(otherApplicationUrl + '?/submit', {
 		form: {},
 		headers: { origin: platformOrigin, accept: 'application/json' }
 	});
 	expect((await otherWrite.json()).status).toBe(403);
+	const other = await browser.newPage();
 
 	await applicant.locator('input[type=file]').setInputFiles({
 		name: 'portfolio.txt',

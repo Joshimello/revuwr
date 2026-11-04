@@ -1,13 +1,20 @@
 import { base } from '$app/paths';
 import { fail, redirect } from '@sveltejs/kit';
-import { findAdmin, startSession, verifyPassword } from '@repo/db/auth';
+import { findAdmin, reserveAdminLogin, startSession, verifyPassword } from '@repo/db/auth';
 import type { Actions } from './$types';
 
 export const actions: Actions = {
-	async default({ request, cookies, url }) {
+	async default({ request, cookies, url, getClientAddress, setHeaders }) {
 		const data = await request.formData();
-		const email = data.get('email')?.toString() ?? '';
-		const admin = email ? findAdmin(email) : undefined;
+		const value = data.get('email');
+		const email = typeof value === 'string' ? value.trim() : '';
+		if (!email || email.length > 254) return fail(401, { error: 'Invalid credentials', email: '' });
+		const retryAfter = reserveAdminLogin(email, getClientAddress());
+		if (retryAfter) {
+			setHeaders({ 'retry-after': String(retryAfter) });
+			return fail(429, { error: 'Too many sign-in attempts. Try again later.', email });
+		}
+		const admin = findAdmin(email);
 		if (!(await verifyPassword(data.get('password'), admin?.passwordHash)) || !admin) {
 			return fail(401, { error: 'Invalid credentials', email });
 		}

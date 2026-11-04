@@ -191,9 +191,7 @@ export type UsersRecord = {
   name?: string;
   nameEn?: string;
   occupation?: UsersOccupationOptions;
-  password: string;
   phone?: string;
-  tokenKey: string;
   updated: IsoAutoDateString;
   username: string;
   verified?: boolean;

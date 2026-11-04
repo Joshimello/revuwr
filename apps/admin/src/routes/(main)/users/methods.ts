@@ -25,8 +25,6 @@ export const createUser = async (details: CreateUserDetails, cb?: () => void) =>
 			username: details.userId,
 			name: details.name,
 			email: details.email,
-			password: details.password,
-			passwordConfirm: details.password,
 			init: false
 		});
 		toast.success('User created');
