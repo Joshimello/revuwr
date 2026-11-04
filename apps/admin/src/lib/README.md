@@ -115,41 +115,6 @@ Readonly store that contains the current breadcrumbs. Subscribe to this in compo
 
 5. **Use consistent naming**: Use the same text as your page titles and navigation items.
 
-## Implementation Status
-
-### ✅ Completed Routes:
-
-**Main Routes:**
-
-- `/events` - Events list page
-- `/users` - Users list page
-- `/users/[id]` - User detail page
-- `/settings` - Settings page
-- `/events/new` - New event page
-
-**Event Sub-routes:**
-
-- `/events/[id]` - Event detail page
-- `/events/[id]/settings` - Event settings page
-- `/events/[id]/questions` - Event questions page
-- `/events/[id]/responses` - Event responses page
-- `/events/[id]/reviews` - Event reviews page
-- `/events/[id]/reviews/new` - New review page
-- `/events/[id]/terms` - Event terms page
-
-**Export Routes:**
-
-- `/api/exports/applications` - Server-side application export endpoint for XLSX and PDF
-
-**Special Routes:**
-
-- `/response/[id]` - Response detail page (special breadcrumb behavior)
-
-### 🔲 Remaining Routes:
-
-- `/events/[id]/mailing` - Event mailing page
-- `/events/[id]/overview` - Event overview page
-
 ## Examples
 
 ### Static route (Users page)

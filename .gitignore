@@ -38,6 +38,7 @@ apps/*/.env.*
 
 
 .data/
+revuwr-data*.tar.gz
 pb_schema.json
 
 # Playwright

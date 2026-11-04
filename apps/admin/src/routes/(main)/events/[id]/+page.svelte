@@ -330,13 +330,6 @@
 					<ListChecks size={18} />
 					{m.terms()}
 				</Button>
-				<!-- <Button
-					class="flex w-full items-center justify-start gap-2"
-					href={event ? `${PUBLIC_BASE_PATH}/events/${event.id}/mailing` : ''}
-				>
-					<Mail size={18} />
-					Mailing
-				</Button> -->
 				<Button
 					class="flex w-full items-center justify-start gap-2"
 					variant="secondary"

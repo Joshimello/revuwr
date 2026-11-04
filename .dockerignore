@@ -10,7 +10,10 @@ apps/*/node_modules
 apps/*/.svelte-kit
 apps/*/build
 apps/*/src/lib/paraglide
+apps/*/project.inlang/cache
 coverage
+**/test-results
+**/playwright-report
 .DS_Store
 .env
 .env.*
@@ -21,3 +24,5 @@ yarn-debug.log*
 yarn-error.log*
 
 .data/
+revuwr-data*.tar.gz
+pb_schema.json

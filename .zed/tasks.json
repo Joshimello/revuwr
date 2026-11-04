@@ -1,17 +1,7 @@
 [
   {
-    "label": "Run npm run dev on startup",
-    "command": "npm run dev",
-    "reveal": "always",
-    "reveal_target": "dock",
-    "use_new_terminal": true,
-    "allow_concurrent_runs": false,
-    "hide": "never",
-    "shell": "system"
-  },
-  {
-    "label": "Start pocketbase dev db on startup",
-    "command": "./pb/pocketbase serve",
+    "label": "Run Bun development servers",
+    "command": "bun run dev",
     "reveal": "always",
     "reveal_target": "dock",
     "use_new_terminal": true,
