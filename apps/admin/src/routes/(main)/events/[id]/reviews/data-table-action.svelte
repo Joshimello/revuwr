@@ -81,10 +81,12 @@
 		<Link2 size="20" class="text-muted-foreground" />
 	</Button>
 	<DropdownMenu.Root>
-		<DropdownMenu.Trigger asChild let:builder>
-			<Button variant="ghost" size="icon" builders={[builder]}>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+			<Button variant="ghost" size="icon" {...props}>
 				<SquareMenu size="20" class="text-muted-foreground" />
 			</Button>
+			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
 			<DropdownMenu.Group>
@@ -92,7 +94,7 @@
 					{m.view_review()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Item
-					on:click={() => {
+					onSelect={() => {
 						editDetailsOpen = true;
 						newReviewerEmail = record.reviewerEmail;
 						newReviewEndDate = new Date(record.endDate);
@@ -106,7 +108,7 @@
 					</DropdownMenu.SubTrigger>
 					<DropdownMenu.SubContent class="w-max">
 						{#each Object.entries(statuses) as [key]}
-							<DropdownMenu.Item on:click={() => handleChangeStatus(key)}>
+							<DropdownMenu.Item onSelect={() => handleChangeStatus(key)}>
 								<Status type={key} />
 							</DropdownMenu.Item>
 						{/each}
@@ -114,7 +116,7 @@
 				</DropdownMenu.Sub>
 			</DropdownMenu.Group>
 			<DropdownMenu.Separator />
-			<DropdownMenu.Item on:click={rotateLink}>Rotate review link</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={rotateLink}>Rotate review link</DropdownMenu.Item>
 			<DropdownMenu.Label class="p-0 px-2 font-mono text-xs font-normal text-muted-foreground"
 				>{record.id}</DropdownMenu.Label
 			>

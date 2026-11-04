@@ -426,16 +426,18 @@
 											數量
 										</Button>
 										<DropdownMenu.Root>
-											<DropdownMenu.Trigger let:builder asChild>
-												<Button builders={[builder]} class="h-6" size="sm" variant="secondary">
+											<DropdownMenu.Trigger>
+												{#snippet child({ props })}
+												<Button {...props} class="h-6" size="sm" variant="secondary">
 													其他項目
 												</Button>
+												{/snippet}
 											</DropdownMenu.Trigger>
 											<DropdownMenu.Content class="h-64 overflow-auto">
 												<DropdownMenu.Group>
 													{#each options || [] as option, optionIndex}
 														<DropdownMenu.Item
-															on:click={() => {
+															onSelect={() => {
 																item.customFormula += `{${optionIndex + 1}P}`;
 																customFormulaInput.focus();
 															}}
@@ -443,7 +445,7 @@
 															{option.name} - 單價
 														</DropdownMenu.Item>
 														<DropdownMenu.Item
-															on:click={() => {
+															onSelect={() => {
 																item.customFormula += `{${optionIndex + 1}Q}`;
 																customFormulaInput.focus();
 															}}
@@ -451,7 +453,7 @@
 															{option.name} - 數量
 														</DropdownMenu.Item>
 														<DropdownMenu.Item
-															on:click={() => {
+															onSelect={() => {
 																item.customFormula += `{${optionIndex + 1}T}`;
 																customFormulaInput.focus();
 															}}

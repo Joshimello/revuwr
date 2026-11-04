@@ -29,20 +29,22 @@
 </script>
 
 <Popover.Root bind:open>
-	<Popover.Trigger asChild let:builder>
+	<Popover.Trigger>
+		{#snippet child({ props })}
 		{#if long}
 			<Button
-				builders={[builder]}
+				{...props}
 				class="h-2 w-full text-xs text-muted-foreground opacity-50 transition-opacity duration-75 hover:opacity-100"
 				variant="ghost"
 			>
 				{m.add_a_new_question()}
 			</Button>
 		{:else}
-			<Button builders={[builder]}>
+			<Button {...props}>
 				{m.add_a_new_question()}
 			</Button>
 		{/if}
+		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content>
 		{#each Object.entries(questionTypes) as [type, { label, icon }]}

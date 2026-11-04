@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
-	import { Select as SelectPrimitive, type WithoutChildrenOrChild } from "bits-ui";
+	import { Select as SelectPrimitive, type WithoutChildrenOrChild } from "bits-ui-legacy";
 	import { cn } from "$lib/utils.js";
 
 	let {

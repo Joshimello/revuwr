@@ -21,7 +21,6 @@
 		"archiver": "^8.0.0",
 		"cheerio": "^1.2.0",
 		"clsx": "^2.1.1",
-		"cmdk-sv": "^0.0.18",
 		"exceljs": "^4.4.0",
 		"mode-watcher": "^1.1.0",
 		"pdfkit": "^0.19.1",
@@ -52,7 +51,7 @@
 		"@types/pdfkit": "^0.17.6",
 		"@typescript-eslint/eslint-plugin": "^7.1.0",
 		"@typescript-eslint/parser": "^7.1.0",
-		"bits-ui": "^0.21.16",
+		"bits-ui": "^2.20.4",
 		"eslint": "^8.57.0",
 		"js-cookie": "^3.0.8",
 		"lucide-svelte": "^0.417.0",
@@ -73,6 +72,8 @@
 		"@tiptap/extension-bubble-menu": "^3.32.2",
 		"@tiptap/extension-floating-menu": "^3.32.2",
 		"@floating-ui/dom": "^1.7.6",
-		"@humanspeak/svelte-headless-table": "^6.5.4"
+		"@humanspeak/svelte-headless-table": "^6.5.4",
+		"bits-ui-legacy": "npm:bits-ui@0.21.16",
+		"@lucide/svelte": "^1.68.0"
 	}
 }

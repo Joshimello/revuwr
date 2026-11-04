@@ -71,9 +71,10 @@
 </script>
 
 <Popover.Root bind:open let:ids>
-	<Popover.Trigger asChild let:builder>
+	<Popover.Trigger>
+		{#snippet child({ props })}
 		<Button
-			builders={[builder]}
+			{...props}
 			variant="outline"
 			role="combobox"
 			aria-expanded={open}
@@ -82,6 +83,7 @@
 			{selectedValue}
 			<CaretSort class="ml-2 h-4 w-4 shrink-0 opacity-50" />
 		</Button>
+		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content class="p-0">
 		<Command.Root>

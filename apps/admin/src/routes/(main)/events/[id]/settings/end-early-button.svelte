@@ -68,11 +68,13 @@
 	</p>
 
 	<Dialog.Root bind:open={isOpen} onOpenChange={handleOpenChange}>
-		<Dialog.Trigger asChild let:builder>
-			<Button builders={[builder]} variant="destructive" class="w-72">
+		<Dialog.Trigger>
+			{#snippet child({ props })}
+			<Button {...props} variant="destructive" class="w-72">
 				<AlertTriangle class="mr-2 h-4 w-4" />
 				End Event Now
 			</Button>
+			{/snippet}
 		</Dialog.Trigger>
 
 		<Dialog.Content class="max-w-md">
@@ -110,8 +112,10 @@
 			</div>
 
 			<Dialog.Footer class="gap-2">
-				<Dialog.Close asChild let:builder>
-					<Button builders={[builder]} variant="outline" disabled={isLoading}>Cancel</Button>
+				<Dialog.Close>
+					{#snippet child({ props })}
+					<Button {...props} variant="outline" disabled={isLoading}>Cancel</Button>
+					{/snippet}
 				</Dialog.Close>
 				<Button
 					on:click={handleEndEvent}

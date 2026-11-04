@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ArrowRight from "@lucide/svelte/icons/arrow-right";
-	import type { WithoutChildren } from "bits-ui";
+	import type { WithoutChildren } from "bits-ui-legacy";
 	import { getEmblaContext } from "./context.js";
 	import { cn } from "$lib/utils.js";
 	import { Button, type Props } from "$lib/components/ui/button/index.js";

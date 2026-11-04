@@ -64,9 +64,10 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Trigger asChild let:builder>
+	<Dialog.Trigger>
+		{#snippet child({ props })}
 		<Button
-			builders={[builder]}
+			{...props}
 			size="sm"
 			variant="ghost"
 			class="h-8 gap-1.5"
@@ -75,6 +76,7 @@
 			<PenBox size="14" />
 			{m.edit_response()}
 		</Button>
+		{/snippet}
 	</Dialog.Trigger>
 	<Dialog.Content class="max-h-[90vh] max-w-6xl overflow-y-auto">
 		<Dialog.Header>

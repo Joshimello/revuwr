@@ -212,16 +212,18 @@
 			{/each}
 		</div>
 		<DropdownMenu.Root>
-			<DropdownMenu.Trigger let:builder asChild>
-				<Button size="sm" builders={[builder]}>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+				<Button size="sm" {...props}>
 					{m.add_application()}
 				</Button>
+				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content>
 				<DropdownMenu.Group>
 					{#each applications.filter((i) => !selectedApplications.includes(i.id)) as application}
 						<DropdownMenu.Item
-							on:click={() => {
+							onSelect={() => {
 								selectedApplications = [...selectedApplications, application.id];
 							}}
 						>

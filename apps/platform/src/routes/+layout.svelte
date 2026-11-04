@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Tooltip } from 'bits-ui';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import '@fontsource/geist-sans';
 	import '@github/relative-time-element';
@@ -7,4 +8,6 @@
 
 <Toaster />
 
-<slot></slot>
+<Tooltip.Provider>
+	<slot />
+</Tooltip.Provider>

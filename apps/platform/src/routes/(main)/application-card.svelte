@@ -89,10 +89,12 @@
 				<input type="hidden" name="applicationId" value={application.id} />
 
 				<DropdownMenu.Root>
-					<DropdownMenu.Trigger asChild let:builder>
-						<Button builders={[builder]} size="icon" variant="outline" class="shrink-0">
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+						<Button {...props} size="icon" variant="outline" class="shrink-0">
 							<Ellipsis size="16" />
 						</Button>
+						{/snippet}
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="end">
 						<DropdownMenu.Label>{m.application_actions()}</DropdownMenu.Label>
@@ -105,7 +107,7 @@
 							{#if showWithdrawButton}
 								<DropdownMenu.Item
 									class="w-full cursor-pointer justify-start text-destructive"
-									on:click={() => {
+									onSelect={() => {
 										withdrawForm.requestSubmit();
 									}}
 								>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { RangeCalendar as RangeCalendarPrimitive } from "bits-ui";
+	import { RangeCalendar as RangeCalendarPrimitive } from "bits-ui-legacy";
 	import { cn } from "$lib/utils.js";
 
 	type $$Props = RangeCalendarPrimitive.HeaderProps;

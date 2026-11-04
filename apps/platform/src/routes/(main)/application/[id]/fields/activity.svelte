@@ -184,11 +184,13 @@
 		</div>
 		<div class="flex justify-center border-t p-1">
 			<Dialog.Root bind:open>
-				<Dialog.Trigger asChild let:builder>
-					<Button {disabled} variant="ghost" class="w-full" builders={[builder]}>
+				<Dialog.Trigger>
+					{#snippet child({ props })}
+					<Button {disabled} variant="ghost" class="w-full" {...props}>
 						<CirclePlus size="16" />
 						{m.activity_add_session()}
 					</Button>
+					{/snippet}
 				</Dialog.Trigger>
 				<Dialog.Content>
 					<Dialog.Header>

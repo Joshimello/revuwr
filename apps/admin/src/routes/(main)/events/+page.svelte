@@ -216,11 +216,13 @@
 								</Table.Cell>
 								<Table.Cell>
 									<DropdownMenu.Root>
-										<DropdownMenu.Trigger asChild let:builder>
-											<Button aria-haspopup="true" size="icon" variant="ghost" builders={[builder]}>
+										<DropdownMenu.Trigger>
+											{#snippet child({ props })}
+											<Button aria-haspopup="true" size="icon" variant="ghost" {...props}>
 												<Ellipsis class="h-4 w-4" />
 												<span class="sr-only">Toggle menu</span>
 											</Button>
+											{/snippet}
 										</DropdownMenu.Trigger>
 										<DropdownMenu.Content align="end">
 											<DropdownMenu.Label>
@@ -364,11 +366,13 @@
 								</Table.Cell>
 								<Table.Cell>
 									<DropdownMenu.Root>
-										<DropdownMenu.Trigger asChild let:builder>
-											<Button aria-haspopup="true" size="icon" variant="ghost" builders={[builder]}>
+										<DropdownMenu.Trigger>
+											{#snippet child({ props })}
+											<Button aria-haspopup="true" size="icon" variant="ghost" {...props}>
 												<Ellipsis class="h-4 w-4" />
 												<span class="sr-only">Toggle menu</span>
 											</Button>
+											{/snippet}
 										</DropdownMenu.Trigger>
 										<DropdownMenu.Content align="end">
 											<DropdownMenu.Label>

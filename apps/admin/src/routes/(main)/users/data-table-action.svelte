@@ -36,14 +36,16 @@
 		<SquareArrowOutUpRight size="20" class="text-muted-foreground" />
 	</Button>
 	<DropdownMenu.Root>
-		<DropdownMenu.Trigger asChild let:builder>
-			<Button variant="ghost" size="icon" builders={[builder]}>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+			<Button variant="ghost" size="icon" {...props}>
 				<SquareMenu size="20" class="text-muted-foreground" />
 			</Button>
+			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
 			<DropdownMenu.Group>
-				<DropdownMenu.Item on:click={() => (quickEditOpen = true)}>
+				<DropdownMenu.Item onSelect={() => (quickEditOpen = true)}>
 					<Edit3 size="16" class="mr-2" />
 					{m.quick_edit()}
 				</DropdownMenu.Item>
@@ -56,7 +58,7 @@
 					{m.mail_user()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator />
-				<DropdownMenu.Item on:click={() => (deleteUserOpen = true)}>
+				<DropdownMenu.Item onSelect={() => (deleteUserOpen = true)}>
 					<Trash2 size="16" class="mr-2" />
 					{m.delete_data()}
 				</DropdownMenu.Item>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Select as SelectPrimitive } from "bits-ui";
+	import { Select as SelectPrimitive } from "bits-ui-legacy";
 	import { cn } from "$lib/utils.js";
 
 	type $$Props = SelectPrimitive.SeparatorProps;

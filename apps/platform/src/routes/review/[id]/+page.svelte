@@ -221,9 +221,10 @@
 							<Table.Cell>
 								<div class="flex justify-end gap-1">
 									<Tooltip.Root>
-										<Tooltip.Trigger asChild let:builder>
+										<Tooltip.Trigger>
+											{#snippet child({ props })}
 											<Button
-													builders={[builder]}
+													{...props}
 												size="icon"
 												class="bg-red-500 hover:bg-red-700"
 												on:click={() => {
@@ -234,6 +235,7 @@
 											>
 												<X size="16" />
 											</Button>
+											{/snippet}
 										</Tooltip.Trigger>
 										<Tooltip.Content class="bg-black">
 											<p>Reject application</p>
@@ -241,9 +243,10 @@
 									</Tooltip.Root>
 
 									<Tooltip.Root>
-										<Tooltip.Trigger asChild let:builder>
+										<Tooltip.Trigger>
+											{#snippet child({ props })}
 											<Button
-													builders={[builder]}
+													{...props}
 												size="icon"
 												class="bg-amber-500 hover:bg-amber-700"
 												on:click={() => {
@@ -254,6 +257,7 @@
 											>
 												<PencilLine size="16" />
 											</Button>
+											{/snippet}
 										</Tooltip.Trigger>
 										<Tooltip.Content class="bg-black">
 											<p>Request edits</p>
@@ -261,9 +265,10 @@
 									</Tooltip.Root>
 
 									<Tooltip.Root>
-										<Tooltip.Trigger asChild let:builder>
+										<Tooltip.Trigger>
+											{#snippet child({ props })}
 											<Button
-													builders={[builder]}
+													{...props}
 												size="icon"
 												class="bg-green-500 hover:bg-green-700"
 												aria-label="Approve application"
@@ -275,6 +280,7 @@
 											>
 												<Check size="16" />
 											</Button>
+											{/snippet}
 										</Tooltip.Trigger>
 										<Tooltip.Content class="bg-black">
 											<p>Approve application</p>

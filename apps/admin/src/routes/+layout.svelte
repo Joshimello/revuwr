@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Tooltip } from 'bits-ui';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import '@fontsource/geist-mono';
 	import '@fontsource/geist-sans/400.css';
@@ -6,4 +7,6 @@
 </script>
 
 <Toaster />
-<slot />
+<Tooltip.Provider>
+	<slot />
+</Tooltip.Provider>

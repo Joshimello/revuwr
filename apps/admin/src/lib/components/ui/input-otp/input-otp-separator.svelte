@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { HTMLAttributes } from "svelte/elements";
-	import type { WithElementRef } from "bits-ui";
+	import type { WithElementRef } from "bits-ui-legacy";
 	import Minus from "@lucide/svelte/icons/minus";
 
 	let {

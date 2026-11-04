@@ -31,14 +31,15 @@
 
 <div class="grid gap-2">
   <Popover.Root openFocus>
-    <Popover.Trigger asChild let:builder>
+    <Popover.Trigger>
+      {#snippet child({ props })}
       <Button
         variant="outline"
         class={cn(
           "justify-start text-left font-normal",
           !value && "text-muted-foreground"
         )}
-        builders={[builder]}
+        {...props}
       >
         <CalendarIcon class="mr-2 h-4 w-4" />
         {#if value && value.start}
@@ -53,6 +54,7 @@
           Pick a date
         {/if}
       </Button>
+      {/snippet}
     </Popover.Trigger>
     <Popover.Content class="w-auto p-0" align="start">
       <RangeCalendar

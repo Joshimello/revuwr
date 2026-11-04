@@ -200,11 +200,13 @@
 		/>
 		<StatusFilter bind:selectedStatuses />
 		<DropdownMenu.Root closeOnItemClick={false}>
-			<DropdownMenu.Trigger asChild let:builder>
-				<Button variant="outline" builders={[builder]}>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+				<Button variant="outline" {...props}>
 					{m.columns()}
 					<ChevronDown class="ml-2 h-4 w-4" />
 				</Button>
+				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content class="max-w-64">
 				<ScrollArea>

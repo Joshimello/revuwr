@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Calendar as CalendarPrimitive } from "bits-ui";
+	import { Calendar as CalendarPrimitive } from "bits-ui-legacy";
 	import { cn } from "$lib/utils.js";
 
 	type $$Props = CalendarPrimitive.HeaderProps;

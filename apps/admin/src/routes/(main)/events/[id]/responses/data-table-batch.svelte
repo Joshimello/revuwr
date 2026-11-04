@@ -229,18 +229,20 @@
 				</Button>
 
 				<DropdownMenu.Root>
-					<DropdownMenu.Trigger asChild let:builder>
-						<Button class="flex items-center gap-2" builders={[builder]}>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+						<Button class="flex items-center gap-2" {...props}>
 							<SquarePen size="16" />
 							{m.edit_status()}
 						</Button>
+						{/snippet}
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content>
 						<DropdownMenu.Group>
 							{#each Object.entries(statuses) as [key]}
 								{#if key !== 'trashed'}
 									<DropdownMenu.Item
-										on:click={() => {
+										onSelect={() => {
 											handleUpdateStatus(key);
 										}}
 									>

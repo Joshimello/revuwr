@@ -229,15 +229,17 @@
 							<span class="mx-1">·</span>
 							{#if sections.length > 1}
 								<Popover.Root>
-									<Popover.Trigger asChild let:builder>
+									<Popover.Trigger>
+										{#snippet child({ props })}
 										<Button
-											builders={[builder]}
+											{...props}
 											variant="ghost"
 											size="sm"
 											class="h-6 gap-0.5 px-1 text-sm font-normal text-muted-foreground"
 										>
 											Section {currentPage}<ChevronDown class="h-3 w-3" />
 										</Button>
+										{/snippet}
 									</Popover.Trigger>
 									<Popover.Content class="w-36 p-1" align="center" side="top">
 										{#each sections as { page, firstIndex }}
@@ -272,11 +274,13 @@
 				<!-- Right: all-questions sheet trigger -->
 				<div class="flex flex-1 justify-end">
 					<Sheet.Root>
-						<Sheet.Trigger asChild let:builder>
-							<Button builders={[builder]} variant="ghost" size="icon" class="h-8 w-8">
+						<Sheet.Trigger>
+							{#snippet child({ props })}
+							<Button {...props} variant="ghost" size="icon" class="h-8 w-8">
 								<List class="h-4 w-4" />
 								<span class="sr-only">All questions</span>
 							</Button>
+							{/snippet}
 						</Sheet.Trigger>
 						<Sheet.Content side="right" class="flex flex-col gap-0 p-0">
 							<Sheet.Header class="border-b px-4 py-3">
@@ -289,10 +293,10 @@
 											Section {page}
 										</div>
 										{#each questions as { answer, index } (index)}
-											<Sheet.Close asChild let:builder>
+											<Sheet.Close>
+												{#snippet child({ props })}
 												<button
-													use:builder.action
-													{...builder}
+													{...props}
 													on:click={() => jumpToQuestion(index)}
 													class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-accent {index === $currentIndex
 														? 'bg-accent/60 font-medium'
@@ -304,6 +308,7 @@
 														{@html answer.expand?.question?.title ?? `Question ${index + 1}`}
 													</span>
 												</button>
+												{/snippet}
 											</Sheet.Close>
 										{/each}
 									</div>

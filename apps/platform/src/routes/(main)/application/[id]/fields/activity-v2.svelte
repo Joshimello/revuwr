@@ -167,17 +167,19 @@
 		</div>
 		<div class="flex justify-center border-t p-1">
 			<Dialog.Root bind:open>
-				<Dialog.Trigger asChild let:builder>
+				<Dialog.Trigger>
+					{#snippet child({ props })}
 					<Button
 						{disabled}
 						variant="ghost"
 						class="w-full"
-						builders={[builder]}
+						{...props}
 						on:click={startAdding}
 					>
 						<CirclePlus size="16" />
 						{m.activity_add_session()}
 					</Button>
+					{/snippet}
 				</Dialog.Trigger>
 				<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
 					<Dialog.Header>

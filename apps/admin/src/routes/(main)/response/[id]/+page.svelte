@@ -520,16 +520,18 @@
 								<div><Status type={record.status} /></div>
 							</div>
 							<DropdownMenu.Root>
-								<DropdownMenu.Trigger asChild let:builder>
-									<Button size="icon" variant="secondary" class="h-7 w-7" builders={[builder]}>
+								<DropdownMenu.Trigger>
+									{#snippet child({ props })}
+									<Button size="icon" variant="secondary" class="h-7 w-7" {...props}>
 										<PenBox size="12" />
 									</Button>
+									{/snippet}
 								</DropdownMenu.Trigger>
 								<DropdownMenu.Content>
 									<DropdownMenu.Group>
 										{#each Object.keys(statuses) as key}
 											{#if key !== 'trashed'}
-												<DropdownMenu.Item on:click={() => handleStatusChange(key)}>
+												<DropdownMenu.Item onSelect={() => handleStatusChange(key)}>
 													<Status type={key} />
 												</DropdownMenu.Item>
 											{/if}
@@ -560,10 +562,12 @@
 								{/if}
 							</div>
 							<Popover.Root>
-								<Popover.Trigger asChild let:builder>
-									<Button size="icon" variant="secondary" class="h-7 w-7" builders={[builder]}>
+								<Popover.Trigger>
+									{#snippet child({ props })}
+									<Button size="icon" variant="secondary" class="h-7 w-7" {...props}>
 										<PenBox size="12" />
 									</Button>
+									{/snippet}
 								</Popover.Trigger>
 								<Popover.Content>
 									<div class="grid grid-cols-3 items-center gap-4">

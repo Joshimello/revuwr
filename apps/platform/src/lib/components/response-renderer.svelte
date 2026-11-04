@@ -44,8 +44,10 @@
 		{/if}
 	{:else if question.type == 'budget'}
 		<Dialog.Root>
-			<Dialog.Trigger let:builder asChild>
-				<Button builders={[builder]} variant="outline">Open Table</Button>
+			<Dialog.Trigger>
+				{#snippet child({ props })}
+				<Button {...props} variant="outline">Open Table</Button>
+				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content class="max-w-screen">
 				<BudgetRenderer data={response} />
@@ -53,8 +55,10 @@
 		</Dialog.Root>
 	{:else if question.type === 'member'}
 		<Dialog.Root>
-			<Dialog.Trigger let:builder asChild>
-				<Button builders={[builder]} variant="outline">Open Table</Button>
+			<Dialog.Trigger>
+				{#snippet child({ props })}
+				<Button {...props} variant="outline">Open Table</Button>
+				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content class="max-w-screen">
 				<MemberTable value={response} {question} />
@@ -62,8 +66,10 @@
 		</Dialog.Root>
 	{:else if question.type === 'activity'}
 		<Dialog.Root>
-			<Dialog.Trigger let:builder asChild>
-				<Button builders={[builder]} variant="outline">Open Table</Button>
+			<Dialog.Trigger>
+				{#snippet child({ props })}
+				<Button {...props} variant="outline">Open Table</Button>
+				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content class="max-w-screen">
 				<ActivityTable value={response} {question} />

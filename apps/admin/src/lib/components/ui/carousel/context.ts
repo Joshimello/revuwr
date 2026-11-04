@@ -1,7 +1,7 @@
 import type { EmblaCarouselSvelteType } from "embla-carousel-svelte";
 import type emblaCarouselSvelte from "embla-carousel-svelte";
 import { getContext, hasContext, setContext } from "svelte";
-import type { WithElementRef } from "bits-ui";
+import type { WithElementRef } from "bits-ui-legacy";
 import type { HTMLAttributes } from "svelte/elements";
 
 export type CarouselAPI =

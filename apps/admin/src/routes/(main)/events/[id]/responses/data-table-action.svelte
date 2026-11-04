@@ -119,14 +119,16 @@
 		<SquareArrowOutUpRight size="20" class="text-muted-foreground" />
 	</Button>
 	<DropdownMenu.Root>
-		<DropdownMenu.Trigger asChild let:builder>
-			<Button variant="ghost" size="icon" builders={[builder]}>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+			<Button variant="ghost" size="icon" {...props}>
 				<SquareMenu size="20" class="text-muted-foreground" />
 			</Button>
+			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
 			<DropdownMenu.Group>
-				<DropdownMenu.Item class="flex items-center gap-2" on:click={() => (exportOpen = true)}>
+				<DropdownMenu.Item class="flex items-center gap-2" onSelect={() => (exportOpen = true)}>
 					<Download size="16" />
 					{m.export_applications()}
 				</DropdownMenu.Item>
@@ -138,7 +140,7 @@
 						{m.mail_user()}
 					</DropdownMenu.Item>
 				{/if}
-				<DropdownMenu.Item on:click={() => (addNotesOpen = true)}>
+				<DropdownMenu.Item onSelect={() => (addNotesOpen = true)}>
 					{m.add_note()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Sub>
@@ -147,9 +149,9 @@
 					</DropdownMenu.SubTrigger>
 					<DropdownMenu.SubContent>
 						<!-- none -->
-						<DropdownMenu.Item on:click={() => handleSetColor('')}>none</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={() => handleSetColor('')}>none</DropdownMenu.Item>
 						{#each tailwindColors as color}
-							<DropdownMenu.Item on:click={() => handleSetColor(`bg-${color}-200`)}>
+							<DropdownMenu.Item onSelect={() => handleSetColor(`bg-${color}-200`)}>
 								<div class={`mr-2 h-4 w-4 rounded bg-${color}-200`}></div>
 								{color}
 							</DropdownMenu.Item>
@@ -163,7 +165,7 @@
 					<DropdownMenu.SubContent class="w-max">
 						{#each Object.entries(statuses) as [key]}
 							{#if key !== 'trashed'}
-								<DropdownMenu.Item on:click={() => handleChangeStatus(key)}>
+								<DropdownMenu.Item onSelect={() => handleChangeStatus(key)}>
 									<Status type={key} />
 								</DropdownMenu.Item>
 							{/if}
@@ -173,7 +175,7 @@
 				{#if record.status !== 'trashed'}
 					<DropdownMenu.Item
 						class="flex items-center gap-2 text-destructive"
-						on:click={() => (trashOpen = true)}
+						onSelect={() => (trashOpen = true)}
 					>
 						<Trash2 size="16" />
 						{m.trash_response()}

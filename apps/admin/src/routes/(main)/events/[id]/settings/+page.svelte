@@ -448,10 +448,12 @@
 				</Label>
 
 				<Dialog.Root>
-					<Dialog.Trigger asChild let:builder>
-						<Button builders={[builder]} class="w-72" variant="destructive">
+					<Dialog.Trigger>
+						{#snippet child({ props })}
+						<Button {...props} class="w-72" variant="destructive">
 							{m.delete_event()}
 						</Button>
+						{/snippet}
 					</Dialog.Trigger>
 					<Dialog.Content>
 						<Dialog.Header>

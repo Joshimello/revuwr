@@ -34,11 +34,13 @@
 </script>
 
 <Popover.Root>
-	<Popover.Trigger asChild let:builder>
-		<Button variant="outline" class="w-[180px] justify-between" builders={[builder]}>
+	<Popover.Trigger>
+		{#snippet child({ props })}
+		<Button variant="outline" class="w-[180px] justify-between" {...props}>
 			<span>{m.status()} ({selectedStatuses.length}/{statusKeys.length})</span>
 			<ChevronDown class="ml-2 h-4 w-4" />
 		</Button>
+		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content align="start" class="w-64 p-2">
 		<div class="flex items-center justify-between border-b pb-2">

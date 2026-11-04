@@ -262,11 +262,13 @@
 					</Button>
 				{/if}
 
-				<Tooltip.Root openDelay={0}>
-					<Tooltip.Trigger asChild let:builder>
-						<Button builders={[builder]} variant="outline" size="icon" class="h-7 w-7">
+				<Tooltip.Root delayDuration={0}>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+						<Button {...props} variant="outline" size="icon" class="h-7 w-7">
 							<Info size="14" />
 						</Button>
+						{/snippet}
 					</Tooltip.Trigger>
 					<Tooltip.Content>{m.tooltip_question_saved()}</Tooltip.Content>
 				</Tooltip.Root>

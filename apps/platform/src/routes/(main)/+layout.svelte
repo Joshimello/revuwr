@@ -83,11 +83,12 @@
 							if (value) getNotifications();
 						}}
 					>
-						<Popover.Trigger let:builder asChild>
+						<Popover.Trigger>
+							{#snippet child({ props })}
 							<Button
 								variant="ghost"
 								size="icon"
-								builders={[builder]}
+								{...props}
 								class="relative h-9 w-9 rounded-full border border-border/50 bg-background/80 backdrop-blur-sm transition-all duration-200 hover:bg-accent/50 hover:shadow-md"
 							>
 								<Bell size="16" />
@@ -97,6 +98,7 @@
 									></div>
 								{/if}
 							</Button>
+							{/snippet}
 						</Popover.Trigger>
 						<Popover.Content class="w-80 p-0">
 							<div class="border-b px-4 py-3">
@@ -139,10 +141,11 @@
 
 					<!-- User Avatar Dropdown -->
 					<DropdownMenu.Root>
-						<DropdownMenu.Trigger let:builder asChild>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
 							<Button
 								variant="ghost"
-								builders={[builder]}
+								{...props}
 								class="relative h-9 w-9 rounded-full border border-border/50 bg-background/80 p-0 backdrop-blur-sm transition-all duration-200 hover:bg-accent/50 hover:shadow-md"
 							>
 								{#if getAvatarUrl(user)}
@@ -159,6 +162,7 @@
 									</div>
 								{/if}
 							</Button>
+							{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content class="w-64" align="end">
 							<DropdownMenu.Group>
@@ -196,7 +200,7 @@
 								</DropdownMenu.Item> -->
 								<DropdownMenu.Separator />
 								<DropdownMenu.Item
-									on:click={async () => {
+									onSelect={async () => {
 										await fetch(base + '/api/auth/signout', { method: 'POST' });
 										window.location.assign(base + '/');
 									}}

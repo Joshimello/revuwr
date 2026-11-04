@@ -104,11 +104,13 @@
 	<div class="flex min-w-0 flex-col">
 		<header class="flex min-w-0 items-center border-b bg-muted/40 px-4 h-14 lg:h-[60px] lg:px-6">
 			<Sheet.Root>
-				<Sheet.Trigger let:builder>
-					<Button variant="outline" size="icon" class="shrink-0 md:hidden" builders={[builder]}>
+				<Sheet.Trigger>
+					{#snippet child({ props })}
+					<Button variant="outline" size="icon" class="shrink-0 md:hidden" {...props}>
 						<Menu class="h-5 w-5" />
 						<span class="sr-only">Open navigation</span>
 					</Button>
+					{/snippet}
 				</Sheet.Trigger>
 				<Sheet.Content side="left" class="flex flex-col">
 					<nav class="grid gap-2 text-lg font-medium">
@@ -162,11 +164,13 @@
 			{/if}
 
 			<Popover.Root>
-				<Popover.Trigger asChild let:builder>
-					<Button size="icon" variant="ghost" builders={[builder]} class="ml-auto">
+				<Popover.Trigger>
+					{#snippet child({ props })}
+					<Button size="icon" variant="ghost" {...props} class="ml-auto">
 						<ALargeSmall size="16" />
 						<span class="sr-only">Text size</span>
 					</Button>
+					{/snippet}
 				</Popover.Trigger>
 				<Popover.Content class="flex w-max gap-1 p-2">
 					{#each [{ size: 1, label: 'M' }, { size: 1.25, label: 'L' }, { size: 1.5, label: 'XL' }] as { size, label }}
@@ -183,11 +187,13 @@
 			</Popover.Root>
 
 			<DropdownMenu.Root>
-				<DropdownMenu.Trigger asChild let:builder>
-					<Button size="icon" variant="ghost" builders={[builder]}>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+					<Button size="icon" variant="ghost" {...props}>
 						<Languages size="16" />
 						<span class="sr-only">Language</span>
 					</Button>
+					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content>
 					<DropdownMenu.Group>
