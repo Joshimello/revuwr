@@ -73,7 +73,7 @@
         "tailwindcss": "^3.4.19",
         "tslib": "^2.6.2",
         "typescript": "^5.9.3",
-        "vite": "^5.4.21",
+        "vite": "5.4.21",
         "vitest": "^3.2.6",
       },
     },
@@ -129,7 +129,7 @@
         "tailwindcss": "^3.4.19",
         "tslib": "^2.6.2",
         "typescript": "^5.9.3",
-        "vite": "^5.4.21",
+        "vite": "5.4.21",
         "vitest": "^3.2.6",
       },
     },
@@ -161,6 +161,7 @@
   },
   "overrides": {
     "axios": "1.19.0",
+    "cookie": "1.1.1",
     "flatted": "3.4.3",
     "form-data": "4.0.6",
     "immutable": "5.1.9",
@@ -846,7 +847,7 @@
 
     "consola": ["consola@3.2.3", "", {}, "sha512-I5qxpzLv+sJhTVEoLYNcTW+bThDCPsit0vLNKShZx6rLtpilNpmmeTPaeqJb9ZE9dV3DGaeby6Vuhrw38WjeyQ=="],
 
-    "cookie": ["cookie@0.6.0", "", {}, "sha512-U71cyTamuh1CRNCfpGY6to28lxvNwPG4Guz/EVjgf3Jmzv0vlDp1atT9eS5dDjMYHucpHbWns6Lwf3BKz6svdw=="],
+    "cookie": ["cookie@1.1.1", "", {}, "sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ=="],
 
     "core-util-is": ["core-util-is@1.0.3", "", {}, "sha512-ZQBvi1DcpJ4GDqanjucZ2Hj3wEO5pZDS89BWbkcrvdxksJorwUDDZamX9ldFkp9aw2lmBDLgkObEA4DWNJ9FYQ=="],
 
