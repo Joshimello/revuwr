@@ -12,7 +12,7 @@
 	import { i18n } from '$lib/i18n.js';
 	import * as m from '$lib/paraglide/messages.js';
 	import { availableLanguageTags, languageTag } from '$lib/paraglide/runtime.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import {
 		ALargeSmall,
 		CalendarFold,
@@ -24,7 +24,8 @@
 	} from 'lucide-svelte';
 	import { onMount } from 'svelte';
 
-	const user = pb.authStore.record;
+	export let data;
+	$: user = data.admin;
 	let currentFontSize: number = 1;
 
 	const nav = [
@@ -58,9 +59,8 @@
 	}
 
 	function handleLogout() {
-		pb.authStore.clear();
+		void api.command('logout', {}).then(() => goto(PUBLIC_BASE_PATH + '/auth', { invalidateAll: true }));
 		document.cookie = 'pb_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-		goto('/auth');
 	}
 
 	onMount(() => {

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pbImage } from '$lib/pocketbase/client';
-	import type { AnswersResponse, QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import { fileUrl } from '$lib/data/client';
+	import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
 	import {
 		getAnswerDisplayState,
 		type AnswerDisplayState,
@@ -220,7 +220,7 @@
 					{#each files.files as file}
 						<a
 							class="w-fit break-all font-medium text-blue-600 underline underline-offset-2"
-							href={pbImage(String(files.collectionId), String(files.recordId), String(file))}
+							href={fileUrl(String(files.collectionId), String(files.recordId), String(file))}
 							target="_blank"
 							rel="noreferrer"
 						>

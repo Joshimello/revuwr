@@ -13,12 +13,12 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import type {
 		ApplicationsResponse,
 		EventsResponse,
 		QuestionsResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import { X } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -110,11 +110,11 @@
 
 	onMount(async () => {
 		try {
-			event = await pb.collection('events').getOne<ExpandedEvent>($page.params.id, {
-				expand: `questions`
+			event = await api.read<ExpandedEvent>('events', $page.params.id, {
+				include: 'questions'
 			});
-			applications = await pb.collection('applications').getFullList({
-				filter: `event="${$page.params.id}" && status!="trashed"`
+			applications = await api.list('applications', {
+				where: { event: $page.params.id, excludeStatus: 'trashed' }
 			});
 			selectedApplications = selectedApplications.filter((id) =>
 				applications.find((app) => app.id === id)
@@ -146,7 +146,7 @@
 		}
 
 		const promises = validReviewers.map(async (reviewer) =>
-			pb.collection('reviews').create(
+			api.create('reviews',
 				{
 					applications: selectedApplications,
 					questions: selectedQuestions,
@@ -155,9 +155,6 @@
 					endDate: reviewer.endDate,
 					review: {},
 					status: 'draft'
-				},
-				{
-					requestKey: reviewer.email
 				}
 			)
 		);

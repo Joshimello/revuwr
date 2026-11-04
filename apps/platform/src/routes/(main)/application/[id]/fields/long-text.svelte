@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Textarea } from "$lib/components/ui/textarea";
-	import type { QuestionsResponse } from "$lib/pocketbase/pocketbase-types";
+	import type { QuestionsResponse } from "@repo/db/types";
   import { onMount } from "svelte";
 
   export let question: QuestionsResponse;

@@ -1,125 +1,91 @@
-import { fail, isRedirect, redirect } from '@sveltejs/kit';
-import { PUBLIC_PB_URL } from '$env/static/public';
+import { timingSafeEqual } from 'node:crypto';
+import { base } from '$app/paths';
+import { error, redirect } from '@sveltejs/kit';
+import { getRecord, saveRecord, transaction } from '@repo/db';
+import { readSession, startSession } from '@repo/db/auth';
+import { addFileGroup, commitFiles, stageFiles } from '@repo/db/files';
+import {
+	requireReview,
+	reviewForViewer,
+	reviewIsOpen,
+	reviewRecord
+} from '$lib/data/reviews.server';
 import type { Actions, PageServerLoad } from './$types';
-import Pocketbase from 'pocketbase';
-import type {
-	FilesResponse,
-	ReviewsResponse,
-	TypedPocketBase
-} from '$lib/pocketbase/pocketbase-types';
-import type { ExpandedReviewsResponse } from '../../(main)/application/[id]/types';
 
-export const load: PageServerLoad = async ({ params, locals }) => {
-	try {
-		const review = await locals.apb.collection('reviews').getOne(params.id);
+function matches(expected: string, provided: string) {
+	const left = Buffer.from(expected);
+	const right = Buffer.from(provided);
+	return left.length === right.length && timingSafeEqual(left, right);
+}
 
-		if (review.status != 'draft') {
-			throw redirect(303, `/review/completed`);
-		}
+export const load: PageServerLoad = ({ params, cookies, url, setHeaders }) => {
+	setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' });
+	const token = url.searchParams.get('token');
+	const subject = readSession(cookies, 'reviewer');
+	const review = reviewRecord(params.id);
 
-		if (new Date(new Date(review.endDate).getTime() + 86400000) < new Date()) {
-			throw redirect(303, `/review/completed`);
-		}
-
-		try {
-			await locals.apb.collection('reviewers').create({
-				email: review.reviewerEmail,
-				password: review.reviewerEmail,
-				passwordConfirm: review.reviewerEmail
-			});
-		} catch (err) {
-			null;
-		}
-
-		const reviewerpb = new Pocketbase(PUBLIC_PB_URL) as TypedPocketBase;
-		await reviewerpb
-			.collection('reviewers')
-			.authWithPassword(review.reviewerEmail, review.reviewerEmail);
-
-		const reviewRequest = await reviewerpb
-			.collection('reviews')
-			.getOne<ExpandedReviewsResponse>(params.id, {
-				expand:
-					'applications,applications.event,applications.response,applications.response.question,applications.responder'
-			});
-
-		// Ensure the returned object has valid defaults
-return { 
-  reviewRequest: {
-    ...reviewRequest,
-    applications: reviewRequest.applications || [],
-    expand: reviewRequest.expand || { applications: [] },
-    review: reviewRequest.review || {}
-  } 
-};
-	} catch (err) {
-		if (isRedirect(err)) {
-			throw err;
-		}
-
-		if (err instanceof Error) {
-			return { message: err.message };
-		} else {
-			return { message: 'An unknown error occurred' };
-		}
+	if (token !== null) {
+		transaction(() => {
+			const current = reviewRecord(params.id);
+			if (!matches(current.accessToken, token)) error(403, 'Review access denied');
+			if (!reviewIsOpen(current)) redirect(303, base + '/review/completed');
+			startSession(cookies, 'reviewer', current.id, url.protocol === 'https:');
+		});
+		redirect(303, base + '/review/' + params.id);
 	}
+	if (subject !== params.id) error(403, 'Review access denied');
+	if (!reviewIsOpen(review)) redirect(303, base + '/review/completed');
+	return { reviewRequest: reviewForViewer(params.id) };
 };
 
 export const actions: Actions = {
-	submit: async ({ params, locals }) => {
-		try {
-			locals.apb.collection('reviews').update(params.id, {
-				status: 'submitted'
-			});
-			return {};
-		} catch (error) {
-			return fail(500, { message: 'An error occurred while submitting the review' });
-		}
+	submit({ params, cookies }) {
+		transaction(() => {
+			requireReview(params.id, readSession(cookies, 'reviewer'));
+			saveRecord('reviews', { status: 'submitted' }, params.id);
+		});
+		return { success: true };
 	},
-	review: async ({ request, params, locals }) => {
-		const formData = await request.formData();
-		const applicationId = formData.get('applicationId') as string;
-		const action = formData.get('action') as string;
-		const comment = formData.get('comment') as string;
-		const files = formData.getAll('files') as File[];
-
-		if (!['approved', 'rejected', 'editsRequested'].includes(action)) {
-			return fail(400, { message: 'Invalid action' });
-		}
-
-		let filesRecord: FilesResponse | null = null;
-		if (files[0].size > 0) {
-			try {
-				filesRecord = await locals.apb.collection('files').create({
-					file: files
-				});
-			} catch (error) {
-				return fail(500, { message: 'An error occurred while uploading files' });
+	async review({ request, params, cookies }) {
+		requireReview(params.id, readSession(cookies, 'reviewer'));
+		const form = await request.formData();
+		const applicationId = form.get('applicationId')?.toString() ?? '';
+		const status = form.get('action')?.toString() ?? '';
+		const comment = form.get('comment')?.toString() ?? '';
+		if (!['approved', 'rejected', 'editsRequested'].includes(status)) error(400, 'Invalid action');
+		const files = form
+			.getAll('files')
+			.filter((file): file is File => file instanceof File && file.size > 0);
+		const staged = files.length ? await stageFiles(files, 'review') : [];
+		const record = commitFiles(staged, () => {
+			const review = requireReview(params.id, readSession(cookies, 'reviewer'));
+			if (
+				!review.applications.includes(applicationId) ||
+				getRecord('applications', applicationId).status === 'trashed'
+			) {
+				error(403, 'Application is outside this assignment');
 			}
-		}
-
-		let reviewRecord: ReviewsResponse | null = null;
-		try {
-			reviewRecord = await locals.apb.collection('reviews').update(params.id, {
-				review: {
-					[applicationId]: {
-						status: action,
-						comment,
-						files:
-							filesRecord?.file.map((file) => ({
-								collectionId: filesRecord.collectionId,
-								recordId: filesRecord.id,
-								file: file
-							})) || []
+			const group = staged.length
+				? addFileGroup({ kind: 'review', review: params.id, application: applicationId }, staged)
+				: undefined;
+			saveRecord(
+				'reviews',
+				{
+					review: {
+						...((review.review as object) || {}),
+						[applicationId]: {
+							status,
+							comment,
+							files:
+								group?.file.map((file) => ({ collectionId: 'files', recordId: group.id, file })) ??
+								[]
+						}
 					}
-				}
-			});
-		} catch (error) {
-			return fail(500, { message: 'An error occurred while updating the review' });
-		}
-
-		return {
-			record: reviewRecord
-		};
+				},
+				params.id
+			);
+			return reviewForViewer(params.id);
+		});
+		return { record };
 	}
 };

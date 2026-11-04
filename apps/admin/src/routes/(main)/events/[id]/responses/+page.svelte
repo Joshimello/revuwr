@@ -5,18 +5,19 @@
 	import { statuses } from '$lib/components/status.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import type {
 		AnswersResponse,
 		ApplicationsResponse,
 		EventsResponse,
 		QuestionsResponse,
 		UsersResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import { ChevronLeft } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { event as eventStore, reviewRequests } from '../overview/stores';
+	import type { ExpandedReviews } from '../overview/types';
 	import DataTableBatch from './data-table-batch.svelte';
 	import DataTable from './data-table.svelte';
 	import { applications } from './stores';
@@ -60,21 +61,21 @@
 
 	onMount(async () => {
 		try {
-			$applications = await pb.collection('applications').getFullList<ExpandedApplication>({
-				filter: `event="${$page.params.id}"`,
+			$applications = await api.list<ExpandedApplication>('applications', {
+				where: { event: $page.params.id },
 				sort: '-created',
-				expand: 'responder,response,response.question'
+				include: 'responder,response,response.question'
 			});
-			event = await pb.collection('events').getOne($page.params.id, {
-				expand: 'questions'
+			event = await api.read('events', $page.params.id, {
+				include: 'questions'
 			});
 			$eventStore = event;
 
 			// Fetch review requests
-			const records = await pb.collection('reviews').getFullList({
-				filter: `applications.event?~"${$page.params.id}"`,
+			const records = await api.list<ExpandedReviews>('reviews', {
+				where: { reviewEvent: $page.params.id },
 				sort: '-created',
-				expand: 'applications,questions,applications.responder'
+				include: 'applications,questions,applications.responder'
 			});
 			$reviewRequests = records;
 		} catch (err) {

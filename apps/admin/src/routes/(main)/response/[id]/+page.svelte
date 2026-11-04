@@ -16,14 +16,14 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import type {
 		AnswersResponse,
 		ApplicationsResponse,
 		EventsResponse,
 		QuestionsResponse,
 		UsersResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import { getAnswerDisplayState, stripHtml, type ExpandedAnswer } from '$lib/response-display';
 	import { getResponseRepresentation } from '$lib/response-repr';
 	import {
@@ -84,10 +84,8 @@
 
 	onMount(async () => {
 		try {
-			record = await pb
-				.collection('applications')
-				.getOne<ExpandedApplication>($page.params.id ?? '', {
-					expand: 'event,responder,response,response.question'
+			record = await api.read<ExpandedApplication>('applications', $page.params.id ?? '', {
+					include: 'event,responder,response,response.question'
 				});
 			if (!record.expand) throw new Error('Failed to load response');
 			event = record.expand.event;
@@ -114,7 +112,7 @@
 		if (!record) return;
 		if (prevNote === record.adminNote) return;
 		try {
-			await pb.collection('applications').update(record.id, {
+			await api.update('applications', record.id, {
 				adminNote: record.adminNote
 			});
 			toast.success('Notes saved');
@@ -137,7 +135,7 @@
 		if (!record) return;
 		if (prevSerial === record.serial) return;
 		try {
-			await pb.collection('applications').update(record.id, {
+			await api.update('applications', record.id, {
 				serial: record.serial
 			});
 			toast.success('Serial updated');
@@ -154,7 +152,7 @@
 	const handleStatusChange = async (status: string) => {
 		if (!record) return;
 		try {
-			await pb.collection('applications').update(record.id, {
+			await api.update('applications', record.id, {
 				status: status
 			});
 			toast.success('Status updated');
@@ -170,7 +168,7 @@
 
 	const handleToggleComment = async (answerId: string, value: string) => {
 		try {
-			await pb.collection('answers').update(answerId, {
+			await api.update('answers', answerId, {
 				status: value
 			});
 			const index = response.findIndex((item) => item.id === answerId);
@@ -192,7 +190,7 @@
 		if (index === -1) return;
 		if (prevComments[answerId] === response[index].comment) return;
 		try {
-			await pb.collection('answers').update(answerId, {
+			await api.update('answers', answerId, {
 				comment: response[index].comment
 			});
 			toast.success('Comment saved');
@@ -256,21 +254,10 @@
 	const handleApprove = async () => {
 		if (!record || !event) return;
 		try {
-			const updatedEvent = await pb.collection('events').update(event.id, {
-				'approvedCount+': 1
-			});
-			const application = await pb.collection('applications').update(record.id, {
-				status: 'approved',
-				serial: updatedEvent.approvedCount
-			});
-			await pb.collection('notifications').create({
-				application: application.id,
-				target: application.responder,
-				message: `${updatedEvent.responsePrefix}${application.serial.toString().padStart(3, '0')} has been approved.`
-			});
+			const [application] = await api.command<ApplicationsResponse[]>('decision', { ids: [record.id], status: 'approved' });
 			toast.success('Application approved');
 			record.status = 'approved';
-			record.serial = updatedEvent.approvedCount;
+			record.serial = application.serial;
 			approveOpen = false;
 		} catch (err) {
 			if (err instanceof Error) {
@@ -284,15 +271,7 @@
 	const handleRequestEdit = async () => {
 		if (!record || !event) return;
 		try {
-			const application = await pb.collection('applications').update(record.id, {
-				status: 'editsRequested'
-			});
-			await pb.collection('notifications').create({
-				application: application.id,
-				target: application.responder,
-				message: `Application for ${event.name} has been returned for edits.`,
-				link: `${PUBLIC_PLATFORM_URL}/application/${application.id}`
-			});
+			await api.command('decision', { ids: [record.id], status: 'editsRequested' });
 			toast.success('Edits requested');
 			record.status = 'editsRequested';
 			requestEditOpen = false;
@@ -308,14 +287,7 @@
 	const handleReject = async () => {
 		if (!record || !event) return;
 		try {
-			const application = await pb.collection('applications').update(record.id, {
-				status: 'rejected'
-			});
-			await pb.collection('notifications').create({
-				application: application.id,
-				target: application.responder,
-				message: `Application for ${event.name} has been rejected.`
-			});
+			await api.command('decision', { ids: [record.id], status: 'rejected' });
 			toast.success('Application rejected');
 			record.status = 'rejected';
 			rejectOpen = false;

@@ -1,151 +1,65 @@
 import { dev } from '$app/environment';
+import { base } from '$app/paths';
 import { env } from '$env/dynamic/private';
-import type { UsersResponse } from '$lib/pocketbase/pocketbase-types.js';
-import { error, isRedirect, redirect, type RequestHandler } from '@sveltejs/kit';
-import { nanoid } from 'nanoid';
+import { nthuCallbackUrl } from '$lib/data/nthu-oauth.server';
+import { error, redirect } from '@sveltejs/kit';
+import { db, saveRecord, schema, transaction } from '@repo/db';
+import { startSession } from '@repo/db/auth';
+import { eq, sql } from 'drizzle-orm';
+import type { RequestHandler } from './$types';
 
-const getToken = async (code: string) => {
-	if (dev) {
-		return {
-			access_token: 'uwu'
-		};
-	}
-
-	const tokenBase = 'https://oauth.ccxp.nthu.edu.tw/v1.1/token.php';
-	const client_id = env.NTHU_OAUTH_CLIENT_ID;
-	const client_secret = env.NTHU_OAUTH_CLIENT_SECRET;
-	const grant_type = 'authorization_code';
-	const redirect_uri = 'https://fsga.et.nthu.edu.tw/api/auth/callback/nthu';
-
-	const tokenResponse = await fetch(tokenBase, {
+async function providerRequest(endpoint: string, body: Record<string, string>) {
+	const response = await fetch('https://oauth.ccxp.nthu.edu.tw/v1.1/' + endpoint, {
 		method: 'POST',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded'
-		},
-		body: new URLSearchParams({
-			client_id,
-			client_secret,
-			grant_type,
-			redirect_uri,
-			code
-		})
+		body: new URLSearchParams(body)
 	});
+	if (!response.ok) error(502, 'NTHU sign-in failed');
+	return response.json();
+}
 
-	return await tokenResponse.json();
-};
-
-const getResource = async (access_token: string) => {
-	if (dev) {
-		return {
-			success: true,
-			uuid: 'uwu',
-			inschool: true,
-			userid: '111000777',
-			name: '測試帳',
-			name_en: 'DEV USER',
-			email: 'joshualeanjw@gmail.com'
-		};
-	}
-
-	const resourceBase = 'https://oauth.ccxp.nthu.edu.tw/v1.1/resource.php';
-
-	const resourceResponse = await fetch(resourceBase, {
-		method: 'POST',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded'
-		},
-		body: new URLSearchParams({
-			access_token
-		})
-	});
-
-	return await resourceResponse.json();
-	// success: boolean
-	// uuid: string
-	// inschool: boolean
-	// userid: string
-	// name: string
-	// name_en: string
-	// email: string
-};
-
-export const GET: RequestHandler = async ({ url, locals }) => {
+export const GET: RequestHandler = async ({ url, cookies, params }) => {
 	const code = url.searchParams.get('code');
-	if (!code) return error(400, 'Missing code');
+	const state = url.searchParams.get('state');
+	const expected = cookies.get('revuwr_oauth_state');
+	cookies.delete('revuwr_oauth_state', { path: base + '/api/auth/callback' });
+	if (!code || !state || state !== expected) error(400, 'Invalid OAuth callback');
+	const local = dev && params.provider === 'local';
+	if (!local && params.provider !== 'nthu') error(404, 'Unknown provider');
 
-	const tokenData = await getToken(code);
-	if (!tokenData.access_token) return error(400, 'Invalid code');
-
-	const resourceData = await getResource(tokenData.access_token);
-	if (!resourceData.success) return error(400, 'Invalid token');
-
-	// Check if user is in school
-	if (!resourceData.inschool) {
-		return error(403, 'Access restricted to NTHU members only');
-	}
-
-	try {
-		await locals.apb.admins.authWithPassword(env.PB_EMAIL, env.PB_PASSWORD);
-	} catch (err) {
-		return error(500, 'Internal server error');
-	}
-
-	const tempPassword = nanoid();
-	let user: UsersResponse | null = null;
-	let isNewUser = false;
-
-	try {
-		user = await locals.apb.collection('users').getFirstListItem('1=1', {
-			filter: `username = '${resourceData.userid}'`
-		});
-	} catch (err) {
-		null;
-	}
-
-	if (!user) {
-		isNewUser = true;
-		try {
-			await locals.apb.collection('users').create({
-				username: resourceData.userid,
-				email: resourceData.email,
-				password: tempPassword,
-				passwordConfirm: tempPassword,
-				name: resourceData.name,
-				nameEn: resourceData.name_en,
-				init: false,
-				emailVisibility: true
-			});
-		} catch (err) {
-			return error(500, 'Internal server error');
-		}
+	let profile;
+	if (local) {
+		profile = { uuid: 'local-dev', userid: 'dev-applicant', name: 'Dev Applicant', name_en: 'Dev Applicant', email: 'applicant@example.test', success: true, inschool: true };
 	} else {
-		try {
-			await locals.apb.collection('users').update(user.id, {
-				email: resourceData.email,
-				password: tempPassword,
-				passwordConfirm: tempPassword,
-				name: resourceData.name,
-				nameEn: resourceData.name_en
-			});
-		} catch (err) {
-			return error(500, 'Internal server error');
-		}
+		if (!env.NTHU_OAUTH_CLIENT_ID || !env.NTHU_OAUTH_CLIENT_SECRET) error(503, 'NTHU sign-in is unavailable');
+		const token = await providerRequest('token.php', {
+			client_id: env.NTHU_OAUTH_CLIENT_ID,
+			client_secret: env.NTHU_OAUTH_CLIENT_SECRET,
+			grant_type: 'authorization_code',
+			redirect_uri: nthuCallbackUrl(),
+			code
+		});
+		if (!token.access_token) error(400, 'Invalid authorization code');
+		profile = await providerRequest('resource.php', { access_token: token.access_token });
 	}
 
-	try {
-		await locals.pb.collection('users').authWithPassword(resourceData.userid, tempPassword);
+	if (!profile.success || !profile.inschool || typeof profile.uuid !== 'string' || !profile.uuid ||
+		typeof profile.userid !== 'string' || !profile.userid) error(403, 'Access restricted to NTHU members');
 
-		// If user is new or hasn't completed onboarding, redirect to onboard
-		if (isNewUser || user?.init === false) {
-			return redirect(302, '/onboard');
-		}
+	const user = transaction(() => {
+		const bound = db().select().from(schema.users).where(eq(schema.users.nthuId, profile.uuid)).get();
+		const existing = bound ?? db().select().from(schema.users)
+			.where(sql`lower(${schema.users.username}) = ${profile.userid.toLowerCase()}`).get();
+		if (existing?.nthuId && existing.nthuId !== profile.uuid) error(409, 'Account already linked');
+		return saveRecord('users', {
+			username: profile.userid,
+			nthuId: profile.uuid,
+			email: profile.email || '',
+			name: profile.name || '',
+			nameEn: profile.name_en || '',
+			verified: true
+		}, existing?.id);
+	});
 
-		// Existing user - redirect to root
-		return redirect(302, '/');
-	} catch (err) {
-		if (isRedirect(err)) {
-			return redirect(err.status, err.location);
-		}
-		return error(500, 'Internal server error');
-	}
+	startSession(cookies, 'applicant', user.id, url.protocol === 'https:');
+	redirect(302, base + (user.init ? '/' : '/onboard'));
 };

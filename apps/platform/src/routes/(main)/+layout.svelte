@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$app/paths';
 	import { page } from '$app/stores';
 	import { PUBLIC_ACME } from '$env/static/public';
 	import { Button } from '$lib/components/ui/button';
@@ -7,8 +8,8 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
-	import { pb } from '$lib/pocketbase/client';
-	import type { NotificationsResponse, UsersResponse } from '$lib/pocketbase/pocketbase-types.js';
+	import { api, fileUrl } from '$lib/data/client';
+	import type { NotificationsResponse, UsersResponse } from '@repo/db/types';
 	import { handleStoredRedirect, redirectToLogin } from '$lib/utils/redirect';
 	import { Bell, LogIn, LogOut, Settings2 } from 'lucide-svelte';
 	import { onMount } from 'svelte';
@@ -41,10 +42,7 @@
 	const getNotifications = async () => {
 		isLoadingNotifications = true;
 		try {
-			pb.authStore.loadFromCookie(document.cookie);
-			notifications = await pb.collection('notifications').getFullList<NotificationsResponse>({
-				sort: '-created'
-			});
+			notifications = await api.list('notifications');
 		} catch (err) {
 			if (err instanceof Error) toast.error(err.message);
 			else toast.error('An error occurred.');
@@ -54,7 +52,7 @@
 
 	const getAvatarUrl = (user: UsersResponse) => {
 		if (!user.avatar) return null;
-		return pb.files.getUrl(user, user.avatar);
+		return fileUrl(user.collectionId, user.id, user.avatar);
 	};
 
 	const getInitials = (name: string) => {
@@ -197,7 +195,10 @@
 								</DropdownMenu.Item> -->
 								<DropdownMenu.Separator />
 								<DropdownMenu.Item
-									href="/api/auth/signout"
+									on:click={async () => {
+										await fetch(base + '/api/auth/signout', { method: 'POST' });
+										window.location.assign(base + '/');
+									}}
 									class="cursor-pointer text-red-600 focus:text-red-600"
 								>
 									<LogOut size="16" class="mr-2" />

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
-	import { pbImage } from '$lib/pocketbase/client';
-	import type { AnswersResponse, QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import { fileUrl } from '$lib/data/client';
+	import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
 	import BudgetRenderer from './budget-renderer.svelte';
 	import ActivityTable from './activity-table.svelte';
 	import MemberTable from './member-table.svelte';
@@ -76,7 +76,7 @@
 					{#each files.files as file}
 						<a
 							class="text-blue-500 underline"
-							href={pbImage(files.collectionId, files.recordId, file)}
+							href={fileUrl(files.collectionId, files.recordId, file)}
 							target="_blank"
 						>
 							{file}

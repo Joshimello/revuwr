@@ -1,4 +1,4 @@
-import type { EventsResponse, QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+import type { EventsResponse, QuestionsResponse } from '@repo/db/types';
 
 type Terms = {
 	title: string;

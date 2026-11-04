@@ -11,7 +11,7 @@
 		AnswersResponse,
 		ApplicationsResponse,
 		EventsResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import { ArrowUpRight, Ellipsis, Info, Trash2, X } from 'lucide-svelte';
 
 	type ExpandedApplication = ApplicationsResponse<{

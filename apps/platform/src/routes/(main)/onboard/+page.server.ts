@@ -1,3 +1,4 @@
+import { saveRecord } from '@repo/db';
 import { error, isRedirect, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -16,7 +17,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			await locals.apb.collection('users').update(locals.user.id, {
+			saveRecord('users', {
 				language: body.language,
 				phone: body.phone,
 				country: body.country,
@@ -25,7 +26,7 @@ export const actions: Actions = {
 				department: body.department,
 				dept: body.dept,
 				init: true
-			});
+			}, locals.user.id);
 
 			return redirect(303, '/?onboard=complete');
 		} catch (err) {

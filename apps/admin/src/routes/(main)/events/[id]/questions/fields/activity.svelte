@@ -5,7 +5,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
 	import { languageTag } from '$lib/paraglide/runtime.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import {
 		createActivityPreset,
 		getActivityFieldLabel,
@@ -58,8 +58,8 @@
 	onMount(async () => {
 		if (!questionId) return;
 		try {
-			const result = await pb.collection('answers').getList(1, 1, {
-				filter: pb.filter('question = {:questionId}', { questionId })
+			const result = await api.page('answers', 1, 1, {
+				where: { question: questionId }
 			});
 			hasAnswers = result.totalItems > 0;
 		} catch {

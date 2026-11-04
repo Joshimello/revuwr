@@ -11,12 +11,12 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import {
 		type AnswersResponse,
 		type ApplicationsResponse,
 		type UsersResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import {
 		Download,
 		FileCheck,
@@ -41,13 +41,10 @@
 
 	const handleUpdateStatus = async (status: string) => {
 		const ids = selectedIds;
-		const promises = ids.map((id) =>
-			pb.collection('applications').update(id, {
-				status: status
-			})
-		);
 		try {
-			const updatedApplications = await Promise.all(promises);
+			const updatedApplications = await api.command<ApplicationsResponse[]>('batch-update', {
+				resource: 'applications', ids, data: { status }
+			});
 			toast.success('Status updated');
 			for (const updatedApplication of updatedApplications) {
 				const index = applications.findIndex(
@@ -103,28 +100,10 @@
 
 		try {
 			// Update each application
-			for (const app of applicationsToUpdate) {
-				const updatedEvent = await pb.collection('events').update($eventStore!.id, {
-					'approvedCount+': 1
-				});
-
-				const application = await pb.collection('applications').update(app.id, {
-					status: 'approved',
-					serial: updatedEvent.approvedCount
-				});
-
-				await pb.collection('notifications').create({
-					application: application.id,
-					target: application.responder,
-					message: `${updatedEvent.responsePrefix}${application.serial.toString().padStart(3, '0')} has been approved.`
-				});
-
-				// If email notification is enabled
-				if (isMailResponder && app.expand?.responder.email) {
-					// Here you would send the email
-					// This could be done through a server endpoint or direct email API
-				}
-			}
+			await api.command('decision', {
+				ids: applicationsToUpdate.map((application) => application.id),
+				status: 'approved'
+			});
 
 			// Update the local store
 			for (const app of applicationsToUpdate) {
@@ -151,23 +130,10 @@
 
 		try {
 			// Update each application
-			for (const app of applicationsToUpdate) {
-				const application = await pb.collection('applications').update(app.id, {
-					status: 'editsRequested'
-				});
-
-				await pb.collection('notifications').create({
-					application: application.id,
-					target: application.responder,
-					message: `Application for ${$eventStore!.name} has been returned for edits.`,
-					link: `${PUBLIC_PLATFORM_URL}/application/${application.id}`
-				});
-
-				// If email notification is enabled
-				if (isMailResponder && app.expand?.responder.email) {
-					// Email logic would go here
-				}
-			}
+			await api.command('decision', {
+				ids: applicationsToUpdate.map((application) => application.id),
+				status: 'editsRequested'
+			});
 
 			// Update the local store
 			for (const app of applicationsToUpdate) {
@@ -194,22 +160,10 @@
 
 		try {
 			// Update each application
-			for (const app of applicationsToUpdate) {
-				const application = await pb.collection('applications').update(app.id, {
-					status: 'rejected'
-				});
-
-				await pb.collection('notifications').create({
-					application: application.id,
-					target: application.responder,
-					message: `Application for ${$eventStore!.name} has been rejected.`
-				});
-
-				// If email notification is enabled
-				if (isMailResponder && app.expand?.responder.email) {
-					// Email logic would go here
-				}
-			}
+			await api.command('decision', {
+				ids: applicationsToUpdate.map((application) => application.id),
+				status: 'rejected'
+			});
 
 			// Update the local store
 			for (const app of applicationsToUpdate) {

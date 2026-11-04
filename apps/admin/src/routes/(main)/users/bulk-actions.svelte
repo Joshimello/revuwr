@@ -7,7 +7,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Separator } from '$lib/components/ui/separator';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import { Building2, Download, Edit3, Mail, MapPin, Save, Users, X } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
 	import { getAllUsers } from './methods';
@@ -79,11 +79,7 @@
 		}
 
 		try {
-			const promises = selectedUsers.map((user) =>
-				pb.collection('users').update(user.id, updateData)
-			);
-
-			await Promise.all(promises);
+			await api.command('batch-update', { resource: 'users', ids: selectedUsers.map((user) => user.id), data: updateData });
 
 			// Refresh users list
 			$users = (await getAllUsers()) || [];

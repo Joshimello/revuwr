@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { deserialize, enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
-	import { pbImage } from '$lib/pocketbase/client';
-	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import { fileUrl } from '$lib/data/client';
+	import type { QuestionsResponse } from '@repo/db/types';
 	import type { Selected } from 'bits-ui';
 	import { FileWarning, SquareArrowOutUpRight, Trash } from 'lucide-svelte';
 	import { onMount } from 'svelte';
@@ -118,14 +118,16 @@
 		try {
 			const response = await fetch('?/createFiles', {
 				method: 'POST',
-				body: formData
+				body: formData,
+				headers: { 'x-sveltekit-action': 'true', accept: 'application/json' }
 			});
 
 			if (response.ok) {
-				const result = await response.json();
-				if (result.success && result.files) {
-					const filePaths = result.files.map(
-						(i: { collectionId: string; id: string; file: string }) => ({
+				const result = deserialize(await response.text());
+				const files = result.type === 'success' ? result.data?.files : undefined;
+				if (Array.isArray(files)) {
+					const filePaths = files.map(
+						(i: { collectionId: string; id: string; file: string[] }) => ({
 							collectionId: i.collectionId,
 							recordId: i.id,
 							files: i.file
@@ -202,7 +204,7 @@
 									size="icon"
 									variant="secondary"
 									class="h-8 w-8"
-									href={pbImage(collectionId, recordId, file)}
+									href={fileUrl(collectionId, recordId, file)}
 									target="_blank"
 									rel="noopener noreferrer"
 								>
@@ -224,7 +226,7 @@
 		accept={hasSpecificTypes(options) && options.isSpecificTypes
 			? options.specificTypes.map((i) => fileTypes[i.value].join(',')).join(',')
 			: ''}
-		maxSize={104857600}
+		maxSize={25 * 1024 * 1024}
 		{...disabled ? { containerClasses: 'cursor-not-allowed' } : {}}
 	>
 		Click or drop here

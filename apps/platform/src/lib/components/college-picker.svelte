@@ -5,7 +5,7 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import { cn } from '$lib/utils.js';
 	import { onMount, tick } from 'svelte';
 	import CaretSort from 'svelte-radix/CaretSort.svelte';
@@ -24,7 +24,7 @@
 
 	const getColleges = async () => {
 		try {
-			const collegesData = await pb.collection('colleges').getFullList();
+			const collegesData = await api.list('colleges');
 			return collegesData.map((college) => ({
 				code: college.id,
 				name_en: college.en,

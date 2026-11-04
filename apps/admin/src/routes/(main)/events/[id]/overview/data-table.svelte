@@ -7,7 +7,7 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { EventsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { EventsResponse } from '@repo/db/types';
 	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from 'lucide-svelte';
 	import { createRender, createTable, Render, Subscribe } from 'svelte-headless-table';
 	import {

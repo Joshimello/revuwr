@@ -1,4 +1,3 @@
-import { PUBLIC_PB_URL } from '$env/static/public';
 import type {
 	NormalizedApplicationExport,
 	NormalizedBudgetRow,
@@ -13,7 +12,7 @@ import type {
 	EventsResponse,
 	QuestionsResponse,
 	UsersResponse
-} from '$lib/pocketbase/pocketbase-types';
+} from '@repo/db/types';
 import { getAnswerDisplayState, stripHtml, type ExpandedAnswer } from '$lib/response-display';
 import { calculateBudgetValues, getResponseRepresentation } from '$lib/response-repr';
 import { getExportLabels } from './labels';
@@ -139,27 +138,23 @@ function formatBudget(
 	};
 }
 
-function getFileLinks(response: unknown): { name: string; url: string }[] {
-	if (!Array.isArray(response)) return [];
+type ResolveFile = (recordId: string, fileId: string, applicationId: string) =>
+	{ name: string; url: string } | undefined;
+
+function getFileLinks(response: unknown, applicationId: string, resolveFile?: ResolveFile) {
+	if (!Array.isArray(response) || !resolveFile) return [];
 
 	return response.flatMap((record) => {
 		if (!isRecord(record) || !Array.isArray(record.files)) return [];
-		const collectionId = asString(record.collectionId);
-		const recordId = asString(record.recordId);
-		return record.files.map((file) => {
-			const name = asString(file);
-			return {
-				name,
-				url: `${PUBLIC_PB_URL}/api/files/${encodeURIComponent(collectionId)}/${encodeURIComponent(recordId)}/${encodeURIComponent(name)}`
-			};
-		});
+		return record.files.flatMap((file) => resolveFile(asString(record.recordId), asString(file), applicationId) ?? []);
 	});
 }
 
 function formatAnswer(
 	answer: ExportAnswer,
 	allAnswers: ExportAnswer[],
-	locale: ApplicationExportRequest['locale']
+	locale: ApplicationExportRequest['locale'],
+	resolveFile?: ResolveFile
 ): NormalizedExportAnswer {
 	const labels = getExportLabels(locale);
 	const state = getAnswerDisplayState(answer as ExpandedAnswer, allAnswers as ExpandedAnswer[]);
@@ -172,7 +167,7 @@ function formatAnswer(
 	if (!question) return { value: '', files: [] };
 
 	if (question.type === 'file') {
-		const files = getFileLinks(answer.response);
+		const files = getFileLinks(answer.response, answer.application, resolveFile);
 		return { value: files.map((file) => file.name).join('\n'), files };
 	}
 
@@ -294,7 +289,8 @@ export function normalizeApplicationExport(
 	request: ApplicationExportRequest,
 	event: EventsResponse,
 	questions: ExportQuestion[],
-	applications: ExportApplication[]
+	applications: ExportApplication[],
+	resolveFile?: ResolveFile
 ): NormalizedApplicationExport {
 	const labels = getExportLabels(request.locale);
 	const selectedQuestionIds = new Set(request.fields.questionIds);
@@ -380,7 +376,7 @@ export function normalizeApplicationExport(
 				if (!answer.expand?.question) {
 					answer.expand = { question: sourceQuestion };
 				}
-				return [question.id, formatAnswer(answer, answers, request.locale)];
+				return [question.id, formatAnswer(answer, answers, request.locale, resolveFile)];
 			})
 		);
 

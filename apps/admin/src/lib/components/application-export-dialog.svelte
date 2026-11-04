@@ -16,14 +16,14 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import * as m from '$lib/paraglide/messages.js';
 	import { languageTag } from '$lib/paraglide/runtime.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import type {
 		AnswersResponse,
 		ApplicationsResponse,
 		EventsResponse,
 		QuestionsResponse,
 		UsersResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import { getResponseRepresentation } from '$lib/response-repr';
 	import { Download, FileSpreadsheet, FileText, LoaderCircle } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
@@ -165,11 +165,11 @@
 
 		try {
 			const [event, application] = await Promise.all([
-				pb.collection('events').getOne<ExpandedEvent>(eventId, {
-					expand: 'questions'
+				api.read<ExpandedEvent>('events', eventId, {
+					include: 'questions'
 				}),
-				pb.collection('applications').getOne<PreviewApplication>(firstApplicationId, {
-					expand: 'responder,response,response.question'
+				api.read<PreviewApplication>('applications', firstApplicationId, {
+					include: 'responder,response,response.question'
 				})
 			]);
 			eventName = event.name;
@@ -363,8 +363,7 @@
 			const response = await fetch(`${PUBLIC_BASE_PATH}/api/exports/applications`, {
 				method: 'POST',
 				headers: {
-					'Content-Type': 'application/json',
-					Authorization: `Bearer ${pb.authStore.token}`
+					'Content-Type': 'application/json'
 				},
 				body: JSON.stringify(payload)
 			});

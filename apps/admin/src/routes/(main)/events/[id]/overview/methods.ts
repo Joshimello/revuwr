@@ -1,19 +1,19 @@
 import { reviewRequests, event } from "./stores";
 import type { ExpandedReviews } from "./types";
-import { pb } from "$lib/pocketbase/client";
+import { api } from "$lib/data/client";
 import { toast } from "svelte-sonner";
 import { page } from "$app/stores";
 import { get } from "svelte/store";
 
 export const refreshReviewRequests = async () => {
   try {
-    const records = await pb.collection('reviews').getFullList<ExpandedReviews>({
-      filter: `applications.event?~"${get(page).params.id}"`,
+    const records = await api.list<ExpandedReviews>('reviews', {
+      where: { reviewEvent: get(page).params.id },
       sort: '-created',
-      expand: 'applications,questions,applications.responder'
+      include: 'applications,questions,applications.responder'
     });
     reviewRequests.set(records);
-    const record = await pb.collection('events').getOne(get(page).params.id)
+    const record = await api.read('events', get(page).params.id)
     event.set(record);
   }
   catch (err) {

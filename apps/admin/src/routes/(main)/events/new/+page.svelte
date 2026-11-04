@@ -10,7 +10,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import { toast } from 'svelte-sonner';
 
 	// Set breadcrumbs for new event page
@@ -46,7 +46,7 @@
 
 	const handleCreateEvent = async () => {
 		try {
-			const response = await pb.collection('events').create(settings);
+			const response = await api.create('events', settings);
 			toast.success('Event created');
 			goto(`${PUBLIC_BASE_PATH}/events/${response.id}`);
 		} catch (err) {

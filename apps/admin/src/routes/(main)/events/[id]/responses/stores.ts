@@ -3,7 +3,7 @@ import type {
 	ApplicationsResponse,
 	QuestionsResponse,
 	UsersResponse
-} from '$lib/pocketbase/pocketbase-types';
+} from '@repo/db/types';
 import { writable } from 'svelte/store';
 
 type ExpandedApplication = ApplicationsResponse<{

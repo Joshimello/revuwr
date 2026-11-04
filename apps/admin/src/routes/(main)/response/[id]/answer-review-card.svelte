@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { AnswersResponse, QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
 	import {
 		hasStoredResponse,
 		type AnswerDisplayState,

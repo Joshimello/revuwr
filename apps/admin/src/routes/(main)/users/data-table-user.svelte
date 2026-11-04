@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { pb } from '$lib/pocketbase/client';
-	import type { UsersResponse } from '$lib/pocketbase/pocketbase-types';
+	import { api, fileUrl } from '$lib/data/client';
+	import type { UsersResponse } from '@repo/db/types';
 
 	export let user: UsersResponse;
 	export let name: string;
@@ -8,7 +8,7 @@
 
 	const getAvatarUrl = (user: UsersResponse) => {
 		if (!user.avatar) return null;
-		return pb.files.getUrl(user, user.avatar);
+		return fileUrl(user.collectionId, user.id, user.avatar);
 	};
 
 	const getInitials = (name: string) => {

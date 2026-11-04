@@ -2,7 +2,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
 	import * as RadioGroup from '$lib/components/ui/radio-group';
-	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { QuestionsResponse } from '@repo/db/types';
 	import { onMount } from 'svelte';
 
 	export let question: QuestionsResponse;

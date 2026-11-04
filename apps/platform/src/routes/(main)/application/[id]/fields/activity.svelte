@@ -7,7 +7,7 @@
 	import * as RadioGroup from '$lib/components/ui/radio-group';
 	import * as Table from '$lib/components/ui/table';
 	import { m } from '$lib/paraglide/messages.js';
-	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { QuestionsResponse } from '@repo/db/types';
 	import { CirclePlus, Edit, Trash } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { isActivityOptionsV2 } from '@repo/form-schema';

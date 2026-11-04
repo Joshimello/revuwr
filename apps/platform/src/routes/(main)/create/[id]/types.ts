@@ -2,7 +2,7 @@ import type {
 	EventsResponse,
 	QuestionsResponse,
 	UsersResponse
-} from '$lib/pocketbase/pocketbase-types';
+} from '@repo/db/types';
 
 export type Terms = {
 	title: string;

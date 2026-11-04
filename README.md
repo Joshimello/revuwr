@@ -1,39 +1,49 @@
-# Revuwer
+# Revuwr
 
-Application and reviewing system.
+Revuwr runs event applications and reviews. Admin and Platform use the same SQLite database and upload directory.
 
-## Docker Compose Deployment
+## Local development
 
-The root `docker-compose.yml` builds and runs both SvelteKit apps from this monorepo:
-
-- `admin` listens on `${ADMIN_PORT:-3000}`.
-- `platform` listens on `${PLATFORM_PORT:-3001}`.
-
-Create a root `.env` from `.env.example`, fill in the production values, then run:
+Use Bun 1.4.4 and Node 24. From the repo root:
 
 ```sh
-docker compose up --build -d
+bun install
+bun run db:migrate
+bun run db:seed
+bun run dev
 ```
 
-SvelteKit `PUBLIC_*` values are passed as build args because they are compiled into the client bundle. Private values such as PocketBase credentials, Resend, and OAuth secrets are runtime environment variables.
+The local database and uploads are in `.data/`. The dev seed adds `admin@example.test` and applicant username `applicant`, both with password `revuwr-local-dev`. Vite uses the ports it prints at startup. Set `PUBLIC_PLATFORM_URL` for Admin to the Platform origin when testing copied review links. The dev OAuth flow uses a synthetic identity. Outbound email requires both `MAIL_ENABLED=true` and a Resend key.
 
-## Production Deployment with Coolify
+## Docker Compose
 
-Production images are built by `.github/workflows/publish-images.yml` and published to:
+Copy `.env.example` to `.env`. For production, set both HTTPS origins, `PUBLIC_PLATFORM_URL` (including the Platform base path if used), and the NTHU OAuth credentials. The NTHU OAuth callback defaults to the existing registration at `https://fsga.et.nthu.edu.tw/api/auth/callback/nthu`. Set `NTHU_OAUTH_REDIRECT_URI` only if the callback registered with NTHU changes. Set `MAIL_ENABLED=true` and `RS_API_KEY` to enable production email.
 
-- `ghcr.io/joshimello/revuwr-admin:main`
-- `ghcr.io/joshimello/revuwr-platform:main`
+```sh
+docker compose up --build --wait
+docker compose run --rm --no-deps admin bun /app/packages/db/bootstrap.ts
+```
 
-Create one Docker Image resource in Coolify for each image and keep the existing runtime environment
-variables configured on the corresponding resource. Redeploy the resources manually after a new
-image has been published. Coolify does not need access to the source repository.
+Use the same Compose file in Komodo. Run one replica per app on a single host with a local Docker volume. The published ports bind to loopback by default for a reverse proxy on the host. The `migrate` service runs before either app and applies the checked-in Drizzle migrations. The `data` volume contains the database, its SQLite sidecars, and uploads.
 
-The GitHub repository must define the public build-time variables referenced by the workflow. The
-GHCR packages must either be public or accessible to the Coolify server through registry
-credentials.
+When changing the schema, generate and commit a migration with `cd packages/db && bun --bun drizzle-kit generate --name <change>`. Stop both apps and back up the volume before upgrading, then run `docker compose up --build --wait`.
 
-The workflow publishes both the mutable `main` tag and an immutable `sha-<commit>` tag. Use the
-`main` tag for regular deployments or a SHA tag to roll back to a specific build.
+## Backup, restore, and cutover
 
-`docker-compose.production.yml` provides the same prebuilt-image setup when a Compose deployment is
-preferred.
+Stop both apps before archiving the complete volume. Restart them after the archive is written.
+
+```sh
+docker compose stop admin platform
+docker compose run --rm -T --no-deps admin tar -C /data -czf - . > revuwr-data.tar.gz
+docker compose start admin platform
+```
+
+Restore into a fresh Compose project with unused app ports. Set its origins and Platform URL to match the new ports or domains. Run the restore before starting either app.
+
+```sh
+docker compose -p revuwr-restore build admin
+docker compose -p revuwr-restore run --rm -T --no-deps admin tar -C /data -xzf - < revuwr-data.tar.gz
+docker compose -p revuwr-restore up --build --wait
+```
+
+The SQLite stack starts empty. Before switching traffic, archive the PocketBase database and uploads, bootstrap the first Admin, and test sign-in, submissions, reviews, and exports on the new stack. If the new stack has accepted writes, preserve its volume and reconcile those records before switching traffic back. The old archive is available for manual data migration.

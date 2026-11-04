@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Badge } from '$lib/components/ui/badge';
-	import type { ReviewsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { ReviewsResponse } from '@repo/db/types';
 	import { FileCheck2, FileClock, FileSearch2, FileX2 } from 'lucide-svelte';
 
 	export let value: ReviewsResponse;

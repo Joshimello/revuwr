@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pbImage } from "$lib/pocketbase/client";
+  import { fileUrl } from "$lib/data/client";
   export let collectionId: string
   export let recordId: string
   export let file: string[]
@@ -7,7 +7,7 @@
 
 {#if file.length > 0}
   {#each file as f}
-    <a href={pbImage(collectionId, recordId, f)} target="_blank" rel="noopener noreferrer" class="text-blue-500 underline">
+    <a href={fileUrl(collectionId, recordId, f)} target="_blank" rel="noopener noreferrer" class="text-blue-500 underline">
       {f}
     </a>
   {/each}

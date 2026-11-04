@@ -4,7 +4,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import { AlertTriangle } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -24,28 +24,13 @@
 
 		isLoading = true;
 		try {
-			// Update event end date to today
-			const today = new Date();
-			await pb.collection('events').update(eventId, {
-				endDate: today.toISOString()
+			const { count } = await api.command<{ count: number }>('end-event', {
+				id: eventId,
+				endDate: new Date().toISOString()
 			});
-
-			// Get all applications for this event with status 'draft'
-			const draftApplications = await pb.collection('applications').getFullList({
-				filter: `event = "${eventId}" && status = "draft"`
-			});
-
-			// Update all draft applications to 'withdrawn' status
-			const updatePromises = draftApplications.map((application) =>
-				pb.collection('applications').update(application.id, {
-					status: 'withdrawn'
-				})
-			);
-
-			await Promise.all(updatePromises);
 
 			toast.success(
-				`Event ended successfully. ${draftApplications.length} draft applications were withdrawn.`
+				`Event ended successfully. ${count} draft applications were withdrawn.`
 			);
 
 			// Invalidate all data to refresh the page

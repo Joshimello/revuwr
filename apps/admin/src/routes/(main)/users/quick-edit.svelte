@@ -7,7 +7,7 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import { Switch } from '$lib/components/ui/switch';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import { Building2, Calendar, Edit3, Mail, MapPin, Save, User, X } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
 	import { getAllUsers } from './methods';
@@ -55,7 +55,7 @@
 
 		isLoading = true;
 		try {
-			await pb.collection('users').update(record.id, {
+			await api.update('users', record.id, {
 				name: formData.name,
 				nameEn: formData.nameEn,
 				email: formData.email,

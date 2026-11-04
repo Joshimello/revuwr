@@ -1,9 +1,6 @@
+import { deleteRecord, getRecord, listRecords, saveRecord, transaction } from '@repo/db';
 import { redirect, fail } from '@sveltejs/kit';
-import type {
-	ApplicationsResponse,
-	AnswersResponse,
-	EventsResponse
-} from '$lib/pocketbase/pocketbase-types';
+import type { ApplicationsResponse, AnswersResponse, EventsResponse } from '@repo/db/types';
 
 type ExpandedApplications = ApplicationsResponse<{
 	response: AnswersResponse[];
@@ -21,12 +18,10 @@ export const load = async ({ locals }) => {
 
 	if (locals.user) {
 		try {
-			const rawApplications = await locals.pb
-				.collection('applications')
-				.getFullList<ExpandedApplications>({
-					filter: 'status!="trashed"',
-					expand: 'response,event'
-				});
+			const rawApplications = listRecords<ExpandedApplications>('applications', {
+				where: { responder: locals.user.id, excludeStatus: 'trashed' },
+				include: 'response,event'
+			});
 
 			applications = rawApplications.map((app) => {
 				let reprAnswer = '';
@@ -60,7 +55,8 @@ export const load = async ({ locals }) => {
 
 export const actions = {
 	withdraw: async ({ request, locals }) => {
-		if (!locals.user) {
+		const user = locals.user;
+		if (!user) {
 			return fail(401, { message: 'User not logged in' });
 		}
 
@@ -72,54 +68,37 @@ export const actions = {
 		}
 
 		try {
-			const application = await locals.apb
-				.collection('applications')
-				.getOne<ExpandedApplications>(applicationId, {
-					expand: 'response,event'
+			return transaction(() => {
+				const application = getRecord<ExpandedApplications>('applications', applicationId, {
+					include: 'response,event'
 				});
 
-			if (application.responder !== locals.user.id) {
-				return fail(403, { message: 'Unauthorized' });
-			}
-
-			if (application.status === 'trashed') {
-				return fail(404, { message: 'Application not found' });
-			}
-
-			// Check if the status allows deletion/withdrawal
-			if (!['draft', 'submitted', 'resubmitted'].includes(application.status)) {
-				return fail(400, { message: 'Application cannot be deleted or withdrawn' });
-			}
-
-			// For submitted/resubmitted, require canWithdraw on the event
-			if (
-				['submitted', 'resubmitted'].includes(application.status) &&
-				!application.expand?.event?.canWithdraw
-			) {
-				return fail(403, { message: 'Withdrawal is not allowed for this event' });
-			}
-
-			if (application.status === 'draft') {
-				// Delete draft: remove answers first, then application
-				const answerIds = application.response;
-
-				// Batch delete answers
-				const batch = locals.apb.createBatch();
-				for (const answerId of answerIds) {
-					batch.collection('answers').delete(answerId);
+				if (application.responder !== user.id) {
+					return fail(403, { message: 'Unauthorized' });
 				}
-				await batch.send();
 
-				// Delete the application
-				await locals.apb.collection('applications').delete(applicationId);
-			} else if (['submitted', 'resubmitted'].includes(application.status)) {
-				// Withdraw application: just change status
-				await locals.apb.collection('applications').update(applicationId, {
-					status: 'withdrawn'
-				});
-			}
+				if (application.status === 'trashed') {
+					return fail(404, { message: 'Application not found' });
+				}
 
-			return { success: true };
+				// Check if the status allows deletion/withdrawal
+				if (!['draft', 'submitted', 'resubmitted'].includes(application.status)) {
+					return fail(400, { message: 'Application cannot be deleted or withdrawn' });
+				}
+
+				// For submitted/resubmitted, require canWithdraw on the event
+				if (
+					['submitted', 'resubmitted'].includes(application.status) &&
+					!application.expand?.event?.canWithdraw
+				) {
+					return fail(403, { message: 'Withdrawal is not allowed for this event' });
+				}
+
+				if (application.status === 'draft') deleteRecord('applications', applicationId);
+				else saveRecord('applications', { status: 'withdrawn' }, applicationId);
+
+				return { success: true };
+			});
 		} catch (err) {
 			console.error('Failed to delete/withdraw application:', err);
 			return fail(500, { message: 'Failed to process request' });

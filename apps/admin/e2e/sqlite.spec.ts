@@ -1,0 +1,197 @@
+import { expect, test, type Page } from '@playwright/test';
+import ExcelJS from 'exceljs';
+import { adminOrigin, platformOrigin } from '../playwright.config';
+
+async function adminWrite(page: Page, path: string, data: unknown, method = 'POST') {
+	const response = await page.request.fetch(adminOrigin + '/api/data/' + path, {
+		method,
+		data,
+		headers: { origin: adminOrigin }
+	});
+	expect(response.ok(), await response.text()).toBeTruthy();
+	return response.json();
+}
+
+async function applicantLogin(page: Page, username: string) {
+	await page.goto(platformOrigin + '/login');
+	await page.getByLabel('Username').fill(username);
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign In' }).click();
+	await expect(page).toHaveURL(platformOrigin + '/');
+}
+
+test('Admin, applicants, and reviewers share the SQLite database', async ({ browser }) => {
+	const adminContext = await browser.newContext({
+		permissions: ['clipboard-read', 'clipboard-write']
+	});
+	const admin = await adminContext.newPage();
+	await admin.goto(adminOrigin + '/auth');
+	await admin.getByLabel('Email').fill('admin@example.test');
+	await admin.getByLabel('Password').fill('revuwr-local-dev');
+	await admin.locator('button[type=submit]').click();
+	await expect(admin).toHaveURL(new RegExp(adminOrigin + '/(events)?$'));
+
+	const tag = Date.now().toString();
+	await admin.goto(adminOrigin + '/events/new', { waitUntil: 'networkidle' });
+	await admin.locator('#name').fill('SQLite smoke ' + tag);
+	await admin.getByRole('button', { name: 'Create Event', exact: true }).click();
+	await expect(admin).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
+	const eventId = new URL(admin.url()).pathname.split('/').at(-1)!;
+
+	const question = await adminWrite(admin, 'questions', {
+		title: 'Portfolio',
+		type: 'file',
+		required: true,
+		page: 1,
+		count: 1,
+		options: {}
+	});
+	await adminWrite(admin, 'events/' + eventId, { questions: [question.id] }, 'PATCH');
+	for (const prefix of ['applicant-', 'other-']) {
+		await adminWrite(admin, 'users', {
+			username: prefix + tag,
+			email: prefix + tag + '@example.test',
+			password: 'revuwr-local-dev',
+			init: true
+		});
+	}
+
+	const applicant = await browser.newPage();
+	await applicantLogin(applicant, 'applicant-' + tag);
+	await applicant.goto(platformOrigin + '/create/' + eventId, { waitUntil: 'networkidle' });
+	await applicant.getByRole('button', { name: /Apply now/ }).click();
+	await expect(applicant).toHaveURL(/\/application\/[\w-]+$/);
+	const applicationUrl = applicant.url();
+	const applicationId = new URL(applicationUrl).pathname.split('/').at(-1)!;
+
+	const other = await browser.newPage();
+	await applicantLogin(other, 'other-' + tag);
+	expect((await other.request.get(applicationUrl)).status()).toBe(403);
+	const otherWrite = await other.request.post(applicationUrl + '?/submit', {
+		form: {},
+		headers: { origin: platformOrigin, accept: 'application/json' }
+	});
+	expect((await otherWrite.json()).status).toBe(403);
+
+	await applicant.locator('input[type=file]').setInputFiles({
+		name: 'portfolio.txt',
+		mimeType: 'text/plain',
+		buffer: Buffer.from('shared application attachment')
+	});
+	await expect(applicant.getByText(/portfolio_.*\.txt/)).toBeVisible();
+	await applicant.getByRole('button', { name: 'Submit Application', exact: true }).click();
+	await expect(applicant).toHaveURL(platformOrigin + '/');
+
+	const assignment = await adminWrite(admin, 'reviews', {
+		applications: [applicationId],
+		questions: [question.id],
+		reviewerEmail: 'reviewer@example.test',
+		endDate: new Date(Date.now() + 86_400_000).toISOString(),
+		status: 'draft',
+		shareResponder: false
+	});
+	await admin.goto(adminOrigin + '/events/' + eventId + '/reviews');
+	await admin.getByRole('button', { name: 'Copy review link' }).click({ timeout: 10_000 });
+	const link = await admin.evaluate(() => navigator.clipboard.readText());
+	expect(link).toBe(
+		platformOrigin + '/review/' + assignment.id + '?token=' + assignment.accessToken
+	);
+	const reviewer = await browser.newPage();
+	expect((await reviewer.request.get(platformOrigin + '/review/' + assignment.id)).status()).toBe(
+		403
+	);
+	await reviewer.goto(link);
+	await expect(reviewer.getByText('Hi, reviewer@example.test')).toBeVisible();
+	await expect(reviewer.getByText('applicant-' + tag, { exact: false })).toHaveCount(0);
+
+	const unauthorized = await reviewer.request.post(reviewer.url() + '?/review', {
+		form: { applicationId: 'unassigned', action: 'approved' },
+		headers: { origin: platformOrigin, accept: 'application/json' }
+	});
+	expect(unauthorized.status()).toBe(403);
+	await adminWrite(admin, 'command/rotate-review', { id: assignment.id });
+	expect((await reviewer.request.get(link)).status()).toBe(403);
+	expect((await reviewer.request.get(reviewer.url())).status()).toBe(403);
+	const updated = await (
+		await admin.request.get(adminOrigin + '/api/data/reviews/' + assignment.id)
+	).json();
+	await reviewer.goto(
+		platformOrigin + '/review/' + assignment.id + '?token=' + updated.accessToken,
+		{ waitUntil: 'networkidle' }
+	);
+	await reviewer.getByRole('button', { name: 'Approve application' }).click();
+	await reviewer
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Approve Application', exact: true })
+		.click();
+	await expect(reviewer.getByRole('table').getByText('Unreviewed', { exact: true })).toHaveCount(0);
+	await reviewer.getByRole('button', { name: 'Submit Reviews', exact: true }).first().click();
+	await reviewer.getByRole('dialog').getByRole('button', { name: 'Submit Reviews' }).click();
+	await expect(reviewer).toHaveURL(/\/review\/completed$/);
+
+	const exportResponse = await admin.request.post(adminOrigin + '/api/exports/applications', {
+		headers: { origin: adminOrigin },
+		data: {
+			eventId,
+			applicationIds: [applicationId],
+			format: 'xlsx',
+			xlsxRepresentation: 'compact',
+			locale: 'en',
+			fields: { application: ['status'], applicant: [], questionIds: [question.id] }
+		}
+	});
+	expect(exportResponse.ok()).toBeTruthy();
+	const workbook = new ExcelJS.Workbook();
+	await workbook.xlsx.load(
+		(await exportResponse.body()) as unknown as Parameters<typeof workbook.xlsx.load>[0]
+	);
+	const links: string[] = [];
+	workbook.eachSheet((sheet) =>
+		sheet.eachRow((row) =>
+			row.eachCell((cell) => {
+				if (cell.hyperlink) links.push(cell.hyperlink);
+			})
+		)
+	);
+	expect(links).toHaveLength(1);
+	const download = await other.request.get(links[0]);
+	expect(await download.text()).toBe('shared application attachment');
+
+	const expired = await adminWrite(admin, 'reviews', {
+		applications: [applicationId],
+		questions: [question.id],
+		reviewerEmail: 'expired@example.test',
+		endDate: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+		status: 'draft'
+	});
+	await reviewer.goto(platformOrigin + '/review/' + expired.id + '?token=' + expired.accessToken);
+	await expect(reviewer).toHaveURL(/\/review\/completed$/);
+
+	const approvals = await Promise.all(
+		Array.from({ length: 2 }, () =>
+			adminWrite(admin, 'command/decision', { ids: [applicationId], status: 'approved' })
+		)
+	);
+	expect(approvals.map(([application]) => application.serial)).toEqual([1, 1]);
+	const event = await (await admin.request.get(adminOrigin + '/api/data/events/' + eventId)).json();
+	expect(event.approvedCount).toBe(1);
+
+	const race = await adminWrite(admin, 'events', {
+		name: 'Concurrency ' + tag,
+		status: 'active',
+		responseLimit: 1,
+		startDate: new Date(Date.now() - 60_000).toISOString(),
+		endDate: new Date().toISOString()
+	});
+	await adminWrite(admin, 'events/' + race.id, { questions: [question.id] }, 'PATCH');
+	const submissions = await Promise.all(
+		Array.from({ length: 2 }, () =>
+			applicant.request.post(platformOrigin + '/create/' + race.id, {
+				form: {},
+				headers: { origin: platformOrigin, accept: 'application/json' }
+			})
+		)
+	);
+	const outcomes = await Promise.all(submissions.map((response) => response.json()));
+	expect(outcomes.map((result) => result.type).sort()).toEqual(['failure', 'redirect']);
+});

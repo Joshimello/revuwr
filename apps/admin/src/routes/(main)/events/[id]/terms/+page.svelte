@@ -6,8 +6,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
-	import type { EventsResponse } from '$lib/pocketbase/pocketbase-types';
+	import { api } from '$lib/data/client';
+	import type { EventsResponse } from '@repo/db/types';
 	import { ChevronLeft, CirclePlus, SaveAll, Trash } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -40,7 +40,7 @@
 
 	const saveTerms = async () => {
 		try {
-			await pb.collection('events').update($page.params.id, {
+			await api.update('events', $page.params.id, {
 				terms: terms
 			});
 			toast.success('Terms updated');
@@ -56,7 +56,7 @@
 
 	const getTerms = async () => {
 		try {
-			const event = await pb.collection('events').getOne<{ terms: Terms }>($page.params.id);
+			const event = await api.read<{ terms: Terms }>('events', $page.params.id);
 			return event.terms;
 		} catch (err) {
 			if (err instanceof Error) {
@@ -73,9 +73,7 @@
 
 		// Fetch event data for breadcrumbs
 		try {
-			event = await pb.collection('events').getOne($page.params.id, {
-				fields: 'id,name'
-			});
+			event = await api.read('events', $page.params.id);
 		} catch (err) {
 			console.error('Failed to fetch event for breadcrumbs:', err);
 		}

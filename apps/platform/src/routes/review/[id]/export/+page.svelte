@@ -12,6 +12,10 @@
 	export let data;
 	const { reviewRequest } = data;
 
+	function budgetData(response: unknown) {
+		return response as NonNullable<import('svelte').ComponentProps<BudgetRenderer>['data']>;
+	}
+
 	let applications = reviewRequest?.expand?.applications || [];
 
 	onMount(() => {
@@ -87,7 +91,7 @@
 									<Table.Cell>
 										<div class="py-2">
 											<MemberTable
-												value={response.response}
+												value={Array.isArray(response.response) ? response.response : undefined}
 												question={response.expand?.question}
 											/>
 										</div>
@@ -100,7 +104,7 @@
 									>
 									<Table.Cell>
 										<div class="py-2">
-											<ActivityTable value={response.response} question={response.expand?.question} />
+											<ActivityTable value={Array.isArray(response.response) ? response.response : undefined} question={response.expand?.question} />
 										</div>
 									</Table.Cell>
 								</Table.Row>
@@ -111,7 +115,7 @@
 									>
 									<Table.Cell>
 										<div class="border py-2">
-											<BudgetRenderer data={response.response} />
+											<BudgetRenderer data={budgetData(response.response)} />
 										</div>
 									</Table.Cell>
 								</Table.Row>

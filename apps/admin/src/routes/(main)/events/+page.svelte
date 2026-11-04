@@ -9,8 +9,8 @@
 	import * as Table from '$lib/components/ui/table';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb, pbImage } from '$lib/pocketbase/client';
-	import type { ApplicationsResponse, EventsResponse } from '$lib/pocketbase/pocketbase-types';
+	import { api, fileUrl } from '$lib/data/client';
+	import type { ApplicationsResponse, EventsResponse } from '@repo/db/types';
 	import {
 		CirclePlus,
 		ClipboardCheck,
@@ -37,10 +37,9 @@
 	onMount(async () => {
 		try {
 			const [eventsData, applicationsData] = await Promise.all([
-				pb.collection('events').getFullList(),
-				pb.collection('applications').getFullList<ApplicationsResponse>({
-					filter: 'status!="trashed"',
-					fields: 'id,event'
+				api.list('events'),
+				api.list<ApplicationsResponse>('applications', {
+					where: { excludeStatus: 'trashed' }
 				})
 			]);
 			events = eventsData;
@@ -172,7 +171,7 @@
 								<Table.Cell class="hidden sm:table-cell">
 									{#if event.image}
 										<img
-											src={pbImage(event.collectionId, event.id, event.image)}
+											src={fileUrl(event.collectionId, event.id, event.image)}
 											alt=""
 											class="aspect-square h-16 w-16 rounded-md"
 										/>
@@ -320,7 +319,7 @@
 								<Table.Cell class="hidden sm:table-cell">
 									{#if event.image}
 										<img
-											src={pbImage(event.collectionId, event.id, event.image)}
+											src={fileUrl(event.collectionId, event.id, event.image)}
 											alt=""
 											class="aspect-square h-16 w-16 rounded-md"
 										/>

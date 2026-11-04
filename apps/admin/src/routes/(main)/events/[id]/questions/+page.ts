@@ -1,12 +1,12 @@
 import type { PageLoad } from './$types';
-import { pb } from '$lib/pocketbase/client';
+import { api } from '$lib/data/client';
 import { error } from '@sveltejs/kit';
 import type { ExpandedEvent } from './types';
 
-export const load: PageLoad = async ({ params }) => {
+export const load: PageLoad = async ({ params, fetch }) => {
 	try {
-		const event = await pb.collection('events').getOne<ExpandedEvent>(params.id, {
-			expand: 'questions'
+		const event = await api.read<ExpandedEvent>('events', params.id, {
+			include: 'questions', fetch
 		});
 
 		return {

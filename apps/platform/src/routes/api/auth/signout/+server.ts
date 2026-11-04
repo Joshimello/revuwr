@@ -1,6 +1,9 @@
-import { redirect } from "@sveltejs/kit"
+import { base } from '$app/paths';
+import { redirect } from '@sveltejs/kit';
+import { endSession } from '@repo/db/auth';
+import type { RequestHandler } from './$types';
 
-export const GET = async ({ locals }) => {
-  locals.pb.authStore.clear()
-  return redirect(303, '/')
-}
+export const POST: RequestHandler = ({ cookies }) => {
+	endSession(cookies, 'applicant');
+	redirect(303, base + '/');
+};

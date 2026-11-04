@@ -14,7 +14,7 @@
 		EventsResponse,
 		QuestionsResponse,
 		UsersResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import { ArrowDownAZ, ArrowUpZA, ChevronDown, Minus } from 'lucide-svelte';
 	import { createRender, createTable, Render, Subscribe } from 'svelte-headless-table';
 	import {

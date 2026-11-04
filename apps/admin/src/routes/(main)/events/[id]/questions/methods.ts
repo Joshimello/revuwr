@@ -1,5 +1,5 @@
-import type { EventsResponse, QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
-import { pb } from '$lib/pocketbase/client';
+import type { EventsResponse, QuestionsResponse } from '@repo/db/types';
+import { api } from '$lib/data/client';
 import { toast } from 'svelte-sonner';
 import { invalidateAll } from '$app/navigation';
 import * as m from '$lib/paraglide/messages.js';
@@ -53,12 +53,12 @@ export const createNewPage = (eventId: string) => {
 
 			try {
 				// Fetch current event with questions to determine next page number
-				const event = await pb.collection('events').getOne<ExpandedEvent>(eventId, {
-					expand: 'questions'
+				const event = await api.read<ExpandedEvent>('events', eventId, {
+					include: 'questions'
 				});
 				currentQuestions = event.expand?.questions || [];
 
-				question = await pb.collection('questions').create({
+				question = await api.create('questions', {
 					type: 'info',
 					count: 0,
 					options: {},
@@ -76,16 +76,14 @@ export const createNewPage = (eventId: string) => {
 			}
 
 			try {
-				await pb
-					.collection('events')
-					.update<EventsResponse<{ questions: QuestionsResponse[] }>>(eventId, {
-						'questions+': question.id
+				await api.update('events', eventId, {
+						appendQuestion: question.id
 					});
 
 				await invalidateAll();
 				resolve(question);
 			} catch (err) {
-				await pb.collection('questions').delete(question.id);
+				await api.remove('questions', question.id);
 				reject(err);
 			}
 		})();
@@ -118,7 +116,7 @@ export const addNewQuestion = (
 			let question: QuestionsResponse | null = null;
 
 			try {
-				question = await pb.collection('questions').create({
+				question = await api.create('questions', {
 					type: type,
 					count: 0,
 					options:
@@ -140,9 +138,7 @@ export const addNewQuestion = (
 			}
 
 			try {
-				const event = await pb
-					.collection('events')
-					.getOne<ExpandedEvent>(eventId, { expand: 'questions' });
+				const event = await api.read<ExpandedEvent>('events', eventId, { include: 'questions' });
 
 				if (event.questions.length > 0) {
 					const questionsData = [...(event.expand?.questions || [])];
@@ -157,23 +153,19 @@ export const addNewQuestion = (
 
 					const questionsIds = Object.values(pages).flat();
 
-					await pb
-						.collection('events')
-						.update<EventsResponse<{ questions: QuestionsResponse[] }>>(eventId, {
+					await api.update('events', eventId, {
 							questions: questionsIds
 						});
 				} else {
-					await pb
-						.collection('events')
-						.update<EventsResponse<{ questions: QuestionsResponse[] }>>(eventId, {
-							'questions+': question.id
+					await api.update('events', eventId, {
+							appendQuestion: question.id
 						});
 				}
 
 				await invalidateAll();
 				resolve(question);
 			} catch (err) {
-				await pb.collection('questions').delete(question.id);
+				await api.remove('questions', question.id);
 				reject(err);
 			}
 		})();
@@ -199,7 +191,7 @@ export const deleteQuestion = (questionId: string) => {
 	const promise = new Promise<void>((resolve, reject) => {
 		(async () => {
 			try {
-				await pb.collection('questions').delete(questionId);
+				await api.remove('questions', questionId);
 				await invalidateAll();
 				resolve();
 			} catch (err) {
@@ -230,7 +222,7 @@ export const copyQuestion = (eventId: string, question: QuestionsResponse) => {
 			let copied: QuestionsResponse | null = null;
 
 			try {
-				copied = await pb.collection('questions').create({
+				copied = await api.create('questions', {
 					type: question.type,
 					title: question.title,
 					description: question.description,
@@ -250,9 +242,7 @@ export const copyQuestion = (eventId: string, question: QuestionsResponse) => {
 			}
 
 			try {
-				const event = await pb
-					.collection('events')
-					.getOne<ExpandedEvent>(eventId, { expand: 'questions' });
+				const event = await api.read<ExpandedEvent>('events', eventId, { include: 'questions' });
 
 				const questionsData = [...(event.expand?.questions || [])];
 				const pages: Record<number, string[]> = {};
@@ -266,16 +256,14 @@ export const copyQuestion = (eventId: string, question: QuestionsResponse) => {
 
 				const questionsIds = Object.values(pages).flat();
 
-				await pb
-					.collection('events')
-					.update<EventsResponse<{ questions: QuestionsResponse[] }>>(eventId, {
+				await api.update('events', eventId, {
 						questions: questionsIds
 					});
 
 				await invalidateAll();
 				resolve(copied);
 			} catch (err) {
-				await pb.collection('questions').delete(copied.id);
+				await api.remove('questions', copied.id);
 				reject(err);
 			}
 		})();
@@ -307,9 +295,9 @@ export const saveQuestion = (question: QuestionsResponse) => {
 						if (schemaError) throw new Error(localizeQuestionSchemaError(schemaError));
 					}
 					const [stored, answers] = await Promise.all([
-						pb.collection('questions').getOne<QuestionsResponse>(question.id),
-						pb.collection('answers').getList(1, 1, {
-							filter: pb.filter('question = {:questionId}', { questionId: question.id })
+						api.read<QuestionsResponse>('questions', question.id),
+						api.page('answers', 1, 1, {
+							where: { question: question.id }
 						})
 					]);
 					if (answers.totalItems > 0) {
@@ -349,9 +337,9 @@ export const saveQuestion = (question: QuestionsResponse) => {
 						if (schemaError) throw new Error(localizeQuestionSchemaError(schemaError));
 					}
 					const [stored, answers] = await Promise.all([
-						pb.collection('questions').getOne<QuestionsResponse>(question.id),
-						pb.collection('answers').getList(1, 1, {
-							filter: pb.filter('question = {:questionId}', { questionId: question.id })
+						api.read<QuestionsResponse>('questions', question.id),
+						api.page('answers', 1, 1, {
+							where: { question: question.id }
 						})
 					]);
 					if (answers.totalItems > 0) {
@@ -385,7 +373,7 @@ export const saveQuestion = (question: QuestionsResponse) => {
 						}
 					}
 				}
-				await pb.collection('questions').update(question.id, {
+				await api.update('questions', question.id, {
 					title: question.title,
 					description: question.description,
 					options: question.options,
@@ -424,9 +412,7 @@ export const moveQuestionUp = (eventId: string, question: QuestionsResponse, ind
 	const promise = new Promise<void>((resolve, reject) => {
 		(async () => {
 			try {
-				const event = await pb
-					.collection('events')
-					.getOne<ExpandedEvent>(eventId, { expand: 'questions' });
+				const event = await api.read<ExpandedEvent>('events', eventId, { include: 'questions' });
 
 				if (event.questions.length > 0) {
 					const questionsData = [...(event.expand?.questions || [])];
@@ -442,16 +428,12 @@ export const moveQuestionUp = (eventId: string, question: QuestionsResponse, ind
 
 					const questionsIds = Object.values(pages).flat();
 
-					await pb
-						.collection('events')
-						.update<EventsResponse<{ questions: QuestionsResponse[] }>>(eventId, {
+					await api.update('events', eventId, {
 							questions: questionsIds
 						});
 				} else {
-					await pb
-						.collection('events')
-						.update<EventsResponse<{ questions: QuestionsResponse[] }>>(eventId, {
-							'questions+': question.id
+					await api.update('events', eventId, {
+							appendQuestion: question.id
 						});
 				}
 				await invalidateAll();
@@ -482,9 +464,7 @@ export const moveQuestionDown = (eventId: string, question: QuestionsResponse) =
 	const promise = new Promise<void>((resolve, reject) => {
 		(async () => {
 			try {
-				const event = await pb
-					.collection('events')
-					.getOne<ExpandedEvent>(eventId, { expand: 'questions' });
+				const event = await api.read<ExpandedEvent>('events', eventId, { include: 'questions' });
 
 				if (event.questions.length > 0) {
 					const questionsData = [...(event.expand?.questions || [])];
@@ -506,16 +486,12 @@ export const moveQuestionDown = (eventId: string, question: QuestionsResponse) =
 
 					const questionsIds = Object.values(pages).flat();
 
-					await pb
-						.collection('events')
-						.update<EventsResponse<{ questions: QuestionsResponse[] }>>(eventId, {
+					await api.update('events', eventId, {
 							questions: questionsIds
 						});
 				} else {
-					await pb
-						.collection('events')
-						.update<EventsResponse<{ questions: QuestionsResponse[] }>>(eventId, {
-							'questions+': question.id
+					await api.update('events', eventId, {
+							appendQuestion: question.id
 						});
 				}
 				await invalidateAll();

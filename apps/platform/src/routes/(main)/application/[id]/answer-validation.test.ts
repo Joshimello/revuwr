@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+import type { QuestionsResponse } from '@repo/db/types';
 import {
 	normalizeAnswerResponse,
 	validateAnswer,

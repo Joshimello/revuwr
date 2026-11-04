@@ -1,15 +1,3 @@
-<script lang="ts">
-  import { onMount } from 'svelte'
-  import { pb } from '$lib/pocketbase/client'
-
-  onMount(() => {
-    try {
-      pb.authStore.clear()
-    }
-    catch (err) {}
-  });
-</script>
-
 <div class="flex items-center gap-4">
   <h1 class="text-lg font-semibold md:text-2xl">
     Reviews submitted

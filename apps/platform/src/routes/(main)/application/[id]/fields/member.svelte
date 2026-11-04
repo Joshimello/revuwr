@@ -9,7 +9,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import * as Table from '$lib/components/ui/table';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { QuestionsResponse } from '@repo/db/types';
 	import {
 		getMemberDisplayValue,
 		getMemberFieldLabel,

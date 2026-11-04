@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ReviewsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { ReviewsResponse } from '@repo/db/types';
 	import { type Writable } from 'svelte/store';
 	import { createRender, createTable, Render, Subscribe } from 'svelte-headless-table';
 	import * as Table from '$lib/components/ui/table';

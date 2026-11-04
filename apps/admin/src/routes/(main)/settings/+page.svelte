@@ -21,7 +21,7 @@
 		TableRow
 	} from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 	import { addCollege, deleteCollege, syncColleges } from './methods';
@@ -110,7 +110,7 @@
 
 		isChangingPassword = true;
 		try {
-			await pb.collection('_superusers').update(data.admin.id, {
+			await api.command('password', {
 				oldPassword: passwordData.currentPassword,
 				password: passwordData.newPassword,
 				passwordConfirm: passwordData.confirmPassword

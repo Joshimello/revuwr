@@ -4,9 +4,17 @@ vi.mock('$lib/emails/application-summary', () => ({
 	generateApplicationSummaryEmail: () => '<p>Application summary</p>'
 }));
 
+const data = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn() }));
+vi.mock('@repo/db', () => ({
+	getRecord: data.read,
+	saveRecord: data.write,
+	transaction: (work: () => unknown) => work()
+}));
+vi.mock('@repo/db/files', () => ({}));
+
 import { actions } from './+page.server';
 import type { ExpandedApplication, ExpandedResponse } from './types';
-import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+import type { QuestionsResponse } from '@repo/db/types';
 
 function question(type: string, overrides: Partial<QuestionsResponse> = {}): QuestionsResponse {
 	return {
@@ -59,18 +67,12 @@ function actionEvent(
 		emailResult?: unknown;
 	}
 ) {
-	const applicationUpdate = vi.fn().mockResolvedValue(app);
-	const answerUpdate = vi.fn().mockResolvedValue({});
-	const getOne = vi.fn().mockResolvedValue(app);
-	const collection = vi.fn((name: string) => {
-		if (name === 'applications') {
-			return { getOne, update: applicationUpdate };
-		}
-		if (name === 'answers') {
-			return { update: answerUpdate };
-		}
-		return { getOne: vi.fn() };
-	});
+	const applicationUpdate = vi.fn();
+	const answerUpdate = vi.fn();
+	data.read.mockImplementation((resource: string) => resource === 'applications' ? app : {});
+	data.write.mockImplementation((resource: string, changes: unknown, id: string) =>
+		(resource === 'applications' ? applicationUpdate : answerUpdate)(id, changes)
+	);
 	const emailSend = vi
 		.fn()
 		.mockResolvedValue(options.emailResult ?? { data: { id: 'email-id' }, error: null });
@@ -81,7 +83,6 @@ function actionEvent(
 			request: options.request ?? new Request('http://localhost/application/application-id'),
 			locals: {
 				user: { id: 'user-id', email: 'student@example.com' },
-				apb: { collection },
 				rs: { emails: { send: emailSend } }
 			}
 		},

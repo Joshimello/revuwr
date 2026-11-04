@@ -1,38 +1,11 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { PUBLIC_BASE_PATH } from '$env/static/public';
+	import { enhance } from '$app/forms';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { pb } from '$lib/pocketbase/client';
-	import { toast } from 'svelte-sonner';
 
-	let email = '';
-	let password = '';
+	export let form;
 	let isLoading = false;
-
-	async function handleSubmit() {
-		isLoading = true;
-
-		try {
-			await pb.admins.authWithPassword(email, password);
-			document.cookie = pb.authStore.exportToCookie({
-				httpOnly: false,
-				secure: false,
-				path: '/'
-			});
-			goto(`${PUBLIC_BASE_PATH}/`, { invalidateAll: true });
-		} catch (err) {
-			if (err instanceof Error) {
-				toast.error(err.message);
-			} else {
-				toast.error('An error occurred');
-				console.error(err);
-			}
-		} finally {
-			isLoading = false;
-		}
-	}
 </script>
 
 <svelte:head>
@@ -44,13 +17,27 @@
 >
 	<div class="w-full max-w-md">
 		<div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-			<form on:submit|preventDefault={handleSubmit} class="space-y-6">
+			<form
+				method="POST"
+				use:enhance={() => {
+					isLoading = true;
+					return async ({ update }) => {
+						await update({ reset: false });
+						isLoading = false;
+					};
+				}}
+				class="space-y-6"
+			>
+				{#if form?.error}
+					<p role="alert" class="text-sm text-red-600">{form.error}</p>
+				{/if}
 				<div class="space-y-2">
 					<Label for="email" class="text-sm font-medium text-gray-700">Email</Label>
 					<Input
 						id="email"
 						type="email"
-						bind:value={email}
+						name="email"
+						value={form?.email || ''}
 						placeholder="admin@example.com"
 						required
 						disabled={isLoading}
@@ -63,7 +50,7 @@
 					<Input
 						id="password"
 						type="password"
-						bind:value={password}
+						name="password"
 						required
 						disabled={isLoading}
 						class="h-12 border-gray-200 text-base focus:border-gray-400 focus:ring-0"

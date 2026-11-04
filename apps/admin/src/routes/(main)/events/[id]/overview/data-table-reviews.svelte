@@ -3,7 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pbImage } from '$lib/pocketbase/client';
+	import { fileUrl } from '$lib/data/client';
 	import { Eye, FileIcon } from 'lucide-svelte';
 
 	type Review = {
@@ -61,7 +61,7 @@
 							<Button
 								size="icon"
 								variant="outline"
-								href={pbImage(file.collectionId, file.recordId, file.file)}
+								href={fileUrl(file.collectionId, file.recordId, file.file)}
 								target="_blank"
 							>
 								<FileIcon />

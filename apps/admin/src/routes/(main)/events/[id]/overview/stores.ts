@@ -1,4 +1,4 @@
-import type { AnswersResponse, ApplicationsResponse, EventsResponse, QuestionsResponse, ReviewsResponse, UsersResponse } from "$lib/pocketbase/pocketbase-types";
+import type { AnswersResponse, ApplicationsResponse, EventsResponse, QuestionsResponse, ReviewsResponse, UsersResponse } from "@repo/db/types";
 import { writable } from "svelte/store";
 import type { ExpandedReviews } from "./types";
 

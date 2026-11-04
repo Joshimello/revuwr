@@ -7,7 +7,7 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import { Download, SquareArrowOutUpRight, SquareMenu } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
 	import { reviewRequests } from './stores';
@@ -21,7 +21,7 @@
 	const handleChangeStatus = async (status: string) => {
 		try {
 			record.status = status;
-			await pb.collection('applications').update(record.id, {
+			await api.update('applications', record.id, {
 				status: status
 			});
 			toast.success('Status updated');
@@ -38,7 +38,7 @@
 	const handleSaveNotes = async () => {
 		if (prevNote === record.adminNote) return;
 		try {
-			await pb.collection('applications').update(record.id, {
+			await api.update('applications', record.id, {
 				adminNote: record.adminNote
 			});
 			toast.success('Notes saved');
@@ -76,7 +76,7 @@
 	const handleSetColor = async (color: string) => {
 		try {
 			record.adminColor = color;
-			await pb.collection('applications').update(record.id, {
+			await api.update('applications', record.id, {
 				adminColor: color
 			});
 			toast.success('Color updated');

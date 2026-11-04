@@ -3,8 +3,8 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
-	import type { AnswersResponse, QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import { api } from '$lib/data/client';
+	import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
 	import { PenBox } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
 	import Budget from './budget.svelte';
@@ -45,7 +45,7 @@
 
 		saving = true;
 		try {
-			const updated = await pb.collection('answers').update(answer.id, {
+			const updated = await api.update('answers', answer.id, {
 				response: nextResponse
 			});
 			const index = response.findIndex((item) => item.id === answer.id);

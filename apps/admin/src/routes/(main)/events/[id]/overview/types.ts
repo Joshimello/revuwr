@@ -5,7 +5,7 @@ import type {
 	QuestionsResponse,
 	ReviewsResponse,
 	UsersResponse
-} from '$lib/pocketbase/pocketbase-types';
+} from '@repo/db/types';
 
 export type ExpandedApplication = ApplicationsResponse<{
 	event: EventsResponse;

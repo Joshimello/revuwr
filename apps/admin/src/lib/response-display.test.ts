@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AnswersResponse, QuestionsResponse } from './pocketbase/pocketbase-types';
+import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
 import {
 	getAnswerDisplayState,
 	isQuestionApplicable,

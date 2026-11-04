@@ -9,13 +9,13 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import type {
 		ApplicationsResponse,
 		EventsResponse,
 		ReviewsResponse,
 		UsersResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import {
 		ArrowUpRight,
 		ChevronLeft,
@@ -60,16 +60,16 @@
 
 	onMount(async () => {
 		try {
-			event = await pb.collection('events').getOne(id);
+			event = await api.read('events', id);
 			applications = (
-				await pb.collection('applications').getList<ExpandedApplications>(1, 7, {
+				await api.page<ExpandedApplications>('applications', 1, 7, {
 					sort: '-created',
-					filter: `event="${id}" && status!="trashed"`,
-					expand: 'responder'
+					where: { event: id, excludeStatus: 'trashed' },
+					include: 'responder'
 				})
 			).items;
-			reviews = await pb.collection('reviews').getFullList<ExpandedReviews>({
-				filter: `applications.event?~"${$page.params.id}"`,
+			reviews = await api.list<ExpandedReviews>('reviews', {
+				where: { reviewEvent: $page.params.id },
 				sort: '-created'
 			});
 		} catch (err) {

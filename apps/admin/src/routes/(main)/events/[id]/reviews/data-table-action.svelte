@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
-	import type { ReviewsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { ReviewsResponse } from '@repo/db/types';
 	import { Link2, SquareMenu } from 'lucide-svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { statuses, default as Status } from '$lib/components/status.svelte';
-	import { pb } from '$lib/pocketbase/client';
+	import { api } from '$lib/data/client';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { toast } from 'svelte-sonner';
 	import { PUBLIC_PLATFORM_URL } from '$env/static/public';
@@ -20,7 +20,7 @@
 	const handleChangeStatus = async (status: string) => {
 		try {
 			record.status = status;
-			await pb.collection('reviews').update(record.id, {
+			await api.update('reviews', record.id, {
 				status: status
 			});
 			toast.success('Status updated');
@@ -40,7 +40,7 @@
 
 	const saveEditDetails = async () => {
 		try {
-			await pb.collection('reviews').update(record.id, {
+			await api.update('reviews', record.id, {
 				reviewerEmail: newReviewerEmail,
 				endDate: newReviewEndDate
 			});
@@ -57,15 +57,25 @@
 			}
 		}
 	};
+	async function rotateLink() {
+		try {
+			record = await api.command<ReviewsResponse>('rotate-review', { id: record.id });
+			toast.success('Review link rotated');
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : 'Could not rotate link');
+		}
+	}
+
 </script>
 
 <div class="flex">
 	<Button
 		variant="ghost"
+		aria-label="Copy review link"
 		size="icon"
 		on:click={() => {
-			navigator.clipboard.writeText(`${PUBLIC_PLATFORM_URL}/review/${record.id}`);
-			toast.success('Link copied ' + `${PUBLIC_PLATFORM_URL}/review/${record.id}`);
+			navigator.clipboard.writeText(`${PUBLIC_PLATFORM_URL}/review/${record.id}?token=${record.accessToken}`);
+			toast.success('Review link copied');
 		}}
 	>
 		<Link2 size="20" class="text-muted-foreground" />
@@ -78,7 +88,7 @@
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
 			<DropdownMenu.Group>
-				<DropdownMenu.Item href={`${PUBLIC_PLATFORM_URL}/review/${record.id}`} target="_blank">
+				<DropdownMenu.Item href={`${PUBLIC_PLATFORM_URL}/review/${record.id}?token=${record.accessToken}`} target="_blank">
 					{m.view_review()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Item
@@ -104,6 +114,7 @@
 				</DropdownMenu.Sub>
 			</DropdownMenu.Group>
 			<DropdownMenu.Separator />
+			<DropdownMenu.Item on:click={rotateLink}>Rotate review link</DropdownMenu.Item>
 			<DropdownMenu.Label class="p-0 px-2 font-mono text-xs font-normal text-muted-foreground"
 				>{record.id}</DropdownMenu.Label
 			>

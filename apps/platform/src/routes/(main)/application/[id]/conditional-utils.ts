@@ -1,4 +1,4 @@
-import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+import type { QuestionsResponse } from '@repo/db/types';
 import type { ExpandedResponse } from './types';
 
 /**

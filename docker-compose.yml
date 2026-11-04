@@ -1,55 +1,64 @@
+x-app: &app
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  volumes:
+    - data:/data
+
+x-env: &runtime
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: 3000
+  DATA_DIR: /data
+  BODY_SIZE_LIMIT: 100M
+
 services:
+  migrate:
+    image: ${COMPOSE_PROJECT_NAME:-revuwr}-admin:local
+    pull_policy: never
+    command: [bun, /app/packages/db/migrate.ts]
+    environment: *runtime
+    volumes:
+      - data:/data
+
   admin:
+    <<: *app
+    image: ${COMPOSE_PROJECT_NAME:-revuwr}-admin:local
     build:
       context: .
-      dockerfile: Dockerfile
       args:
         APP: admin
         PUBLIC_BASE_PATH: ${ADMIN_PUBLIC_BASE_PATH:-}
-        PUBLIC_PB_URL: ${PUBLIC_PB_URL}
-        PUBLIC_PLATFORM_URL: ${PUBLIC_PLATFORM_URL}
+        PUBLIC_PLATFORM_URL: ${PUBLIC_PLATFORM_URL:-http://localhost:3001}
     environment:
-      NODE_ENV: production
-      HOST: 0.0.0.0
-      PORT: 3000
+      <<: *runtime
       ORIGIN: ${ADMIN_ORIGIN:-http://localhost:3000}
-      PUBLIC_BASE_PATH: ${ADMIN_PUBLIC_BASE_PATH:-}
-      PUBLIC_PB_URL: ${PUBLIC_PB_URL}
-      PUBLIC_PLATFORM_URL: ${PUBLIC_PLATFORM_URL}
     ports:
-      - '${ADMIN_PORT:-3000}:3000'
-    restart: unless-stopped
+      - '${ADMIN_BIND:-127.0.0.1}:${ADMIN_PORT:-3000}:3000'
 
   platform:
+    <<: *app
     build:
       context: .
-      dockerfile: Dockerfile
       args:
         APP: platform
-        PUBLIC_ACME: ${PUBLIC_ACME}
+        PUBLIC_ACME: ${PUBLIC_ACME:-Revuwr}
         PUBLIC_BASE_PATH: ${PLATFORM_PUBLIC_BASE_PATH:-}
-        PUBLIC_PB_URL: ${PUBLIC_PB_URL}
         PUBLIC_USER_BIRTHDAY: ${PUBLIC_USER_BIRTHDAY:-hide}
         PUBLIC_USER_COUNTRY: ${PUBLIC_USER_COUNTRY:-hide}
         PUBLIC_USER_DEPARTMENT: ${PUBLIC_USER_DEPARTMENT:-hide}
         PUBLIC_USER_OCCUPATION: ${PUBLIC_USER_OCCUPATION:-hide}
     environment:
-      NODE_ENV: production
-      HOST: 0.0.0.0
-      PORT: 3000
+      <<: *runtime
       ORIGIN: ${PLATFORM_ORIGIN:-http://localhost:3001}
-      PB_EMAIL: ${PB_EMAIL}
-      PB_PASSWORD: ${PB_PASSWORD}
-      PUBLIC_ACME: ${PUBLIC_ACME}
-      PUBLIC_BASE_PATH: ${PLATFORM_PUBLIC_BASE_PATH:-}
-      PUBLIC_PB_URL: ${PUBLIC_PB_URL}
-      PUBLIC_USER_BIRTHDAY: ${PUBLIC_USER_BIRTHDAY:-hide}
-      PUBLIC_USER_COUNTRY: ${PUBLIC_USER_COUNTRY:-hide}
-      PUBLIC_USER_DEPARTMENT: ${PUBLIC_USER_DEPARTMENT:-hide}
-      PUBLIC_USER_OCCUPATION: ${PUBLIC_USER_OCCUPATION:-hide}
-      RS_API_KEY: ${RS_API_KEY}
-      NTHU_OAUTH_CLIENT_ID: ${NTHU_OAUTH_CLIENT_ID}
-      NTHU_OAUTH_CLIENT_SECRET: ${NTHU_OAUTH_CLIENT_SECRET}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      RS_API_KEY: ${RS_API_KEY:-}
+      NTHU_OAUTH_CLIENT_ID: ${NTHU_OAUTH_CLIENT_ID:-}
+      NTHU_OAUTH_CLIENT_SECRET: ${NTHU_OAUTH_CLIENT_SECRET:-}
+      NTHU_OAUTH_REDIRECT_URI: ${NTHU_OAUTH_REDIRECT_URI:-}
     ports:
-      - '${PLATFORM_PORT:-3001}:3000'
-    restart: unless-stopped
+      - '${PLATFORM_BIND:-127.0.0.1}:${PLATFORM_PORT:-3001}:3000'
+
+volumes:
+  data:

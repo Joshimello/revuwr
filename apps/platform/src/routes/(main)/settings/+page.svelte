@@ -18,12 +18,12 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import { m } from '$lib/paraglide/messages.js';
 	import { setLocale } from '$lib/paraglide/runtime.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api, fileUrl } from '$lib/data/client';
 	import type {
 		UsersLanguageOptions,
 		UsersOccupationOptions,
 		UsersResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	} from '@repo/db/types';
 	import type { DateValue } from '@internationalized/date';
 	import { parseDate } from '@internationalized/date';
 	import { AlertTriangle, ChevronLeft, Upload, X } from 'lucide-svelte';
@@ -69,11 +69,11 @@
 			// Only include fields that should be shown based on env vars
 			if (showCountry) updateData.country = account.country;
 			if (showOccupation) updateData.occupation = account.occupation;
-			if (showOccupation) updateData.college = account.department;
+			if (showOccupation) updateData.department = account.department;
 			if (showDepartment) updateData.dept = account.dept;
 			if (showBirthday) updateData.birthday = account.birthday;
 
-			account = await pb.collection('users').update(account.id, updateData);
+			account = await api.update('users', account.id, updateData);
 
 			toast.success('Account saved.');
 			stringAccount = JSON.stringify(account);
@@ -141,7 +141,7 @@
 			const formData = new FormData();
 			formData.append('avatar', file);
 
-			account = await pb.collection('users').update(account.id, formData);
+			account = await api.update('users', account.id, formData);
 			toast.success('Avatar updated successfully');
 			stringAccount = JSON.stringify(account);
 		} catch (err) {
@@ -154,7 +154,7 @@
 		if (!account) return;
 
 		try {
-			account = await pb.collection('users').update(account.id, {
+			account = await api.update('users', account.id, {
 				avatar: null
 			});
 			toast.success('Avatar removed successfully');
@@ -167,7 +167,7 @@
 
 	const getAvatarUrl = (user: UsersResponse) => {
 		if (!user.avatar) return null;
-		return pb.files.getURL(user, user.avatar);
+		return fileUrl(user.collectionId, user.id, user.avatar);
 	};
 </script>
 

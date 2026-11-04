@@ -14,14 +14,8 @@
 	import * as Table from '$lib/components/ui/table';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { pb, pbImage } from '$lib/pocketbase/client';
-	import type {
-		AnswersResponse,
-		ApplicationsResponse,
-		EventsResponse,
-		QuestionsResponse,
-		UsersResponse
-	} from '$lib/pocketbase/pocketbase-types';
+	import { fileUrl } from '$lib/data/client';
+	import type { QuestionsResponse } from '@repo/db/types';
 	import {
 		Check,
 		Download,
@@ -37,16 +31,7 @@
 	import { toast } from 'svelte-sonner';
 	import type { ExpandedReviewsResponse } from '../../(main)/application/[id]/types';
 
-	type ExpandedApplication = ApplicationsResponse<{
-		event: EventsResponse;
-		response: AnswersResponse<
-			any,
-			{
-				question: QuestionsResponse<any>;
-			}
-		>[];
-		responder: UsersResponse;
-	}>;
+	type ExpandedApplication = ExpandedReviewsResponse['expand']['applications'][number];
 
 	let reviewRequest: ExpandedReviewsResponse | undefined = undefined;
 	export let data;
@@ -66,6 +51,11 @@
 
 	let viewOpen = false;
 	let submitOpen = false;
+	let decisionOpen = false;
+
+	function actionReview(record: unknown) {
+		return record as ExpandedReviewsResponse | undefined;
+	}
 </script>
 
 <Card.Root>
@@ -203,7 +193,7 @@
 									<Button
 										size="icon"
 										variant="outline"
-										href={pbImage(file.collectionId, file.recordId, file.file)}
+										href={fileUrl(file.collectionId, file.recordId, file.file)}
 										target="_blank"
 									>
 										<FileIcon />
@@ -230,12 +220,14 @@
 							<Table.Cell>
 								<div class="flex justify-end gap-1">
 									<Tooltip.Root>
-										<Tooltip.Trigger>
+										<Tooltip.Trigger asChild let:builder>
 											<Button
+													builders={[builder]}
 												size="icon"
 												class="bg-red-500 hover:bg-red-700"
 												on:click={() => {
 													openedStatus = 'rejected';
+													decisionOpen = true;
 													openedApplication = application;
 												}}
 											>
@@ -248,12 +240,14 @@
 									</Tooltip.Root>
 
 									<Tooltip.Root>
-										<Tooltip.Trigger>
+										<Tooltip.Trigger asChild let:builder>
 											<Button
+													builders={[builder]}
 												size="icon"
 												class="bg-amber-500 hover:bg-amber-700"
 												on:click={() => {
 													openedStatus = 'editsRequested';
+													decisionOpen = true;
 													openedApplication = application;
 												}}
 											>
@@ -266,12 +260,15 @@
 									</Tooltip.Root>
 
 									<Tooltip.Root>
-										<Tooltip.Trigger>
+										<Tooltip.Trigger asChild let:builder>
 											<Button
+													builders={[builder]}
 												size="icon"
 												class="bg-green-500 hover:bg-green-700"
+												aria-label="Approve application"
 												on:click={() => {
 													openedStatus = 'approved';
+													decisionOpen = true;
 													openedApplication = application;
 												}}
 											>
@@ -300,7 +297,7 @@
 		</Card.Footer>
 	</Card.Root>
 
-	<Dialog.Root bind:open={openedStatus}>
+	<Dialog.Root bind:open={decisionOpen}>
 		<Dialog.Content>
 			<form
 				method="POST"
@@ -309,15 +306,16 @@
 				use:enhance={() => {
 					return async ({ result }) => {
 						if (result.type === 'success') {
-							if (result.data?.record && reviewRequest && openedApplication && openedStatus) {
+							const updated = actionReview(result.data?.record);
+							if (updated && reviewRequest && openedApplication && openedStatus) {
 								reviewRequest = {
 									...reviewRequest,
 									review: {
 										...reviewRequest.review,
 										[openedApplication.id]: {
 											status: openedStatus,
-											comment: result.data.record.review[openedApplication.id]?.comment || '',
-											files: result.data.record.review[openedApplication.id]?.files || []
+											comment: updated.review?.[openedApplication.id]?.comment || '',
+											files: updated.review?.[openedApplication.id]?.files || []
 										}
 									}
 								};
@@ -331,10 +329,11 @@
 								toast.success('Application approved successfully');
 							}
 
+							decisionOpen = false;
 							openedStatus = null;
 							openedApplication = null;
 						} else if (result.type === 'failure') {
-							toast.error(result.data.message);
+							toast.error(String(result.data?.message || 'Review could not be saved'));
 						} else {
 							toast.error('An error occurred');
 						}
@@ -394,6 +393,7 @@
 						type="button"
 						variant="outline"
 						on:click={() => {
+							decisionOpen = false;
 							openedStatus = null;
 							openedApplication = null;
 						}}
@@ -490,10 +490,9 @@
 						return async ({ result }) => {
 							if (result.type === 'success') {
 								toast.success('Reviews submitted successfully');
-								pb.authStore.clear();
 								goto('/review/completed');
 							} else if (result.type === 'failure') {
-								toast.error(result.data.message);
+								toast.error(String(result.data?.message || 'Review could not be saved'));
 							} else {
 								toast.error('An error occurred');
 							}

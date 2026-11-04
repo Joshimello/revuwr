@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Table from '$lib/components/ui/table';
 	import { getLocale } from '$lib/paraglide/runtime.js';
-	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { QuestionsResponse } from '@repo/db/types';
 	import {
 		getActivityDisplayValue,
 		getActivityFieldLabel,

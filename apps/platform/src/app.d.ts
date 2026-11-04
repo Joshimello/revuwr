@@ -1,20 +1,12 @@
-// See https://kit.svelte.dev/docs/types#app
+import type { UsersResponse } from '@repo/db/types';
+import type { Resend } from 'resend';
 
-import type { TypedPocketBase, UsersResponse } from "$lib/pocketbase/pocketbase-types";
-import type { Resend } from "resend";
-
-// for information about these interfaces
 declare global {
 	namespace App {
-		// interface Error {}
 		interface Locals {
-			pb: TypedPocketBase;
-			apb: TypedPocketBase;
 			user: UsersResponse | null;
-			rs: Resend;
+			rs: Resend | null;
 		}
-		// interface PageData {}
-		// interface Platform {}
 	}
 }
 

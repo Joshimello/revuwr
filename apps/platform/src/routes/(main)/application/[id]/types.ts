@@ -5,7 +5,7 @@ import type {
 	QuestionsResponse,
 	ReviewsResponse,
 	UsersResponse
-} from '$lib/pocketbase/pocketbase-types';
+} from '@repo/db/types';
 
 export type ExpandedApplication = ApplicationsResponse<{
 	event: EventsResponse;
@@ -43,7 +43,7 @@ export type ExpandedReviewsResponse = ReviewsResponse<
 					question: QuestionsResponse<unknown>;
 				}
 			>[];
-			responder: UsersResponse;
+			responder?: Pick<UsersResponse, 'name' | 'email'>;
 		}>[];
 	}
 >;

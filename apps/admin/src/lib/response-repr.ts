@@ -1,4 +1,4 @@
-import type { AnswersResponse, QuestionsResponse } from './pocketbase/pocketbase-types';
+import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
 import { isMemberOptionsV2 } from '@repo/form-schema';
 
 export type ExpandedAnswer = AnswersResponse<

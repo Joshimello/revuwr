@@ -6,7 +6,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { pbImage } from '$lib/pocketbase/client';
+	import { fileUrl } from '$lib/data/client';
 	import { ChevronLeft, CircleAlertIcon, ExternalLinkIcon } from 'lucide-svelte';
 	import ApplyButton from './apply-button.svelte';
 
@@ -74,7 +74,7 @@
 		<div class="lg:col-span-1">
 			<div class="aspect-square overflow-hidden rounded-2xl shadow-lg ring-1 ring-slate-900/10">
 				<img
-					src={pbImage(event.collectionId, event.id, event.image)}
+					src={fileUrl(event.collectionId, event.id, event.image)}
 					alt={event.name}
 					class="h-full w-full object-cover"
 				/>

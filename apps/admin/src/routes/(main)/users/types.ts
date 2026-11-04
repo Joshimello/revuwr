@@ -1,4 +1,4 @@
-import type { ApplicationsResponse, UsersResponse } from "$lib/pocketbase/pocketbase-types";
+import type { ApplicationsResponse, UsersResponse } from "@repo/db/types";
 
 export type ExpandedUsersResponse = UsersResponse<{
   applications: ApplicationsResponse[];

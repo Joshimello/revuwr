@@ -1,3 +1,12 @@
+import { DataError, deleteRecord, getRecord, saveRecord, transaction } from '@repo/db';
+import {
+	addFileGroup,
+	commitFiles,
+	deleteFileBytes,
+	findFile,
+	removeFile,
+	stageFiles
+} from '@repo/db/files';
 import { fail, redirect, isRedirect, error, isHttpError } from '@sveltejs/kit';
 import type { ExpandedApplication } from './types.js';
 import type { Actions, ServerLoad } from '@sveltejs/kit';
@@ -10,11 +19,21 @@ import {
 	validateApplicationAnswers
 } from './answer-validation.js';
 
-async function validateFileReferences(
-	locals: App.Locals,
-	userId: string,
-	response: unknown
-): Promise<boolean> {
+function checkFileAccess(applicationId: string, owner: string) {
+	const application = getRecord<ExpandedApplication>('applications', applicationId, {
+		include: 'event,response'
+	});
+	if (application.responder !== owner) throw error(403, 'Access denied');
+	if (
+		!['draft', 'editsRequested'].includes(application.status) ||
+		application.expand.event.status !== 'active'
+	) {
+		throw error(409, 'This application can no longer be edited');
+	}
+	return application;
+}
+
+function validateFileReferences(applicationId: string, userId: string, response: unknown): boolean {
 	if (!Array.isArray(response)) return false;
 
 	try {
@@ -29,13 +48,15 @@ async function validateFileReferences(
 				return false;
 			}
 
-			const fileRecord = await locals.apb.collection('files').getOne(item.recordId);
+			const fileRecord = getRecord('files', item.recordId);
 			const filenames = item.files as unknown[];
 			if (
 				fileRecord.user !== userId ||
 				fileRecord.collectionId !== item.collectionId ||
 				filenames.some(
-					(file) => typeof file !== 'string' || !(fileRecord.file as string[]).includes(file)
+					(file) =>
+						typeof file !== 'string' ||
+						findFile(item.recordId, file)?.group.application !== applicationId
 				)
 			) {
 				return false;
@@ -57,9 +78,9 @@ export const load: ServerLoad = async ({ params, locals }) => {
 	}
 
 	try {
-		const application = (await locals.pb.collection('applications').getOne(params.id, {
-			expand: 'event,response,response.question'
-		})) as ExpandedApplication;
+		const application = getRecord('applications', params.id, {
+			include: 'event,response,response.question'
+		}) as ExpandedApplication;
 
 		// Check if user has access to this application
 		if (application.responder !== locals.user.id) {
@@ -74,9 +95,8 @@ export const load: ServerLoad = async ({ params, locals }) => {
 			application
 		};
 	} catch (err) {
-		if (isHttpError(err)) {
-			throw err;
-		}
+		if (isHttpError(err)) throw err;
+		if (err instanceof DataError) error(err.status, err.message);
 		if (err instanceof Error) {
 			throw error(500, err.message);
 		}
@@ -95,7 +115,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const application = await locals.pb.collection('applications').getOne(params.id);
+			const application = getRecord('applications', params.id);
 			if (application.responder !== locals.user.id) {
 				return fail(403, { message: 'Access denied' });
 			}
@@ -110,14 +130,15 @@ export const actions: Actions = {
 				return fail(400, { message: 'No files provided' });
 			}
 
-			const promises = files.map(async (file) =>
-				locals.pb.collection('files').create({
-					file: file,
-					user: locals.user?.id
-				})
-			);
+			const staged = await stageFiles(files, 'attachment');
+			const owner = locals.user.id;
+			const responses = commitFiles(staged, () => {
+				checkFileAccess(params.id!, owner);
+				return staged.map((file) =>
+					addFileGroup({ kind: 'attachment', application: params.id, owner }, [file])
+				);
+			});
 
-			const responses = await Promise.all(promises);
 			return {
 				success: true,
 				files: responses
@@ -140,7 +161,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const application = await locals.pb.collection('applications').getOne(params.id);
+			const application = getRecord('applications', params.id);
 			if (application.responder !== locals.user.id) {
 				return fail(403, { message: 'Access denied' });
 			}
@@ -156,19 +177,32 @@ export const actions: Actions = {
 				return fail(400, { message: 'File ID and name are required' });
 			}
 
-			// First verify the user owns this file
-			const fileRecord = await locals.pb.collection('files').getOne(fileId);
-			if (fileRecord.user !== locals.user?.id) {
-				return fail(403, { message: 'Access denied' });
-			}
-
-			const record = await locals.pb.collection('files').update(fileId, {
-				'file-': fileName
+			const owner = locals.user.id;
+			const record = transaction(() => {
+				const editable = checkFileAccess(params.id!, owner);
+				const entry = findFile(fileId, fileName);
+				if (entry?.group.owner !== owner || entry.group.application !== params.id) {
+					throw error(403, 'Access denied');
+				}
+				if (
+					editable.status === 'editsRequested' &&
+					editable.expand.response.some(
+						(answer) =>
+							answer.status !== 'edit' &&
+							Array.isArray(answer.response) &&
+							answer.response.some(
+								(ref) =>
+									ref?.recordId === fileId &&
+									Array.isArray(ref.files) &&
+									ref.files.includes(fileName)
+							)
+					)
+				)
+					throw error(403, 'This attachment was not requested for editing');
+				removeFile(fileName);
+				return getRecord('files', fileId);
 			});
-
-			if (record.file.length === 0) {
-				await locals.pb.collection('files').delete(fileId);
-			}
+			deleteFileBytes(fileName);
 
 			return {
 				success: true,
@@ -211,90 +245,82 @@ export const actions: Actions = {
 				return fail(400, { message: 'Invalid answer format' });
 			}
 
-			const application = await locals.apb
-				.collection('applications')
-				.getOne<ExpandedApplication>(params.id, {
-					expand: 'event,response,response.question'
+			return transaction(() => {
+				const application = getRecord<ExpandedApplication>('applications', params.id!, {
+					include: 'event,response,response.question'
 				});
-			if (application.responder !== locals.user?.id) {
-				return fail(403, { message: 'Access denied' });
-			}
-			if (application.status === 'trashed') {
-				return fail(404, { message: 'Application not found' });
-			}
-			if (!['draft', 'editsRequested'].includes(application.status)) {
-				return fail(409, { message: 'This application can no longer be edited' });
-			}
-			if (application.expand?.event.status !== 'active') {
-				return fail(409, { message: 'This event is not accepting application updates' });
-			}
-
-			const storedAnswer = application.expand?.response?.find(
-				(applicationAnswer) => applicationAnswer.id === answerId
-			);
-			if (!storedAnswer || storedAnswer.application !== application.id) {
-				return fail(400, { message: 'Answer does not belong to this application' });
-			}
-			if (application.status === 'editsRequested' && storedAnswer.status !== 'edit') {
-				return fail(403, { message: 'This answer was not requested for editing' });
-			}
-
-			const question = storedAnswer.expand?.question;
-			if (
-				!question ||
-				!application.expand?.response ||
-				!isAnswerApplicable(storedAnswer, application.expand.response)
-			) {
-				return fail(409, { message: 'This question is not applicable to this application' });
-			}
-			const validation = validateAnswer(question, answer);
-			if (!validation.valid) {
-				return fail(422, {
-					message: validation.message,
-					invalidAnswers: [
-						{
-							answerId: storedAnswer.id,
-							questionId: question?.id ?? '',
-							code: validation.code,
-							message: validation.message
-						}
-					]
-				});
-			}
-			if (
-				question?.type === 'file' &&
-				!(await validateFileReferences(locals, locals.user.id, answer))
-			) {
-				return fail(422, {
-					message: 'One or more file references are invalid',
-					invalidAnswers: [
-						{
-							answerId: storedAnswer.id,
-							questionId: question.id,
-							code: 'invalid_file_reference',
-							message: 'One or more file references are invalid'
-						}
-					]
-				});
-			}
-
-			const normalizedAnswer = question ? normalizeAnswerResponse(question, answer) : answer;
-
-			const updatedAnswer = await locals.apb.collection('answers').update(
-				answerId,
-				{
-					response: normalizedAnswer,
-					valid: true
-				},
-				{
-					expand: 'question'
+				if (application.responder !== locals.user?.id) {
+					return fail(403, { message: 'Access denied' });
 				}
-			);
+				if (application.status === 'trashed') {
+					return fail(404, { message: 'Application not found' });
+				}
+				if (!['draft', 'editsRequested'].includes(application.status)) {
+					return fail(409, { message: 'This application can no longer be edited' });
+				}
+				if (application.expand?.event.status !== 'active') {
+					return fail(409, { message: 'This event is not accepting application updates' });
+				}
 
-			return {
-				success: true,
-				answer: updatedAnswer
-			};
+				const storedAnswer = application.expand?.response?.find(
+					(applicationAnswer) => applicationAnswer.id === answerId
+				);
+				if (!storedAnswer || storedAnswer.application !== application.id) {
+					return fail(400, { message: 'Answer does not belong to this application' });
+				}
+				if (application.status === 'editsRequested' && storedAnswer.status !== 'edit') {
+					return fail(403, { message: 'This answer was not requested for editing' });
+				}
+
+				const question = storedAnswer.expand?.question;
+				if (
+					!question ||
+					!application.expand?.response ||
+					!isAnswerApplicable(storedAnswer, application.expand.response)
+				) {
+					return fail(409, { message: 'This question is not applicable to this application' });
+				}
+				const validation = validateAnswer(question, answer);
+				if (!validation.valid) {
+					return fail(422, {
+						message: validation.message,
+						invalidAnswers: [
+							{
+								answerId: storedAnswer.id,
+								questionId: question?.id ?? '',
+								code: validation.code,
+								message: validation.message
+							}
+						]
+					});
+				}
+				if (
+					question?.type === 'file' &&
+					!validateFileReferences(application.id, locals.user!.id, answer)
+				) {
+					return fail(422, {
+						message: 'One or more file references are invalid',
+						invalidAnswers: [
+							{
+								answerId: storedAnswer.id,
+								questionId: question.id,
+								code: 'invalid_file_reference',
+								message: 'One or more file references are invalid'
+							}
+						]
+					});
+				}
+
+				const normalizedAnswer = question ? normalizeAnswerResponse(question, answer) : answer;
+
+				saveRecord('answers', { response: normalizedAnswer, valid: true }, answerId);
+				const updatedAnswer = getRecord('answers', answerId, { include: 'question' });
+
+				return {
+					success: true,
+					answer: updatedAnswer
+				};
+			});
 		} catch (err) {
 			if (err instanceof Error) {
 				return fail(400, { message: err.message });
@@ -313,80 +339,91 @@ export const actions: Actions = {
 				return fail(401, { message: 'Unauthorized' });
 			}
 
-			const application = await locals.apb
-				.collection('applications')
-				.getOne<ExpandedApplication>(params.id, {
-					expand: 'event,response,response.question'
+			const user = locals.user;
+			const result = transaction(() => {
+				const application = getRecord<ExpandedApplication>('applications', params.id!, {
+					include: 'event,response,response.question'
 				});
 
-			if (application.responder !== locals.user.id) {
-				return fail(403, { message: 'Access denied' });
-			}
+				if (application.responder !== user.id) {
+					return fail(403, { message: 'Access denied' });
+				}
 
-			if (application.status === 'trashed') {
-				return fail(404, { message: 'Application not found' });
-			}
-			if (['submitted', 'resubmitted'].includes(application.status)) {
-				return redirect(303, `/`);
-			}
+				if (application.status === 'trashed') {
+					return fail(404, { message: 'Application not found' });
+				}
+				if (['submitted', 'resubmitted'].includes(application.status)) {
+					return redirect(303, `/`);
+				}
 
-			if (application.expand?.event.status != 'active') {
-				return fail(400, { message: 'Event has been archived' });
-			}
+				if (application.expand?.event.status != 'active') {
+					return fail(400, { message: 'Event has been archived' });
+				}
 
-			if (!application.expand?.response) {
-				return fail(400, { message: 'Responses could not be fetched' });
-			}
+				if (!application.expand?.response) {
+					return fail(400, { message: 'Responses could not be fetched' });
+				}
 
-			if (!['draft', 'editsRequested'].includes(application.status)) {
-				return fail(400, { message: 'Invalid application status' });
-			}
+				if (!['draft', 'editsRequested'].includes(application.status)) {
+					return fail(400, { message: 'Invalid application status' });
+				}
 
-			const responses = application.expand.response;
-			const validation = validateApplicationAnswers(responses);
+				const responses = application.expand.response;
+				const validation = validateApplicationAnswers(responses);
 
-			for (let index = 0; index < responses.length; index++) {
-				const answer = responses[index];
-				if (
-					answer.expand?.question?.type === 'file' &&
-					isAnswerApplicable(answer, responses) &&
-					validateAnswer(answer.expand.question, answer.response).valid &&
-					!(await validateFileReferences(locals, locals.user.id, answer.response))
-				) {
-					validation.invalidAnswers.push({
-						answerId: answer.id,
-						questionId: answer.expand.question.id,
-						index,
-						code: 'invalid_file_reference',
-						message: 'One or more file references are invalid'
+				for (let index = 0; index < responses.length; index++) {
+					const answer = responses[index];
+					if (
+						answer.expand?.question?.type === 'file' &&
+						isAnswerApplicable(answer, responses) &&
+						validateAnswer(answer.expand.question, answer.response).valid &&
+						!validateFileReferences(application.id, user.id, answer.response)
+					) {
+						validation.invalidAnswers.push({
+							answerId: answer.id,
+							questionId: answer.expand.question.id,
+							index,
+							code: 'invalid_file_reference',
+							message: 'One or more file references are invalid'
+						});
+					}
+				}
+
+				if (validation.invalidAnswers.length > 0) {
+					return fail(422, {
+						message: 'Please correct the highlighted response before submitting',
+						invalidAnswers: validation.invalidAnswers
 					});
 				}
-			}
 
-			if (validation.invalidAnswers.length > 0) {
-				return fail(422, {
-					message: 'Please correct the highlighted response before submitting',
-					invalidAnswers: validation.invalidAnswers
-				});
-			}
+				saveRecord(
+					'applications',
+					{
+						status: application.status == 'editsRequested' ? 'resubmitted' : 'submitted',
+						submissionTime: new Date().toISOString()
+					},
+					params.id!
+				);
 
-			await locals.apb.collection('applications').update(params.id, {
-				status: application.status == 'editsRequested' ? 'resubmitted' : 'submitted',
-				submissionTime: new Date().toISOString()
+				return application;
 			});
+			if (!('id' in result)) return result;
+			const application = result;
 
 			// Send confirmation email to the user
 			const emailHtml = generateApplicationSummaryEmail(application);
 			const eventName = application.expand?.event?.name || 'Event';
 
 			try {
-				const emailResult = await locals.rs.emails.send({
-					from: `${PUBLIC_ACME} <notification@mail.nthumods.com>`,
-					to: [locals.user.email],
-					subject: `Application Submitted - ${eventName}`,
-					html: emailHtml
-				});
-				if (emailResult.error) {
+				const emailResult =
+					!user.disableNotify &&
+					(await locals.rs?.emails.send({
+						from: `${PUBLIC_ACME} <notification@mail.nthumods.com>`,
+						to: [locals.user.email],
+						subject: `Application Submitted - ${eventName}`,
+						html: emailHtml
+					}));
+				if (emailResult && emailResult.error) {
 					console.error('Application confirmation email failed', {
 						applicationId: application.id,
 						error: emailResult.error
@@ -423,37 +460,33 @@ export const actions: Actions = {
 		}
 
 		try {
-			const application = await locals.pb
-				.collection('applications')
-				.getOne<ExpandedApplication>(params.id, {
-					expand: 'response,response.question'
+			const result = transaction(() => {
+				const application = getRecord<ExpandedApplication>('applications', params.id!, {
+					include: 'response,response.question'
 				});
 
-			if (!locals.user || application.responder !== locals.user.id) {
-				return fail(400, { message: 'Invalid user' });
-			}
+				if (!locals.user || application.responder !== locals.user.id) {
+					return fail(400, { message: 'Invalid user' });
+				}
 
-			if (application.status === 'trashed') {
-				return fail(404, { message: 'Application not found' });
-			}
+				if (application.status === 'trashed') {
+					return fail(404, { message: 'Application not found' });
+				}
 
-			if (!application.expand?.response) {
-				return fail(400, { message: 'Responses could not be fetched' });
-			}
+				if (!application.expand?.response) {
+					return fail(400, { message: 'Responses could not be fetched' });
+				}
 
-			if (!['draft'].includes(application.status)) {
-				return fail(400, { message: 'Invalid application status' });
-			}
+				if (!['draft'].includes(application.status)) {
+					return fail(400, { message: 'Invalid application status' });
+				}
 
-			await locals.apb.collection('applications').delete(params.id);
+				deleteRecord('applications', params.id!);
 
-			for (const response of application.expand.response) {
-				await locals.apb.collection('answers').delete(response.id, {
-					requestKey: response.id
-				});
-			}
-
-			return redirect(303, `/`);
+				return true;
+			});
+			if (result === true) redirect(303, '/');
+			return result;
 		} catch (err) {
 			if (isRedirect(err)) {
 				return redirect(err.status, err.location);
@@ -477,25 +510,36 @@ export const actions: Actions = {
 		}
 
 		try {
-			const application = await locals.apb.collection('applications').getOne(params.id);
+			const result = transaction(() => {
+				const application = getRecord('applications', params.id!);
 
-			if (!locals.user || application.responder !== locals.user.id) {
-				return fail(400, { message: 'Invalid user' });
-			}
+				if (!locals.user || application.responder !== locals.user.id) {
+					return fail(400, { message: 'Invalid user' });
+				}
 
-			if (application.status === 'trashed') {
-				return fail(404, { message: 'Application not found' });
-			}
+				if (application.status === 'trashed') {
+					return fail(404, { message: 'Application not found' });
+				}
 
-			if (['draft', 'withdrawn'].includes(application.status)) {
-				return fail(400, { message: 'Invalid application status' });
-			}
+				if (
+					!['submitted', 'resubmitted'].includes(application.status) ||
+					!getRecord('events', application.event).canWithdraw
+				) {
+					return fail(400, { message: 'Invalid application status' });
+				}
 
-			await locals.apb.collection('applications').update(params.id, {
-				status: 'withdrawn'
+				saveRecord(
+					'applications',
+					{
+						status: 'withdrawn'
+					},
+					params.id!
+				);
+
+				return true;
 			});
-
-			return redirect(303, `/`);
+			if (result === true) redirect(303, '/');
+			return result;
 		} catch (err) {
 			if (isRedirect(err)) {
 				return redirect(err.status, err.location);

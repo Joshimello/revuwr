@@ -9,7 +9,7 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
+	import { api, fileUrl } from '$lib/data/client';
 	import {
 		Building2,
 		Calendar,
@@ -42,8 +42,8 @@
 
 	onMount(async () => {
 		try {
-			record = await pb.collection('users').getOne<ExpandedUsersResponse>($page.params.id, {
-				expand: 'applications.event'
+			record = await api.read<ExpandedUsersResponse>('users', $page.params.id, {
+				include: 'applications.event'
 			});
 		} catch (err) {
 			if (err instanceof Error) {
@@ -69,7 +69,7 @@
 
 	const getAvatarUrl = (user: ExpandedUsersResponse) => {
 		if (!user.avatar) return null;
-		return pb.files.getUrl(user, user.avatar);
+		return fileUrl(user.collectionId, user.id, user.avatar);
 	};
 
 	const getInitials = (name: string) => {

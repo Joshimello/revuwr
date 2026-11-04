@@ -1,11 +1,11 @@
 import type { PageLoad } from './$types';
-import { pb } from '$lib/pocketbase/client';
+import { api } from '$lib/data/client';
 import { error } from '@sveltejs/kit';
 import {
 	Collections,
 	type EventsResponse,
 	type QuestionsResponse
-} from '$lib/pocketbase/pocketbase-types';
+} from '@repo/db/types';
 
 export type EventSettings = Omit<
 	EventsResponse,
@@ -21,10 +21,8 @@ export type EventSettings = Omit<
 
 export const load: PageLoad = async ({ params, fetch }) => {
 	try {
-		const event = await pb
-			.collection(Collections.Events)
-			.getOne<EventsResponse<unknown, { [Collections.Questions]: QuestionsResponse }>>(params.id, {
-				expand: Collections.Questions,
+		const event = await api.read<EventsResponse<unknown, { [Collections.Questions]: QuestionsResponse }>>(Collections.Events, params.id, {
+				include: Collections.Questions,
 				fetch
 			});
 

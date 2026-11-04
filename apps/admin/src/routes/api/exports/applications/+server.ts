@@ -1,9 +1,10 @@
+import { base } from '$app/paths';
+import { DataError } from '@repo/db';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { applicationExportRequestSchema } from '$lib/server/export/schema';
 import {
 	ExportRequestError,
-	getAuthenticatedAdmin,
 	loadApplicationExport
 } from '$lib/server/export/data';
 import { generateApplicationWorkbook } from '$lib/server/export/xlsx';
@@ -51,13 +52,14 @@ function uniquePdfFilename(base: string, id: string, used: Set<string>): string 
 	return filename;
 }
 
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({ request, url, locals }) => {
 	let temporaryDirectory: string | undefined;
 
 	try {
-		const adminPb = await getAuthenticatedAdmin(request);
+		if (!locals.admin) throw new ExportRequestError('Unauthorized', 401);
+		if (request.headers.get('origin') !== url.origin) throw new ExportRequestError('Invalid origin', 403);
 		const payload = applicationExportRequestSchema.parse(await request.json());
-		const data = await loadApplicationExport(adminPb, payload);
+		const data = await loadApplicationExport(payload, url.origin + base + '/api/download/');
 
 		if (payload.format === 'xlsx') {
 			const workbook = await generateApplicationWorkbook(
@@ -111,7 +113,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			{ once: true }
 		);
 
-		const stream = Readable.toWeb(archive) as ReadableStream<Uint8Array>;
+		const stream = Readable.toWeb(archive) as unknown as ReadableStream<Uint8Array>;
 		void archive.finalize();
 		return downloadResponse(stream, datedFilename(data.eventName, 'zip'), 'application/zip');
 	} catch (error) {
@@ -119,7 +121,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			await rm(temporaryDirectory, { recursive: true, force: true });
 		}
 
-		if (error instanceof ExportRequestError) {
+		if (error instanceof ExportRequestError || error instanceof DataError) {
 			return json({ message: error.message }, { status: error.status });
 		}
 

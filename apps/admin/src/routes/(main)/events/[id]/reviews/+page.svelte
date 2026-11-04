@@ -4,8 +4,8 @@
 	import { setBreadcrumbs } from '$lib/breadcrumbs.js';
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb } from '$lib/pocketbase/client';
-	import type { EventsResponse } from '$lib/pocketbase/pocketbase-types';
+	import { api } from '$lib/data/client';
+	import type { EventsResponse } from '@repo/db/types';
 	import { ChevronLeft } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -34,15 +34,13 @@
 
 	onMount(async () => {
 		try {
-			$reviewRequests = await pb.collection('reviews').getFullList({
-				filter: `applications.event?~"${$page.params.id}"`,
+			$reviewRequests = await api.list('reviews', {
+				where: { reviewEvent: $page.params.id },
 				sort: '-created'
 			});
 
 			// Fetch event data for breadcrumbs
-			event = await pb.collection('events').getOne($page.params.id, {
-				fields: 'id,name'
-			});
+			event = await api.read('events', $page.params.id);
 		} catch (err) {
 			if (err instanceof Error) {
 				toast.error(err.message);

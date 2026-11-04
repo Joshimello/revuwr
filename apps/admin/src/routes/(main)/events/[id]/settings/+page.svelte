@@ -13,7 +13,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
-	import { pb, pbImage } from '$lib/pocketbase/client';
+	import { api, fileUrl } from '$lib/data/client';
 	import { fromDate } from '@internationalized/date';
 	import { ChevronLeft } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
@@ -55,7 +55,7 @@
 		if (!target.files || target.files.length <= 0) return;
 		const file = target.files[0];
 		try {
-			const updatedEvent = await pb.collection('events').update($page.params.id, { image: file });
+			const updatedEvent = await api.update('events', $page.params.id, { image: file });
 			toast.success('Image uploaded successfully');
 			settings.image = updatedEvent.image;
 			await invalidateAll();
@@ -76,7 +76,7 @@
 
 	const handleDeleteEvent = async () => {
 		try {
-			await pb.collection('events').delete($page.params.id);
+			await api.remove('events', $page.params.id);
 			toast.success('Event deleted successfully');
 			goto(`${PUBLIC_BASE_PATH}/events`);
 		} catch (err) {
@@ -95,9 +95,7 @@
 		}
 
 		toast.promise(
-			pb
-				.collection('events')
-				.update($page.params.id, settings)
+			api.update('events', $page.params.id, settings)
 				.then(async () => {
 					await invalidateAll();
 					prevSettings = JSON.stringify(settings);
@@ -213,7 +211,7 @@
 				<div class="flex gap-4">
 					{#if settings.image && settings.collectionId}
 						<img
-							src={pbImage(settings.collectionId, $page.params.id, settings.image)}
+							src={fileUrl(settings.collectionId, $page.params.id, settings.image)}
 							class="border-1 h-32 w-32 rounded-md border object-cover md:h-72 md:w-72"
 							alt=""
 						/>

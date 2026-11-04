@@ -1,30 +1,15 @@
-import { pb } from '$lib/pocketbase/client';
+import { base } from '$app/paths';
+import { api } from '$lib/data/client';
 
 export async function syncColleges() {
-	try {
-		const colleges = await pb.collection('colleges').getFullList();
-		for (const college of colleges) {
-			await pb.collection('colleges').delete(college.id);
-		}
-	} catch (err) {
-		console.log(err);
-		throw new Error('Failed to clear colleges');
-	}
-
-	try {
-		const newColleges = await (await fetch('/api/colleges')).json();
-		for (const college of newColleges) {
-			await pb.collection('colleges').create(college);
-		}
-	} catch (err) {
-		console.log(err);
-		throw new Error('Failed to sync colleges');
-	}
+	const response = await fetch(base + '/api/colleges');
+	if (!response.ok) throw new Error('Failed to fetch colleges');
+	await api.command('replace-colleges', { colleges: await response.json() });
 }
 
 export async function addCollege(college: { en: string; zh: string }) {
 	try {
-		await pb.collection('colleges').create(college);
+		await api.create('colleges', college);
 	} catch (err) {
 		throw new Error('Failed to add college');
 	}
@@ -32,7 +17,7 @@ export async function addCollege(college: { en: string; zh: string }) {
 
 export async function deleteCollege(id: string) {
 	try {
-		await pb.collection('colleges').delete(id);
+		await api.remove('colleges', id);
 	} catch (err) {
 		throw new Error('Failed to delete college');
 	}

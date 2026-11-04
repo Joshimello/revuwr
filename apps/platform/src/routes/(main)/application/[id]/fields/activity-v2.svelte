@@ -7,7 +7,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
-	import type { QuestionsResponse } from '$lib/pocketbase/pocketbase-types';
+	import type { QuestionsResponse } from '@repo/db/types';
 	import {
 		getActivityDisplayValue,
 		getActivityFieldLabel,

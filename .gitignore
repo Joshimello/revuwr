@@ -36,7 +36,10 @@ apps/*/.env.*
 # turbo
 .turbo
 
-# pocketbase
-pb
 
+.data/
 pb_schema.json
+
+# Playwright
+test-results/
+playwright-report/

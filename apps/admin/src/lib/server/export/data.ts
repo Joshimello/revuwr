@@ -1,7 +1,7 @@
-import { PUBLIC_PB_URL } from '$env/static/public';
 import type { ApplicationExportRequest } from '$lib/export/types';
-import PocketBase from 'pocketbase';
-import type { EventsResponse, TypedPocketBase } from '$lib/pocketbase/pocketbase-types';
+import { getRecord, listRecords } from '@repo/db';
+import { findFile } from '@repo/db/files';
+import type { EventsResponse } from '@repo/db/types';
 import {
 	normalizeApplicationExport,
 	type ExportApplication,
@@ -24,58 +24,12 @@ type ExpandedEvent = EventsResponse<
 	}
 >;
 
-export async function getAuthenticatedAdmin(request: Request): Promise<TypedPocketBase> {
-	const pb = new PocketBase(PUBLIC_PB_URL) as TypedPocketBase;
-	const authorization = request.headers.get('authorization');
-	if (authorization?.startsWith('Bearer ')) {
-		pb.authStore.save(authorization.slice('Bearer '.length));
-	} else {
-		pb.authStore.loadFromCookie(request.headers.get('cookie') || '');
-	}
-
-	if (!pb.authStore.isValid || !pb.authStore.isSuperuser) {
-		throw new ExportRequestError('Unauthorized', 401);
-	}
-
-	return pb;
-}
-
-function chunks<T>(items: T[], size: number): T[][] {
-	const result: T[][] = [];
-	for (let index = 0; index < items.length; index += size) {
-		result.push(items.slice(index, index + size));
-	}
-	return result;
-}
-
-async function getSelectedApplications(
-	pb: TypedPocketBase,
-	applicationIds: string[]
-): Promise<ExportApplication[]> {
-	const records: ExportApplication[] = [];
-
-	for (const idChunk of chunks(applicationIds, 40)) {
-		const parameters = Object.fromEntries(idChunk.map((id, index) => [`id${index}`, id]));
-		const filter = idChunk.map((_, index) => `id = {:id${index}}`).join(' || ');
-		const chunkRecords = await pb.collection('applications').getFullList<ExportApplication>({
-			filter: pb.filter(filter, parameters),
-			expand: 'event,responder,response,response.question'
-		});
-		records.push(...chunkRecords);
-	}
-
-	const byId = new Map(records.map((record) => [record.id, record]));
-	return applicationIds
-		.map((id) => byId.get(id))
-		.filter((record): record is ExportApplication => Boolean(record));
-}
-
 export async function loadApplicationExport(
-	pb: TypedPocketBase,
-	request: ApplicationExportRequest
+	request: ApplicationExportRequest,
+	downloadBase: string
 ) {
-	const event = await pb.collection('events').getOne<ExpandedEvent>(request.eventId, {
-		expand: 'questions'
+	const event = getRecord<ExpandedEvent>('events', request.eventId, {
+		include: 'questions'
 	});
 	const questions = [...(event.expand?.questions || [])].sort(
 		(first, second) => first.page - second.page || first.count - second.count
@@ -91,7 +45,12 @@ export async function loadApplicationExport(
 		throw new ExportRequestError('One or more selected questions do not belong to this event');
 	}
 
-	const applications = await getSelectedApplications(pb, request.applicationIds);
+	const records = listRecords<ExportApplication>('applications', {
+		where: { ids: request.applicationIds },
+		include: 'event,responder,response.question'
+	});
+	const byId = new Map(records.map((record) => [record.id, record]));
+	const applications = request.applicationIds.flatMap((id) => byId.get(id) ?? []);
 	if (applications.length !== request.applicationIds.length) {
 		throw new ExportRequestError('One or more selected applications could not be found', 404);
 	}
@@ -100,5 +59,15 @@ export async function loadApplicationExport(
 		throw new ExportRequestError('All selected applications must belong to the same event');
 	}
 
-	return normalizeApplicationExport(request, event, questions, applications);
+	return normalizeApplicationExport(
+		request,
+		event,
+		questions,
+		applications,
+		(recordId, fileId, applicationId) => {
+			const entry = findFile(recordId, fileId);
+			if (entry?.group.application !== applicationId || !entry.file.shareToken) return;
+			return { name: entry.file.name, url: downloadBase + entry.file.shareToken };
+		}
+	);
 }
