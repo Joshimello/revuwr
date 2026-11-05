@@ -104,12 +104,22 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 		form: {
 			language: 'en',
 			phone: '0912345678',
+			birthday: 'undefined',
 			occupation: 'student',
 			department: 'Computer Science'
 		},
 		headers: { origin: platformOrigin, accept: 'application/json' }
 	});
 	expect((await onboarding.json()).type).toBe('redirect');
+	const onboardedUser = await admin.request.get(adminOrigin + '/api/data/users/' + applicantUser.id);
+	expect(onboardedUser.ok()).toBeTruthy();
+	expect((await onboardedUser.json()).birthday).toBe('');
+
+	await adminWrite(admin, 'users/' + applicantUser.id, { birthday: 'undefined' }, 'PATCH');
+	const settings = await applicant.goto(platformOrigin + '/settings');
+	expect(settings?.status()).toBe(200);
+	await expect(applicant.getByRole('heading', { name: 'Settings' })).toBeVisible();
+
 	const attemptedSelfVerification = await applicant.request.patch(
 		platformOrigin + '/api/data/users/' + applicantUser.id,
 		{

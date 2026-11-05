@@ -1,4 +1,5 @@
 import { base } from '$lib/base-path';
+import { parseBirthday } from '$lib/utils/birthday';
 import { saveRecord } from '@repo/db';
 import { error, isRedirect, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -22,7 +23,7 @@ export const actions: Actions = {
 				language: body.language,
 				phone: body.phone,
 				country: body.country,
-				birthday: body.birthday,
+				birthday: parseBirthday(body.birthday)?.toString() ?? '',
 				occupation: body.occupation,
 				department: body.department,
 				dept: body.dept,

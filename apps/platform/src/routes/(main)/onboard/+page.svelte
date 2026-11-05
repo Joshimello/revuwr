@@ -31,12 +31,7 @@
 			const input = document.createElement('input');
 			input.type = 'hidden';
 			input.name = key;
-			// Convert DateValue to ISO string for birthday field
-			if (key === 'birthday' && value) {
-				input.value = value.toString();
-			} else {
-				input.value = String(value);
-			}
+			input.value = String(value ?? '');
 			form.appendChild(input);
 		});
 

@@ -20,13 +20,13 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { setLocale } from '$lib/paraglide/runtime.js';
 	import { api, fileUrl } from '$lib/data/client';
+	import { parseBirthday } from '$lib/utils/birthday';
 	import type {
 		UsersLanguageOptions,
 		UsersOccupationOptions,
 		UsersResponse
 	} from '@repo/db/types';
 	import type { DateValue } from '@internationalized/date';
-	import { parseDate } from '@internationalized/date';
 	import { AlertTriangle, ChevronLeft, Upload, X } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -46,10 +46,7 @@
 	$: showDepartment = PUBLIC_USER_DEPARTMENT === 'show';
 	$: showBirthday = PUBLIC_USER_BIRTHDAY === 'show';
 
-	// Birthday handling - extract date part from ISO datetime string
-	$: birthdayValue = account?.birthday
-		? parseDate(account.birthday.split('T')[0].split(' ')[0])
-		: undefined;
+	$: birthdayValue = parseBirthday(account?.birthday);
 
 	const saveAccount = async () => {
 		if (!account) return;
