@@ -57,6 +57,23 @@ services:
       timeout: 4s
       retries: 3
 
+  backup:
+    <<: *app
+    profiles: [backup]
+    image: ${ADMIN_IMAGE:?Set ADMIN_IMAGE to the published Admin image digest}
+    init: true
+    command: [node, /app/packages/db/backup.mjs]
+    environment:
+      DATA_DIR: /data
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-us-east-1}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      BACKUP_S3_SESSION_TOKEN: ${BACKUP_S3_SESSION_TOKEN:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-revuwr/sqlite}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+
   proxy:
     image: traefik:v3.7.17@sha256:68ae5fe5b64ca166704b746a9e8afcd385e36b3f569a5691401bf652d57b3748
     restart: unless-stopped

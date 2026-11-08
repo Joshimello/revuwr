@@ -25,4 +25,5 @@ yarn-error.log*
 
 .data/
 revuwr-data*.tar.gz
+revuwr-????-??-??.zip
 pb_schema.json

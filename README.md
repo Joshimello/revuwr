@@ -32,6 +32,20 @@ For a schema change, generate and commit a migration with `cd packages/db && bun
 
 ## Backup, restore, and cutover
 
+Enable automatic backups with `COMPOSE_PROFILES=backup` and the `BACKUP_S3_*` settings in `.env`, then run `docker compose up -d --wait`. For Cloudflare R2, set `BACKUP_S3_ENDPOINT` to the account's S3 API endpoint and `BACKUP_S3_REGION=auto`. For AWS S3, leave the endpoint blank and set the bucket's region. Give the backup credentials permission to upload, list, and delete objects in the private backup bucket. Multipart uploads also need permission to abort an upload.
+
+The backup service runs on startup and daily at 00:00 UTC. It snapshots the live SQLite database and archives the uploads referenced by that snapshot in `revuwr/sqlite/revuwr-YYYY-MM-DD.zip`. Each run replaces that day's archive. After a successful upload, it deletes older daily archives under its configured prefix. `BACKUP_RETENTION_DAYS` defaults to 30 UTC calendar days. Use a separate prefix for each deployment sharing a bucket. Follow progress with `docker compose logs -f backup`.
+
+For a manual run, use `docker compose run --rm -T backup node /app/packages/db/backup.mjs --once`. To rehearse a restore, download the ZIP to a secure location and extract it. From the Compose directory, replace `/secure/extracted-backup` with the extracted directory and use a fresh Compose project name:
+
+```sh
+tar -C /secure/extracted-backup -cf - revuwr.sqlite uploads | \
+  COMPOSE_PROFILES= docker compose -p revuwr-restore run --rm -T --no-deps admin tar -C /data -xf -
+COMPOSE_PROFILES= docker compose -p revuwr-restore up -d --wait admin platform
+```
+
+To replace a live volume, stop both apps and the backup service first, and retain the current volume until the restored stack is verified.
+
 Stop both apps before archiving the complete data volume. Restart them after the archive is written. Archive the TLS volume separately and protect it as private key material.
 
 ```sh
