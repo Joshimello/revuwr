@@ -21,6 +21,7 @@ import {
 } from '@repo/db/auth';
 import { addFileGroup, commitFiles, deleteFileBytes, removeFile, stageFiles } from '@repo/db/files';
 import { PUBLIC_PLATFORM_URL } from '$app/env/public';
+import { copyEvent } from '$lib/server/copy-event';
 import { eq } from 'drizzle-orm';
 
 const resources = new Set<Resource>([
@@ -135,6 +136,10 @@ const handle: RequestHandler = async ({ params, request, locals, url, cookies })
 							return { count: drafts.length };
 						})
 					);
+				case 'copy-event':
+					if (typeof input?.id !== 'string' || typeof input.name !== 'string' || !input.name.trim())
+						error(400, 'A source event and name are required');
+					return json(copyEvent(input.id, input.name.trim()));
 				case 'replace-colleges':
 					if (
 						!Array.isArray(input.colleges) ||

@@ -287,6 +287,88 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	expect(outcomes.map((result) => result.type).sort()).toEqual(['failure', 'redirect']);
 });
 
+test('Admin can copy a form and edit the independent questions', async ({ page }) => {
+	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
+	await page.getByLabel('Email').fill('admin@example.test');
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page).toHaveURL(adminOrigin + '/events');
+
+	const controller = await adminWrite(page, 'questions', {
+		type: 'radio',
+		title: 'Choose a track',
+		options: { choices: ['Standard', 'Extended'] },
+		page: 1
+	});
+	const followUp = await adminWrite(page, 'questions', {
+		type: 'longText',
+		title: 'Extended track details',
+		options: { maxLength: 300 },
+		required: true,
+		page: 2,
+		conditional: true,
+		conditionquestion: [controller.id],
+		conditionanswer: { [controller.id]: '1' },
+		count: 9
+	});
+	const terms = [{ title: 'Eligibility', description: 'Read the requirements.' }];
+	const source = await adminWrite(page, 'events', {
+		name: 'Previous semester',
+		description: 'Prior instructions',
+		terms,
+		questions: [controller.id, followUp.id],
+		reprQuestion: controller.id,
+		approvedCount: 3
+	});
+	const applicant = await adminWrite(page, 'users', { username: 'event-copy-fixture' });
+	await adminWrite(page, 'applications', {
+		responder: applicant.id,
+		event: source.id,
+		status: 'submitted'
+	});
+
+	await page.goto(adminOrigin + '/events/new', { waitUntil: 'networkidle' });
+	await page.getByLabel('Source event').selectOption(source.id);
+	await page.getByRole('button', { name: 'Copy form', exact: true }).click();
+	await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}\/settings$/);
+	await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Copy of Previous semester');
+	const copyId = new URL(page.url()).pathname.split('/').at(-2)!;
+	expect(copyId).not.toEqual(source.id);
+	const copyResponse = await page.request.get(adminOrigin + '/api/data/events/' + copyId, {
+		params: { query: JSON.stringify({ include: 'questions' }) }
+	});
+	expect(copyResponse.ok()).toBeTruthy();
+	const copy = await copyResponse.json();
+	const [copiedController, copiedFollowUp] = copy.expand.questions;
+	expect(copy).toMatchObject({
+		status: 'archived',
+		description: 'Prior instructions',
+		terms,
+		approvedCount: 0,
+		reprQuestion: copiedController.id,
+		questions: [copiedController.id, copiedFollowUp.id]
+	});
+	expect(copy.questions).not.toEqual(source.questions);
+	expect(copiedController).toMatchObject({ title: controller.title, page: 1, options: controller.options });
+	expect(copiedFollowUp).toMatchObject({
+		title: followUp.title,
+		page: 2,
+		options: followUp.options,
+		required: true,
+		conditionquestion: [copiedController.id],
+		conditionanswer: { [copiedController.id]: '1' },
+		count: 0
+	});
+	const applications = await page.request.get(adminOrigin + '/api/data/applications', {
+		params: { query: JSON.stringify({ where: { event: copyId } }) }
+	});
+	expect(await applications.json()).toEqual([]);
+
+	await adminWrite(page, 'questions/' + copiedFollowUp.id, { title: 'New track details' }, 'PATCH');
+	const originalQuestion = await page.request.get(adminOrigin + '/api/data/questions/' + followUp.id);
+	expect(await originalQuestion.json()).toMatchObject({ title: followUp.title });
+});
+
 test('Admin Users filters populate and filter after the users load', async ({ page }) => {
 	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
 	await page.getByLabel('Email').fill('admin@example.test');

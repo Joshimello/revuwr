@@ -10,6 +10,8 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as m from '$lib/paraglide/messages.js';
 	import { api } from '$lib/data/client';
+	import type { EventsResponse } from '@repo/db/types';
+	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
 	// Set breadcrumbs for new event page
@@ -35,6 +37,36 @@
 		responseLimit: 1,
 		responsePrefix: ''
 	};
+
+	let sourceEvents: EventsResponse[] = [];
+	let sourceId = '';
+	let isCopying = false;
+
+	onMount(async () => {
+		try {
+			sourceEvents = await api.list<EventsResponse>('events', { sort: '-created' });
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : m.error_occurred());
+		}
+	});
+
+	async function handleCopyEvent() {
+		const source = sourceEvents.find((event) => event.id === sourceId);
+		if (!source || isCopying) return;
+
+		isCopying = true;
+		try {
+			const copy = await api.command<EventsResponse>('copy-event', {
+				id: source.id,
+				name: m.copied_event_name({ name: source.name ?? '' })
+			});
+			await goto(`${PUBLIC_BASE_PATH}/events/${copy.id}/settings`);
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : m.error_occurred());
+		} finally {
+			isCopying = false;
+		}
+	}
 
 	const handleNumberInput = (event: InputEvent) => {
 		const target = event.target as HTMLInputElement;
@@ -63,6 +95,31 @@
 		{m.create_a_new_event()}
 	</h1>
 </div>
+
+{#if sourceEvents.length}
+	<Card.Root class="max-w-3xl">
+		<Card.Header>
+			<Card.Title>{m.copy_existing_form()}</Card.Title>
+			<Card.Description>{m.copy_existing_form_desc()}</Card.Description>
+		</Card.Header>
+		<Card.Content class="flex flex-wrap items-end gap-3">
+			<div class="grid min-w-0 flex-1 gap-3">
+				<Label for="source-event">{m.source_event()}</Label>
+				<select
+					id="source-event"
+					class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+					bind:value={sourceId}
+				>
+					<option value="" disabled>{m.select_source_event()}</option>
+					{#each sourceEvents as source (source.id)}
+						<option value={source.id}>{source.name}</option>
+					{/each}
+				</select>
+			</div>
+			<Button disabled={!sourceId || isCopying} on:click={handleCopyEvent}>{m.copy_form()}</Button>
+		</Card.Content>
+	</Card.Root>
+{/if}
 
 <Card.Root class="max-w-3xl">
 	<Card.Header>
