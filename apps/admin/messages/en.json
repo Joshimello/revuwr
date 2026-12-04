@@ -1,6 +1,4 @@
 {
-	"verified_affiliation": "Verified affiliation",
-	"affiliation_unverified": "Unverified",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 
 	"overview": "Overview",
@@ -24,7 +22,6 @@
 	"event_details_desc": "You may change these details later in the event settings.",
 	"name": "Name",
 	"description": "Description",
-	"target_audience": "Target Audience",
 	"all": "All",
 	"students": "Students",
 	"faculty": "Faculty",

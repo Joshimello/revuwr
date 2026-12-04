@@ -12,7 +12,6 @@
 	export let event: Event;
 	export let user: User;
 	export let disabled = false;
-	export let eligible: boolean;
 	export let size: 'default' | 'sm' | 'lg' = 'lg';
 
 	const notStarted = new Date(event.startDate) > new Date();
@@ -72,16 +71,12 @@
 <Button
 	{size}
 	type="submit"
-	disabled={disabled || isCreating || (!!user && (!canApply || !eligible))}
+	disabled={disabled || isCreating || (!!user && !canApply)}
 	on:click={handleApplyClick}
 	class="w-full"
 >
 	{getButtonText()}
 </Button>
-
-{#if user && !eligible}
-	<p class="mt-2 text-sm text-muted-foreground">{m.error_affiliation_required()}</p>
-{/if}
 
 <Dialog.Root bind:open={termsOpen}>
 	<Dialog.Content>
@@ -108,7 +103,7 @@
 			<Button
 				class="mt-6"
 				size="lg"
-				disabled={isCreating || !canApply || !isAllChecked || !user || !eligible}
+				disabled={isCreating || !canApply || !isAllChecked || !user}
 				on:click={submitApplication}
 			>
 				{#if notStarted && event.beforeStartDate == 'disallow'}

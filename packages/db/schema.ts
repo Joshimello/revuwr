@@ -25,9 +25,6 @@ export const events = sqliteTable('events', {
     .default('active'),
   name: text().notNull().default(''),
   description: text().notNull().default(''),
-  targetAudience: text({ enum: ['all', 'students', 'teachers'] })
-    .notNull()
-    .default('all'),
   moreInfo: text().notNull().default(''),
   startDate: text().notNull().default(''),
   endDate: text().notNull().default(''),
@@ -77,7 +74,6 @@ export const users = sqliteTable(
     occupation: text({ enum: ['student', 'teacher'] })
       .notNull()
       .default('student'),
-    verifiedAffiliation: text({ enum: ['student', 'teacher'] }),
     department: text().notNull().default(''),
     dept: text().notNull().default(''),
     year: text().notNull().default(''),

@@ -1,5 +1,4 @@
 {
-	"error_affiliation_required": "This event requires a verified affiliation. Contact the event organizer.",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"application_name": "Application Name",
 	"tabs_active": "Active",

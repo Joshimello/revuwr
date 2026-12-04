@@ -1,6 +1,4 @@
 import { base } from '$lib/base-path';
-import { canApplyToAudience } from '$lib/server/event-eligibility';
-import { m } from '$lib/paraglide/messages';
 import { DataError, deleteRecord, getRecord, saveRecord, transaction } from '@repo/db';
 import {
 	addFileGroup,
@@ -361,10 +359,6 @@ export const actions: Actions = {
 
 				if (application.expand?.event.status != 'active') {
 					return fail(400, { message: 'Event has been archived' });
-				}
-
-				if (!canApplyToAudience(application.expand.event.targetAudience, user.id)) {
-					return fail(403, { message: m.error_affiliation_required() });
 				}
 
 				if (!application.expand?.response) {

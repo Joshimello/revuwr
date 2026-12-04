@@ -9,12 +9,11 @@ import {
 
 export type EventSettings = Omit<
 	EventsResponse,
-	'startDate' | 'endDate' | 'status' | 'targetAudience' | 'beforeStartDate' | 'afterStartDate'
+	'startDate' | 'endDate' | 'status' | 'beforeStartDate' | 'afterStartDate'
 > & {
 	startDate: Date | null;
 	endDate: Date | null;
 	status: string;
-	targetAudience: string;
 	beforeStartDate: string;
 	afterStartDate: string;
 };

@@ -1,6 +1,4 @@
 {
-	"verified_affiliation": "已驗證身分",
-	"affiliation_unverified": "未驗證",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 
 	"overview": "概覽",
@@ -24,7 +22,6 @@
 	"event_details_desc": "您可以在活動設定中稍後變更這些詳細資料。",
 	"name": "名稱",
 	"description": "活動敘述",
-	"target_audience": "目標受眾",
 	"all": "所有人",
 	"students": "學生",
 	"faculty": "教職員",

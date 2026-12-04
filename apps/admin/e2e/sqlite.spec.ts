@@ -47,16 +47,17 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	const tag = Date.now().toString();
 	await admin.goto(adminOrigin + '/events/new', { waitUntil: 'networkidle' });
 	await admin.locator('#name').fill('SQLite smoke ' + tag);
-	const audience = admin.getByRole('combobox').first();
-	await audience.click();
-	await admin.getByRole('option', { name: 'Students', exact: true }).click();
-	await expect(audience).toHaveText('Students');
+	await expect(admin.getByText('Target Audience', { exact: true })).toHaveCount(0);
 	await admin.getByRole('button', { name: 'Pick a date' }).click();
 	await expect(admin.getByRole('grid').first()).toBeVisible();
 	await admin.keyboard.press('Escape');
 	await admin.getByRole('button', { name: 'Create Event', exact: true }).click();
 	await expect(admin).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
 	const eventId = new URL(admin.url()).pathname.split('/').at(-1)!;
+
+	await admin.goto(adminOrigin + '/events/' + eventId + '/settings');
+	await expect(admin.getByLabel('Name', { exact: true })).toHaveValue('SQLite smoke ' + tag);
+	await expect(admin.getByText('Target Audience', { exact: true })).toHaveCount(0);
 
 	const question = await adminWrite(admin, 'questions', {
 		title: 'Portfolio',
@@ -120,24 +121,16 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	expect(settings?.status()).toBe(200);
 	await expect(applicant.getByRole('heading', { name: 'Settings' })).toBeVisible();
 
-	const attemptedSelfVerification = await applicant.request.patch(
-		platformOrigin + '/api/data/users/' + applicantUser.id,
-		{
-			data: { occupation: 'student', verifiedAffiliation: 'student' },
-			headers: { origin: platformOrigin }
-		}
-	);
-	expect(attemptedSelfVerification.ok()).toBeTruthy();
-	expect((await attemptedSelfVerification.json()).verifiedAffiliation).toBeNull();
-	const restrictedUrl = platformOrigin + '/create/' + eventId;
-	const ineligible = await applicant.request.post(restrictedUrl, {
+	const createUrl = platformOrigin + '/create/' + eventId;
+	const guest = await browser.newContext();
+	const anonymousCreate = await guest.request.post(createUrl, {
 		form: {},
 		headers: { origin: platformOrigin, accept: 'application/json' }
 	});
-	expect((await ineligible.json()).status).toBe(403);
-	await adminWrite(admin, 'users/' + applicantUser.id, { verifiedAffiliation: 'student' }, 'PATCH');
+	expect((await anonymousCreate.json()).status).toBe(401);
+	await guest.close();
 
-	await applicant.goto(platformOrigin + '/create/' + eventId, { waitUntil: 'networkidle' });
+	await applicant.goto(createUrl, { waitUntil: 'networkidle' });
 	await applicant.getByRole('button', { name: /Apply now/ }).click();
 	await expect(applicant).toHaveURL(/\/application\/[\w-]+$/);
 	const applicationUrl = applicant.url();
@@ -145,19 +138,11 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 
 	const internalNote = 'PRIVATE_AUDIT_NOTE_' + tag;
 	await adminWrite(admin, 'applications/' + applicationId, { adminNote: internalNote }, 'PATCH');
-	for (const url of [platformOrigin + '/', restrictedUrl, applicationUrl]) {
+	for (const url of [platformOrigin + '/', createUrl, applicationUrl]) {
 		const pageResponse = await applicant.request.get(url);
 		expect(pageResponse.ok()).toBeTruthy();
 		expect(await pageResponse.text()).not.toContain(internalNote);
 	}
-	await adminWrite(admin, 'users/' + applicantUser.id, { verifiedAffiliation: 'teacher' }, 'PATCH');
-	const ineligibleSubmit = await applicant.request.post(applicationUrl + '?/submit', {
-		form: {},
-		headers: { origin: platformOrigin, accept: 'application/json' }
-	});
-	expect((await ineligibleSubmit.json()).status).toBe(403);
-	await adminWrite(admin, 'users/' + applicantUser.id, { verifiedAffiliation: 'student' }, 'PATCH');
-
 	const otherApplicationUrl = platformOrigin + '/application/' + otherApplication.id;
 	expect((await applicant.request.get(otherApplicationUrl)).status()).toBe(403);
 	const otherWrite = await applicant.request.post(otherApplicationUrl + '?/submit', {
@@ -319,6 +304,14 @@ test('Admin Users filters populate and filter after the users load', async ({ pa
 	const secondRow = page.getByRole('row').filter({ hasText: secondUser });
 	await expect(firstRow).toBeVisible();
 	await expect(secondRow).toBeVisible();
+
+	await firstRow.locator('button[aria-haspopup="menu"]').click();
+	await page.getByRole('menuitem', { name: 'Quick Edit' }).click();
+	const quickEdit = page.getByRole('dialog');
+	await expect(quickEdit.getByLabel('Occupation')).toHaveValue('student');
+	await expect(quickEdit.getByText('Verified affiliation', { exact: true })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(quickEdit).toBeHidden();
 
 	for (const [label, value] of [
 		['Occupation', 'student'],

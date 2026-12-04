@@ -175,37 +175,6 @@
 				/>
 			</div>
 			<div class="grid gap-3">
-				<Label for="targetAudience">
-					{m.target_audience()}
-				</Label>
-				<Select.Root
-					selected={[
-						{ label: m.all(), value: 'all' },
-						{ label: m.students(), value: 'students' },
-						{ label: m.faculty(), value: 'teachers' }
-					].find((v) => v.value === settings.targetAudience) || { label: m.all(), value: 'all' }}
-					onSelectedChange={(v) => {
-						settings.targetAudience = v?.value || 'all';
-						handleChange();
-					}}
-				>
-					<Select.Trigger class="w-72">
-						<Select.Value />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all">
-							{m.all()}
-						</Select.Item>
-						<Select.Item value="students">
-							{m.students()}
-						</Select.Item>
-						<Select.Item value="teachers">
-							{m.faculty()}
-						</Select.Item>
-					</Select.Content>
-				</Select.Root>
-			</div>
-			<div class="grid gap-3">
 				<Label for="posterImage">
 					{m.poster_image()}
 				</Label>

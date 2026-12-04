@@ -2,6 +2,8 @@
 
 Revuwr runs event applications and reviews. Admin and Platform use the same SQLite database and upload directory.
 
+Any signed-in applicant can apply to an open event, subject to its application limit.
+
 ## Local development
 
 Use Bun 1.4.4 and Node 24.7 or later in the Node 24 release line. From the repo root:
@@ -62,5 +64,3 @@ docker compose -p revuwr-restore up -d --wait admin platform
 ```
 
 A fresh volume starts empty. For the one-time PocketBase cutover, archive its database and uploads, import the final snapshot, and verify both public origins, live NTHU sign-in, submissions, reviews, and exports before reopening writes. Keep the old deployment and its data through the rollback window. If the new stack has accepted production writes, preserve its volume and reconcile those records before switching traffic back.
-
-For an event limited to students or faculty, set each eligible applicant’s **Verified affiliation** under Admin → Users → Quick edit. Existing self-reported occupations do not establish eligibility.

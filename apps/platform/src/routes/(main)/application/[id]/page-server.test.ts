@@ -53,8 +53,7 @@ function application(
 			event: {
 				id: 'event-id',
 				name: 'Test event',
-				status: 'active',
-				targetAudience: 'all'
+				status: 'active'
 			},
 			response: applicationAnswers
 		}

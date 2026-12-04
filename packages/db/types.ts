@@ -79,12 +79,6 @@ export enum EventsStatusOptions {
   'archived' = 'archived'
 }
 
-export enum EventsTargetAudienceOptions {
-  'all' = 'all',
-  'students' = 'students',
-  'teachers' = 'teachers'
-}
-
 export enum EventsBeforeStartDateOptions {
   'disallow' = 'disallow',
   'allow' = 'allow'
@@ -112,7 +106,6 @@ export type EventsRecord<Tterms = unknown> = {
   responsePrefix?: string;
   startDate?: IsoDateString;
   status?: EventsStatusOptions;
-  targetAudience?: EventsTargetAudienceOptions;
   terms?: null | Tterms;
   updated: IsoAutoDateString;
 };
@@ -191,7 +184,6 @@ export type UsersRecord = {
   name?: string;
   nameEn?: string;
   occupation?: UsersOccupationOptions;
-  verifiedAffiliation?: 'student' | 'teacher' | null;
   phone?: string;
   updated: IsoAutoDateString;
   username: string;
