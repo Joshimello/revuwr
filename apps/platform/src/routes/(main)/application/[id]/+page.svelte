@@ -71,26 +71,25 @@
 		.map((answer, index) => ({ answer, index }))
 		.filter(({ answer }) => answer.expand?.question?.page === currentPage);
 
-	$: sections = (() => {
-		const seen = new Set<number>();
-		const result: Array<{ page: number; firstIndex: number }> = [];
-		for (let i = 0; i < $answers.length; i++) {
-			const page = $answers[i]?.expand?.question?.page;
-			if (page !== undefined && page !== null && !seen.has(page)) {
-				seen.add(page);
-				result.push({ page, firstIndex: i });
-			}
-		}
-		return result.sort((a, b) => a.page - b.page);
-	})();
+	function groupQuestions(responses: ExpandedResponse[]) {
+		const groups = new Map<
+			number,
+			{ page: number; firstIndex: number; questions: { answer: ExpandedResponse; index: number }[] }
+		>();
 
-	$: questionsBySection = sections.map(({ page, firstIndex }) => ({
-		page,
-		firstIndex,
-		questions: $answers
-			.map((answer, index) => ({ answer, index }))
-			.filter(({ answer }) => answer.expand?.question?.page === page)
-	}));
+		for (const [index, answer] of responses.entries()) {
+			const page = answer.expand?.question?.page;
+			if (page == null) continue;
+
+			const section = groups.get(page) ?? { page, firstIndex: index, questions: [] };
+			section.questions.push({ answer, index });
+			groups.set(page, section);
+		}
+
+		return [...groups.values()].sort((a, b) => a.page - b.page);
+	}
+
+	$: sections = groupQuestions(data.application.expand?.response ?? []);
 
 	$: isAtFirst = $currentIndex <= 0;
 	$: isAtLast = $currentIndex >= $answers.length - 1;
@@ -288,7 +287,7 @@
 								<Sheet.Title>All Questions</Sheet.Title>
 							</Sheet.Header>
 							<div class="flex-1 overflow-y-auto">
-								{#each questionsBySection as { page, questions } (page)}
+								{#each sections as { page, questions } (page)}
 									<div class="border-b last:border-b-0">
 										<div class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
 											Section {page}

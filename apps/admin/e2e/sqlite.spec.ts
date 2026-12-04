@@ -133,8 +133,20 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	await applicant.goto(createUrl, { waitUntil: 'networkidle' });
 	await applicant.getByRole('button', { name: /Apply now/ }).click();
 	await expect(applicant).toHaveURL(/\/application\/[\w-]+$/);
+	await applicant.waitForLoadState('networkidle');
 	const applicationUrl = applicant.url();
 	const applicationId = new URL(applicationUrl).pathname.split('/').at(-1)!;
+
+	const allQuestions = applicant.getByRole('button', { name: 'All questions', exact: true });
+	const questionPanel = applicant.getByRole('dialog', { name: 'All Questions', exact: true });
+	await allQuestions.click();
+	await expect(questionPanel.getByRole('button', { name: 'Portfolio attachment' })).toBeVisible();
+	await questionPanel.getByRole('button', { name: 'Close' }).click();
+	await applicant.reload({ waitUntil: 'networkidle' });
+	await allQuestions.click();
+	await questionPanel.getByRole('button', { name: 'Portfolio attachment' }).click();
+	await expect(questionPanel).toBeHidden();
+	await expect(applicant.locator('input[type=file]')).toBeAttached();
 
 	const internalNote = 'PRIVATE_AUDIT_NOTE_' + tag;
 	await adminWrite(admin, 'applications/' + applicationId, { adminNote: internalNote }, 'PATCH');
