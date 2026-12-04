@@ -410,6 +410,7 @@ test('Admin can set activity dates that Platform enforces on save and submit', a
 
 	const applicant = await browser.newPage();
 	await applicantLogin(applicant, /\/(onboard)?$/);
+	await applicant.waitForLoadState('networkidle');
 	if (new URL(applicant.url()).pathname === '/onboard') {
 		const onboarding = await applicant.request.post(platformOrigin + '/onboard', {
 			form: { language: 'en', occupation: 'student' },
