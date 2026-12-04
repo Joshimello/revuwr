@@ -2,6 +2,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
@@ -12,6 +13,7 @@
 		getActivityRowNumberLabel,
 		isActivityOptionsV2,
 		type ActivityFieldDefinition,
+		type ActivityDateLimits,
 		type ActivityFieldType,
 		type ActivityPreset,
 		type ActivityQuestionOptionsV2
@@ -20,7 +22,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
-	type LegacyOptions = {
+	type LegacyOptions = ActivityDateLimits & {
 		isControlCount?: boolean;
 		minCount?: number;
 		maxCount?: number;
@@ -70,7 +72,11 @@
 
 	function changePreset(preset: ActivityPreset) {
 		if (hasAnswers || v2?.preset === preset) return;
-		options = createActivityPreset(preset);
+		options = {
+			...createActivityPreset(preset),
+			minDate: options?.minDate,
+			maxDate: options?.maxDate
+		};
 	}
 
 	function upgradeLegacy() {
@@ -82,7 +88,11 @@
 		upgraded.isControlCount = Boolean(options.isControlCount);
 		upgraded.minCount = Number(options.minCount) || 0;
 		upgraded.maxCount = Number(options.maxCount) || 0;
-		options = upgraded;
+		options = { ...upgraded, minDate: options.minDate, maxDate: options.maxDate };
+	}
+
+	function updateDateLimit(key: 'minDate' | 'maxDate', value: string) {
+		options = { ...options, [key]: value || undefined };
 	}
 
 	function updateFields(fields: ActivityFieldDefinition[]) {
@@ -158,6 +168,33 @@
 		if (input.value === '') options = { ...v2, [key]: 0 };
 	}
 </script>
+
+{#if isEditing}
+	<fieldset class="mb-4 space-y-2">
+		<legend class="text-sm font-medium">{m.activity_date_limits()}</legend>
+		<div class="grid gap-3 sm:grid-cols-2">
+			<div class="grid gap-2">
+				<Label for="activity-min-date-{questionId}">{m.activity_min_date()}</Label>
+				<Input
+					id="activity-min-date-{questionId}"
+					type="date"
+					value={options?.minDate ?? ''}
+					on:input={(event) => updateDateLimit('minDate', event.currentTarget.value)}
+				/>
+			</div>
+			<div class="grid gap-2">
+				<Label for="activity-max-date-{questionId}">{m.activity_max_date()}</Label>
+				<Input
+					id="activity-max-date-{questionId}"
+					type="date"
+					value={options?.maxDate ?? ''}
+					on:input={(event) => updateDateLimit('maxDate', event.currentTarget.value)}
+				/>
+			</div>
+		</div>
+		<p class="text-xs text-muted-foreground">{m.activity_date_limits_desc()}</p>
+	</fieldset>
+{/if}
 
 {#if v2}
 	<div class="space-y-4">

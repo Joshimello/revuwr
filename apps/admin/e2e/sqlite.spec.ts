@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
+import { createActivityPreset } from '@repo/form-schema';
 import { adminOrigin, platformOrigin } from '../playwright.config';
 
 async function adminWrite(page: Page, path: string, data: unknown, method = 'POST') {
@@ -12,13 +13,15 @@ async function adminWrite(page: Page, path: string, data: unknown, method = 'POS
 	return response.json();
 }
 
-async function applicantLogin(page: Page, expectedPath = '/') {
+async function applicantLogin(page: Page, expectedPath: string | RegExp = '/') {
 	const start = await page.request.get(platformOrigin + '/api/auth/signin', { maxRedirects: 0 });
 	const callback = new URL(start.headers().location, platformOrigin);
 	expect(callback.origin).toBe(platformOrigin);
 	expect(callback.pathname).toBe('/api/auth/callback/local');
 	await page.goto(callback.href);
-	await expect(page).toHaveURL(platformOrigin + expectedPath);
+	await expect(page).toHaveURL(
+		typeof expectedPath === 'string' ? platformOrigin + expectedPath : expectedPath
+	);
 }
 
 test('Admin, applicants, and reviewers share the SQLite database', async ({ browser }) => {
@@ -37,6 +40,7 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	await admin.getByRole('menuitem', { name: 'zh-tw' }).click();
 	await expect(admin).toHaveURL(adminOrigin + '/zh-tw/events');
 	await expect(admin.locator('html')).toHaveAttribute('lang', 'zh-tw');
+	await admin.waitForLoadState('networkidle');
 	await admin.locator('nav a[href="/users"]').click();
 	await expect(admin).toHaveURL(adminOrigin + '/zh-tw/users');
 	await admin.waitForLoadState('networkidle');
@@ -367,6 +371,84 @@ test('Admin can copy a form and edit the independent questions', async ({ page }
 	await adminWrite(page, 'questions/' + copiedFollowUp.id, { title: 'New track details' }, 'PATCH');
 	const originalQuestion = await page.request.get(adminOrigin + '/api/data/questions/' + followUp.id);
 	expect(await originalQuestion.json()).toMatchObject({ title: followUp.title });
+});
+
+test('Admin can set activity dates that Platform enforces on save and submit', async ({
+	browser,
+	page
+}) => {
+	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
+	await page.getByLabel('Email').fill('admin@example.test');
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page).toHaveURL(adminOrigin + '/events');
+
+	const planning = await adminWrite(page, 'questions', {
+		type: 'activity',
+		title: 'Date-bounded activity plan',
+		required: true,
+		page: 1,
+		options: createActivityPreset('staff-plan')
+	});
+	const event = await adminWrite(page, 'events', {
+		name: 'Activity date limits',
+		startDate: new Date(Date.now() - 60_000).toISOString(),
+		endDate: new Date().toISOString(),
+		responseLimit: 1,
+		questions: [planning.id]
+	});
+	await page.goto(adminOrigin + '/events/' + event.id + '/questions', { waitUntil: 'networkidle' });
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	const first = page.getByLabel('Earliest activity date');
+	const last = page.getByLabel('Latest activity date');
+	await expect(first).toHaveValue('');
+	await expect(last).toHaveValue('');
+	await first.fill('2027-02-01');
+	await last.fill('2027-05-10');
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(first).toBeHidden();
+
+	const applicant = await browser.newPage();
+	await applicantLogin(applicant, /\/(onboard)?$/);
+	if (new URL(applicant.url()).pathname === '/onboard') {
+		const onboarding = await applicant.request.post(platformOrigin + '/onboard', {
+			form: { language: 'en', occupation: 'student' },
+			headers: { origin: platformOrigin, accept: 'application/json' }
+		});
+		expect((await onboarding.json()).type).toBe('redirect');
+	}
+	await applicant.goto(platformOrigin + '/create/' + event.id, { waitUntil: 'networkidle' });
+	await applicant.getByRole('button', { name: /Apply now/ }).click();
+	await expect(applicant).toHaveURL(/\/application\/[0-9a-f-]{36}$/);
+	await applicant.waitForLoadState('networkidle');
+	await applicant.getByRole('button', { name: 'Add an activity session' }).click();
+	const dialog = applicant.getByRole('dialog');
+	const date = dialog.locator('#activity-date');
+	const add = dialog.getByRole('button', { name: 'Add session', exact: true });
+	await expect(date).toHaveAttribute('min', '2027-02-01');
+	await expect(date).toHaveAttribute('max', '2027-05-10');
+	await dialog.getByLabel(/Implementation method/).fill('Workshop');
+	await dialog.getByLabel(/Content/).fill('Practice');
+	await date.fill('2027-01-31');
+	await expect(add).toBeDisabled();
+	await expect(dialog.getByText('Activity date must be on or after 2027-02-01')).toBeVisible();
+
+	const answerId = await applicant
+		.locator('#updateAnswerForm input[name=answerId]')
+		.getAttribute('value');
+	const response = await applicant.request.post(applicant.url() + '?/updateAnswer', {
+		form: {
+			answerId: answerId!,
+			answer: JSON.stringify([{ date: '2027-05-11', method: 'Workshop', content: 'Practice' }])
+		},
+		headers: { origin: platformOrigin, accept: 'application/json' }
+	});
+	expect((await response.json()).status).toBe(422);
+	await date.fill('2027-05-10');
+	await add.click();
+	await expect(dialog).toBeHidden();
+	await applicant.getByRole('button', { name: 'Submit Application', exact: true }).click();
+	await expect(applicant).toHaveURL(platformOrigin + '/');
 });
 
 test('Admin Users filters populate and filter after the users load', async ({ page }) => {

@@ -154,6 +154,12 @@
 	"activity_schema_reserved_id": "Activity column IDs cannot use the reserved session key.",
 	"activity_schema_custom_label": "Custom activity columns need a label.",
 	"activity_schema_dropdown_choice": "Dropdown activity columns need at least one choice.",
+	"activity_date_limits": "Allowed activity dates",
+	"activity_min_date": "Earliest activity date",
+	"activity_max_date": "Latest activity date",
+	"activity_date_limits_desc": "Both dates are optional and inclusive. Leave a date blank for no limit on that side.",
+	"activity_date_invalid": "Enter valid activity dates.",
+	"activity_date_order": "The earliest activity date must be on or before the latest activity date.",
 
 	"no_responses_yet": "No responses yet.",
 	"responder": "Responder",

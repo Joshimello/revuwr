@@ -9,6 +9,7 @@
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import type { QuestionsResponse } from '@repo/db/types';
 	import {
+		getActivityDateLimits,
 		getActivityDisplayValue,
 		getActivityFieldLabel,
 		getActivityRowNumberLabel,
@@ -27,6 +28,7 @@
 	export let value: ActivityAnswerRowV2[];
 
 	$: fields = options.fields.filter((field) => field.enabled);
+	$: dateLimits = getActivityDateLimits(options);
 	let locale: 'en' | 'zh-tw';
 	$: locale = getLocale() === 'zh' ? 'zh-tw' : 'en';
 
@@ -242,6 +244,8 @@
 									<Input
 										id={`activity-${field.id}`}
 										type={field.type === 'date' ? 'date' : 'text'}
+										min={field.type === 'date' ? dateLimits.minDate : undefined}
+										max={field.type === 'date' ? dateLimits.maxDate : undefined}
 										value={String(newActivity[field.id] ?? '')}
 										on:input={(event) => setField(field.id, event.currentTarget.value)}
 									/>

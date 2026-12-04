@@ -74,6 +74,17 @@ describe('validateAnswer', () => {
 		expect(validateAnswer(question(type, { options }), response).valid).toBe(false);
 	});
 
+	it('validates date limits on legacy activities only when configured', () => {
+		const unrestricted = question('activity');
+		const restricted = question('activity', { options: { minDate: '2027-02-01' } });
+		const early = [{ date: '2027-01-31', topic: 'Test activity' }];
+		expect(validateAnswer(unrestricted, early).valid).toBe(true);
+		expect(validateAnswer(restricted, early).code).toBe('date_before_minimum');
+		expect(validateAnswer(restricted, [{ date: '2027-02-01', topic: 'Test activity' }]).valid).toBe(
+			true
+		);
+	});
+
 	it('accepts empty optional responses', () => {
 		for (const type of [
 			'shortText',

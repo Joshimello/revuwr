@@ -154,6 +154,12 @@
 	"activity_schema_reserved_id": "活動欄位 ID 不得使用保留的場次鍵值。",
 	"activity_schema_custom_label": "自訂活動欄位必須填寫名稱。",
 	"activity_schema_dropdown_choice": "下拉選單活動欄位至少需要一個選項。",
+	"activity_date_limits": "允許的活動日期",
+	"activity_min_date": "最早活動日期",
+	"activity_max_date": "最晚活動日期",
+	"activity_date_limits_desc": "兩個日期皆可留空，且包含所選日期。留空的一側不限制日期。",
+	"activity_date_invalid": "請輸入有效的活動日期。",
+	"activity_date_order": "最早活動日期不得晚於最晚活動日期。",
 
 	"no_responses_yet": "尚無回覆。",
 	"responder": "回覆者",

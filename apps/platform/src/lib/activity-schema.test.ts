@@ -7,6 +7,7 @@ import {
 	isActivityOptionsV2,
 	normalizeActivityAnswer,
 	validateActivityAnswer,
+	validateActivityDateLimits,
 	validateActivitySchema
 } from '@repo/form-schema';
 import { describe, expect, it } from 'vitest';
@@ -88,6 +89,35 @@ describe('activity field schema', () => {
 		);
 		expect(validateActivityAnswer(scheduled, [{ ...row, form: 'hybrid' }], true).error?.code).toBe(
 			'invalid_choice'
+		);
+	});
+
+	it('supports optional inclusive activity dates and rejects invalid date settings', () => {
+		const options = createActivityPreset('staff-plan');
+		const activity = (date: string) => [{ date, method: 'Workshop', content: 'Practice' }];
+		const minDate = '2027-02-01';
+		const maxDate = '2027-05-10';
+		const bounded = { ...options, minDate, maxDate };
+
+		expect(validateActivityDateLimits(options)).toBeNull();
+		expect(validateActivityDateLimits(bounded)).toBeNull();
+		expect(validateActivityDateLimits({ minDate: '2027-02-29' })).toBeTruthy();
+		expect(validateActivityDateLimits({ minDate: maxDate, maxDate: minDate })).toBeTruthy();
+		expect(validateActivityAnswer(options, activity('2027-01-31'), true).valid).toBe(true);
+		expect(validateActivityAnswer(options, activity('2027-05-11'), true).valid).toBe(true);
+		expect(validateActivityAnswer(bounded, activity(minDate), true).valid).toBe(true);
+		expect(validateActivityAnswer(bounded, activity(maxDate), true).valid).toBe(true);
+		expect(validateActivityAnswer(bounded, activity('2027-01-31'), true).error?.code).toBe(
+			'date_before_minimum'
+		);
+		expect(validateActivityAnswer(bounded, activity('2027-05-11'), true).error?.code).toBe(
+			'date_after_maximum'
+		);
+		expect(validateActivityAnswer({ ...options, minDate }, activity('2028-01-01'), true).valid).toBe(
+			true
+		);
+		expect(validateActivityAnswer({ ...options, maxDate }, activity('2026-01-01'), true).valid).toBe(
+			true
 		);
 	});
 

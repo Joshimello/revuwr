@@ -10,6 +10,7 @@ import {
 	isActivityOptionsV2,
 	isMemberOptionsV2,
 	memberStructureFingerprint,
+	validateActivityDateLimits,
 	validateActivitySchema,
 	validateMemberSchema,
 	type ActivityQuestionOptionsV2,
@@ -39,7 +40,10 @@ const localizeQuestionSchemaError = (error: string) => {
 		'Activity column IDs must be unique.': m.activity_schema_unique_ids,
 		'Activity column IDs cannot use the reserved session key.': m.activity_schema_reserved_id,
 		'Custom activity columns need a label.': m.activity_schema_custom_label,
-		'Dropdown activity columns need at least one choice.': m.activity_schema_dropdown_choice
+		'Dropdown activity columns need at least one choice.': m.activity_schema_dropdown_choice,
+		'Enter valid activity dates.': m.activity_date_invalid,
+		'The earliest activity date must be on or before the latest activity date.':
+			m.activity_date_order
 	};
 
 	return messages[error]?.() ?? error;
@@ -290,10 +294,10 @@ export const saveQuestion = (question: QuestionsResponse) => {
 		(async () => {
 			try {
 				if (question.type === 'activity') {
-					if (isActivityOptionsV2(question.options)) {
-						const schemaError = validateActivitySchema(question.options);
-						if (schemaError) throw new Error(localizeQuestionSchemaError(schemaError));
-					}
+					const schemaError = isActivityOptionsV2(question.options)
+						? validateActivitySchema(question.options)
+						: validateActivityDateLimits(question.options);
+					if (schemaError) throw new Error(localizeQuestionSchemaError(schemaError));
 					const [stored, answers] = await Promise.all([
 						api.read<QuestionsResponse>('questions', question.id),
 						api.page('answers', 1, 1, {

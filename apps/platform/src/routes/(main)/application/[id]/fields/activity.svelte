@@ -8,9 +8,10 @@
 	import * as Table from '$lib/components/ui/table';
 	import { m } from '$lib/paraglide/messages.js';
 	import type { QuestionsResponse } from '@repo/db/types';
+	import { parseDate } from '@internationalized/date';
 	import { CirclePlus, Edit, Trash } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import { isActivityOptionsV2 } from '@repo/form-schema';
+	import { getActivityDateLimits, isActivityOptionsV2, validateActivityDate } from '@repo/form-schema';
 	import ActivityV2 from './activity-v2.svelte';
 	import ActivityTimeSelect from './activity-time-select.svelte';
 	import { formatActivityTime } from './activity-time';
@@ -22,6 +23,7 @@
 		maxCount: number;
 	};
 	$: v2Options = isActivityOptionsV2(question.options) ? question.options : null;
+	$: dateLimits = getActivityDateLimits(question.options);
 	let v2Component: { checkValid: () => [boolean, string] } | undefined;
 
 	export let disabled = false;
@@ -70,6 +72,9 @@
 
 	let open = false;
 	let editIndex = -1;
+	$: dateError = newActivity.date && (dateLimits.minDate || dateLimits.maxDate)
+		? validateActivityDate(newActivity.date, dateLimits).error?.message
+		: undefined;
 
 	// Time validation
 	$: isTimeValid = () => {
@@ -80,6 +85,7 @@
 	};
 
 	const handleAdd = () => {
+		if (dateError) return;
 		open = false;
 		if (editIndex >= 0) {
 			// Editing existing activity
@@ -107,6 +113,20 @@
 		open = true;
 	};
 </script>
+
+{#if dateLimits.minDate && dateLimits.maxDate}
+	<p class="mb-2 text-sm text-muted-foreground">
+		{m.activity_date_between({ first: dateLimits.minDate, last: dateLimits.maxDate })}
+	</p>
+{:else if dateLimits.minDate}
+	<p class="mb-2 text-sm text-muted-foreground">
+		{m.activity_date_from({ date: dateLimits.minDate })}
+	</p>
+{:else if dateLimits.maxDate}
+	<p class="mb-2 text-sm text-muted-foreground">
+		{m.activity_date_through({ date: dateLimits.maxDate })}
+	</p>
+{/if}
 
 {#if v2Options}
 	<ActivityV2
@@ -207,10 +227,15 @@
 						<div class="">
 							<Label for="date">{m.activity_date()}</Label>
 							<DatePicker
+								minValue={dateLimits.minDate ? parseDate(dateLimits.minDate) : undefined}
+								maxValue={dateLimits.maxDate ? parseDate(dateLimits.maxDate) : undefined}
 								onValueChange={(v) => {
 									newActivity.date = v?.toString() ?? '';
 								}}
 							/>
+							{#if dateError}
+								<p class="text-sm text-destructive">{dateError}</p>
+							{/if}
 						</div>
 						<div class="">
 							<Label>
@@ -261,7 +286,7 @@
 								newActivity.topic,
 								newActivity.form,
 								newActivity.location
-							].some((i) => i === '') || !isTimeValid()}
+							].some((i) => i === '') || !isTimeValid() || Boolean(dateError)}
 						>
 							{editIndex >= 0
 								? m.activity_update_session_button()

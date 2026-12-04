@@ -3,11 +3,13 @@ import type { QuestionsResponse } from '@repo/db/types';
 import { shouldShowConditionalQuestion } from './conditional-utils';
 import type { ExpandedResponse } from './types';
 import {
+	getActivityDateLimits,
 	isActivityOptionsV2,
 	isMemberOptionsV2,
 	normalizeActivityAnswer,
 	normalizeMemberAnswer,
 	validateActivityAnswer,
+	validateActivityDate,
 	validateMemberAnswer
 } from '@repo/form-schema';
 
@@ -460,7 +462,7 @@ export function validateAnswer(
 						);
 			}
 			return validateCountedArray(question, response, 'member');
-		case 'activity':
+		case 'activity': {
 			if (isActivityOptionsV2(question.options)) {
 				const result = validateActivityAnswer(question.options, response, question.required);
 				return result.valid
@@ -470,7 +472,16 @@ export function validateAnswer(
 							result.error?.message ?? 'Invalid activity'
 						);
 			}
-			return validateCountedArray(question, response, 'activity');
+			const result = validateCountedArray(question, response, 'activity');
+			if (!result.valid || !Array.isArray(response)) return result;
+			const limits = getActivityDateLimits(question.options);
+			if (!limits.minDate && !limits.maxDate) return result;
+			for (const row of response) {
+				const date = validateActivityDate(isRecord(row) ? row.date : undefined, limits);
+				if (date.error) return invalid(date.error.code, date.error.message);
+			}
+			return result;
+		}
 		case 'file':
 			return validateFiles(question, response);
 		case 'budget':

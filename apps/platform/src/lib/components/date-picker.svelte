@@ -15,6 +15,8 @@
   });
  
   export let value: DateValue | undefined = undefined;
+  export let minValue: DateValue | undefined = undefined;
+  export let maxValue: DateValue | undefined = undefined;
 
   type OnChangeFn<T> = (value: T) => void;
   export let onValueChange: OnChangeFn<DateValue | undefined>;
@@ -37,6 +39,14 @@
     {/snippet}
   </Popover.Trigger>
   <Popover.Content class="w-auto p-0">
-    <Calendar type="single" bind:value initialFocus onValueChange={onValueChange} />
+    <Calendar
+      type="single"
+      bind:value
+      {minValue}
+      {maxValue}
+      placeholder={minValue}
+      initialFocus
+      onValueChange={onValueChange}
+    />
   </Popover.Content>
 </Popover.Root>

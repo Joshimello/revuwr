@@ -427,7 +427,12 @@ export interface ActivityFieldDefinition {
   choices?: ActivityFieldChoice[];
 }
 
-export interface ActivityQuestionOptionsV2 {
+export interface ActivityDateLimits {
+  minDate?: string;
+  maxDate?: string;
+}
+
+export interface ActivityQuestionOptionsV2 extends ActivityDateLimits {
   schemaVersion: 2;
   preset: ActivityPreset;
   showRowNumber: boolean;
@@ -643,7 +648,7 @@ export function validateActivitySchema(options: ActivityQuestionOptionsV2): stri
       }
     }
   }
-  return null;
+  return validateActivityDateLimits(options);
 }
 
 function isValidIsoDate(value: string): boolean {
@@ -658,6 +663,36 @@ function isValidIsoDate(value: string): boolean {
   );
 }
 
+export function getActivityDateLimits(options: unknown): ActivityDateLimits {
+  if (!isRecord(options)) return {};
+  return {
+    minDate:
+      typeof options.minDate === 'string' && isValidIsoDate(options.minDate)
+        ? options.minDate
+        : undefined,
+    maxDate:
+      typeof options.maxDate === 'string' && isValidIsoDate(options.maxDate)
+        ? options.maxDate
+        : undefined
+  };
+}
+
+export function validateActivityDateLimits(options: unknown): string | null {
+  if (!isRecord(options)) return null;
+  if (
+    [options.minDate, options.maxDate].some(
+      (date) => date != null && date !== '' && (typeof date !== 'string' || !isValidIsoDate(date))
+    )
+  ) {
+    return 'Enter valid activity dates.';
+  }
+  const { minDate, maxDate } = getActivityDateLimits(options);
+  if (minDate && maxDate && minDate > maxDate) {
+    return 'The earliest activity date must be on or before the latest activity date.';
+  }
+  return null;
+}
+
 const activityTimeRegex = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 function activityInvalid(
@@ -666,6 +701,22 @@ function activityInvalid(
   detail: Pick<ActivityValidationError, 'fieldId' | 'rowIndex'> = {}
 ): ActivityValidationResult {
   return { valid: false, error: { code, message, ...detail } };
+}
+
+export function validateActivityDate(
+  date: unknown,
+  { minDate, maxDate }: ActivityDateLimits
+): ActivityValidationResult {
+  if (typeof date !== 'string' || !isValidIsoDate(date)) {
+    return activityInvalid('invalid_date', 'Please enter a valid date');
+  }
+  if (minDate && date < minDate) {
+    return activityInvalid('date_before_minimum', `Activity date must be on or after ${minDate}`);
+  }
+  if (maxDate && date > maxDate) {
+    return activityInvalid('date_after_maximum', `Activity date must be on or before ${maxDate}`);
+  }
+  return { valid: true };
 }
 
 export function validateActivityAnswer(
@@ -695,6 +746,7 @@ export function validateActivityAnswer(
   }
 
   const enabledFields = options.fields.filter((field) => field.enabled);
+  const dateLimits = getActivityDateLimits(options);
   for (let rowIndex = 0; rowIndex < response.length; rowIndex += 1) {
     const row = response[rowIndex];
     if (!isRecord(row)) {
@@ -721,11 +773,14 @@ export function validateActivityAnswer(
           rowIndex
         });
       }
-      if (field.type === 'date' && typeof value === 'string' && !isValidIsoDate(value)) {
-        return activityInvalid('invalid_date', 'Please enter a valid date', {
-          fieldId: field.id,
-          rowIndex
-        });
+      if (field.type === 'date') {
+        const date = validateActivityDate(value, dateLimits);
+        if (date.error) {
+          return activityInvalid(date.error.code, date.error.message, {
+            fieldId: field.id,
+            rowIndex
+          });
+        }
       }
       if (field.type === 'time' && typeof value === 'string' && !activityTimeRegex.test(value)) {
         return activityInvalid('invalid_time', 'Please enter a valid time', {

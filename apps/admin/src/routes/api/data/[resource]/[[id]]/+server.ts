@@ -22,6 +22,7 @@ import {
 import { addFileGroup, commitFiles, deleteFileBytes, removeFile, stageFiles } from '@repo/db/files';
 import { PUBLIC_PLATFORM_URL } from '$app/env/public';
 import { copyEvent } from '$lib/server/copy-event';
+import { validateActivityDateLimits } from '@repo/form-schema';
 import { eq } from 'drizzle-orm';
 
 const resources = new Set<Resource>([
@@ -206,6 +207,14 @@ const handle: RequestHandler = async ({ params, request, locals, url, cookies })
 		delete input.nthuId;
 		return json(
 			transaction(() => {
+				if (
+					table === 'questions' &&
+					input.options !== undefined &&
+					(input.type ?? (id && getRecord('questions', id).type)) === 'activity'
+				) {
+					const dateError = validateActivityDateLimits(input.options);
+					if (dateError) error(400, dateError);
+				}
 				if (table === 'reviews') {
 					delete input.accessToken;
 					if (
