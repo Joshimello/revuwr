@@ -319,14 +319,6 @@
 				</Table.Header>
 			</Table.Root>
 		</div>
-
-		{#if !isEditing}
-			<span class="text-xs text-muted-foreground">
-				{v2.memberType === 'student' ? m.student_members() : m.faculty_staff_members()} ·
-				{required ? m.required() : m.optional()}
-				{#if v2.isControlCount} · {v2.minCount}–{v2.maxCount}{/if}
-			</span>
-		{/if}
 	</div>
 {:else}
 	<div class="space-y-4">
@@ -363,6 +355,20 @@
 					/>
 				{/if}
 			</div>
+		{/if}
+	</div>
+{/if}
+
+{#if !isEditing}
+	<div class="mt-1 text-xs text-muted-foreground">
+		{#if required}
+			<span class="text-destructive">{m.required()}</span>
+		{:else}
+			<span>{m.optional()}</span>
+		{/if}
+		{#if v2}
+			· {v2.memberType === 'student' ? m.student_members() : m.faculty_staff_members()}
+			{#if v2.isControlCount} · {v2.minCount}–{v2.maxCount}{/if}
 		{/if}
 	</div>
 {/if}

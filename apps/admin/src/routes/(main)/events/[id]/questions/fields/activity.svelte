@@ -348,14 +348,6 @@
 				</Table.Header>
 			</Table.Root>
 		</div>
-
-		{#if !isEditing}
-			<span class="text-xs text-muted-foreground">
-				{v2.preset === 'staff-plan' ? m.staff_activity_plan() : m.scheduled_sessions()} ·
-				{required ? m.required() : m.optional()}
-				{#if v2.isControlCount} · {v2.minCount}–{v2.maxCount}{/if}
-			</span>
-		{/if}
 	</div>
 {:else}
 	<div class="space-y-4">
@@ -380,6 +372,20 @@
 					<Input type="number" bind:value={options.maxCount} class="h-8 w-20" min="0" disabled={hasAnswers} />
 				{/if}
 			</div>
+		{/if}
+	</div>
+{/if}
+
+{#if !isEditing}
+	<div class="mt-1 text-xs text-muted-foreground">
+		{#if required}
+			<span class="text-destructive">{m.required()}</span>
+		{:else}
+			<span>{m.optional()}</span>
+		{/if}
+		{#if v2}
+			· {v2.preset === 'staff-plan' ? m.staff_activity_plan() : m.scheduled_sessions()}
+			{#if v2.isControlCount} · {v2.minCount}–{v2.maxCount}{/if}
 		{/if}
 	</div>
 {/if}
