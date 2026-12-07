@@ -16,6 +16,7 @@
 		getActivityRowNumberLabel,
 		getMemberDisplayValue,
 		getMemberFieldLabel,
+		getVisibleMemberFields,
 		isActivityOptionsV2,
 		isMemberOptionsV2
 	} from '@repo/form-schema';
@@ -46,6 +47,7 @@
 	$: representation = getResponseRepresentation(data);
 	$: budgetResponse = response as Record<number, never>;
 	$: memberOptions = isMemberOptionsV2(question?.options) ? question.options : null;
+	$: memberFields = memberOptions ? getVisibleMemberFields(memberOptions) : [];
 	$: activityOptions = isActivityOptionsV2(question?.options) ? question.options : null;
 	$: activityFields = activityOptions?.fields.filter((field) => field.enabled) ?? [];
 	let memberLocale: 'en' | 'zh-tw';
@@ -124,7 +126,7 @@
 	{#if !shouldRenderValue}
 		<span
 			class:text-destructive={resolvedState === 'missing-required'}
-			class="text-sm italic text-muted-foreground"
+			class="text-sm text-muted-foreground italic"
 		>
 			{stateLabel()}
 		</span>
@@ -139,7 +141,7 @@
 			<Table.Root class="min-w-max">
 				<Table.Header>
 					<Table.Row>
-						{#each memberOptions.fields as field}
+						{#each memberFields as field}
 							<Table.Head class="min-w-32 whitespace-nowrap">
 								{getMemberFieldLabel(field, memberOptions.memberType, memberLocale)}
 							</Table.Head>
@@ -149,8 +151,8 @@
 				<Table.Body>
 					{#each response as row}
 						<Table.Row>
-							{#each memberOptions.fields as field}
-								<Table.Cell class="whitespace-nowrap align-top">
+							{#each memberFields as field}
+								<Table.Cell class="align-top whitespace-nowrap">
 									{getMemberDisplayValue(field, row?.[field.id], memberLocale)}
 								</Table.Cell>
 							{/each}
@@ -183,7 +185,7 @@
 								<Table.Cell class="text-center font-medium">{index + 1}</Table.Cell>
 							{/if}
 							{#each activityFields as field}
-								<Table.Cell class="min-w-32 whitespace-pre-wrap align-top">
+								<Table.Cell class="min-w-32 align-top whitespace-pre-wrap">
 									{formatActivityValue(field, row?.[field.id])}
 								</Table.Cell>
 							{/each}
@@ -219,7 +221,7 @@
 				{#if files && typeof files === 'object' && 'files' in files && Array.isArray(files.files)}
 					{#each files.files as file}
 						<a
-							class="w-fit break-all font-medium text-blue-600 underline underline-offset-2"
+							class="w-fit font-medium break-all text-blue-600 underline underline-offset-2"
 							href={fileUrl(String(files.collectionId), String(files.recordId), String(file))}
 							target="_blank"
 							rel="noreferrer"

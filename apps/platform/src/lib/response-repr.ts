@@ -6,6 +6,7 @@ import {
 	getActivityRowNumberLabel,
 	getMemberDisplayValue,
 	getMemberFieldLabel,
+	getVisibleMemberFields,
 	isActivityOptionsV2,
 	isMemberOptionsV2
 } from '@repo/form-schema';
@@ -95,7 +96,7 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 		case 'member':
 			if (isMemberOptionsV2(question.options) && Array.isArray(response)) {
 				const memberOptions = question.options;
-				const fields = memberOptions.fields;
+				const fields = getVisibleMemberFields(memberOptions);
 				const csv = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
 				const header = fields
 					.map((field) => csv(getMemberFieldLabel(field, memberOptions.memberType, 'en')))

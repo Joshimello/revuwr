@@ -4,6 +4,7 @@
 	import {
 		getMemberDisplayValue,
 		getMemberFieldLabel,
+		getVisibleMemberFields,
 		isMemberOptionsV2,
 		type MemberFieldDefinition
 	} from '@repo/form-schema';
@@ -20,7 +21,7 @@
 		{ id: 'country', type: 'country', label: 'Country', required: true, builtIn: true }
 	];
 	$: options = isMemberOptionsV2(question?.options) ? question.options : null;
-	$: fields = options?.fields ?? legacyFields;
+	$: fields = options ? getVisibleMemberFields(options) : legacyFields;
 </script>
 
 <div class="overflow-x-auto">

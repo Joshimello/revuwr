@@ -14,6 +14,7 @@
 	import {
 		getMemberDisplayValue,
 		getMemberFieldLabel,
+		getVisibleMemberFields,
 		isMemberOptionsV2,
 		memberRowFromProfile,
 		memberTypeMatchesOccupation,
@@ -40,7 +41,7 @@
 		{ id: 'department', type: 'college', label: 'Department', required: true, builtIn: true },
 		{ id: 'country', type: 'country', label: 'Country', required: true, builtIn: true }
 	];
-	const fields = v2Options?.fields ?? legacyFields;
+	const fields = v2Options ? getVisibleMemberFields(v2Options) : legacyFields;
 	const identifierField = v2Options ? 'identifier' : 'username';
 	const locale = getLocale() === 'en' ? 'en' : 'zh';
 	const { user } = $page.data;
@@ -50,13 +51,15 @@
 	let editIndex = -1;
 
 	function emptyRow(): MemberAnswerRowV2 {
-		return Object.fromEntries(fields.map((field) => [field.id, field.type === 'boolean' ? '' : '']));
+		return Object.fromEntries(
+			fields.map((field) => [field.id, field.type === 'boolean' ? '' : ''])
+		);
 	}
 
 	function fieldLabel(field: MemberFieldDefinition): string {
 		return v2Options
 			? getMemberFieldLabel(field, v2Options.memberType, locale)
-			: field.label ?? field.id;
+			: (field.label ?? field.id);
 	}
 
 	function displayValue(field: MemberFieldDefinition, row: MemberAnswerRowV2): string {

@@ -22,6 +22,7 @@ import {
 	getActivityRowNumberLabel,
 	getMemberDisplayValue,
 	getMemberFieldLabel,
+	getVisibleMemberFields,
 	isActivityOptionsV2,
 	isMemberOptionsV2
 } from '@repo/form-schema';
@@ -138,15 +139,20 @@ function formatBudget(
 	};
 }
 
-type ResolveFile = (recordId: string, fileId: string, applicationId: string) =>
-	{ name: string; url: string } | undefined;
+type ResolveFile = (
+	recordId: string,
+	fileId: string,
+	applicationId: string
+) => { name: string; url: string } | undefined;
 
 function getFileLinks(response: unknown, applicationId: string, resolveFile?: ResolveFile) {
 	if (!Array.isArray(response) || !resolveFile) return [];
 
 	return response.flatMap((record) => {
 		if (!isRecord(record) || !Array.isArray(record.files)) return [];
-		return record.files.flatMap((file) => resolveFile(asString(record.recordId), asString(file), applicationId) ?? []);
+		return record.files.flatMap(
+			(file) => resolveFile(asString(record.recordId), asString(file), applicationId) ?? []
+		);
 	});
 }
 
@@ -178,7 +184,7 @@ function formatAnswer(
 			const tableRows = Array.isArray(answer.response)
 				? answer.response.filter(isRecord).map((row) =>
 						Object.fromEntries(
-							memberOptions.fields.map((field) => {
+							getVisibleMemberFields(memberOptions).map((field) => {
 								let value = getMemberDisplayValue(field, row[field.id], memberLocale);
 								if (field.type === 'country') value = getCountryName(value, locale);
 								return [field.id, value];
@@ -190,7 +196,7 @@ function formatAnswer(
 				value: tableRows
 					.map(
 						(row, index) =>
-							`${index + 1}. ${memberOptions.fields
+							`${index + 1}. ${getVisibleMemberFields(memberOptions)
 								.map(
 									(field) =>
 										`${getMemberFieldLabel(field, memberOptions.memberType, memberLocale)}: ${row[field.id] ?? ''}`
@@ -310,7 +316,7 @@ export function normalizeApplicationExport(
 				required: question.required,
 				tableColumns:
 					question.type === 'member' && memberOptions
-						? memberOptions.fields.map((field) => ({
+						? getVisibleMemberFields(memberOptions).map((field) => ({
 								key: field.id,
 								label: getMemberFieldLabel(
 									field,

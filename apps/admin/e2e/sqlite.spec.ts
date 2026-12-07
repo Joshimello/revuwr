@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { createActivityPreset } from '@repo/form-schema';
+import { createActivityPreset, createMemberPreset } from '@repo/form-schema';
 import { adminOrigin, platformOrigin } from '../playwright.config';
 
 async function adminWrite(page: Page, path: string, data: unknown, method = 'POST') {
@@ -448,6 +448,84 @@ test('Admin can set activity dates that Platform enforces on save and submit', a
 	await date.fill('2027-05-10');
 	await add.click();
 	await expect(dialog).toBeHidden();
+	await applicant.getByRole('button', { name: 'Submit Application', exact: true }).click();
+	await expect(applicant).toHaveURL(platformOrigin + '/');
+});
+
+test('Admin can hide or relax preset member columns and Platform follows', async ({
+	browser,
+	page
+}) => {
+	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
+	await page.getByLabel('Email').fill('admin@example.test');
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page).toHaveURL(adminOrigin + '/events');
+
+	// Forms saved before the visibility flag existed have no `enabled` key on their columns.
+	const legacyOptions = createMemberPreset('teacher');
+	for (const field of legacyOptions.fields) delete field.enabled;
+	const members = await adminWrite(page, 'questions', {
+		type: 'member',
+		title: 'Configurable members',
+		required: true,
+		page: 1,
+		options: legacyOptions
+	});
+	const event = await adminWrite(page, 'events', {
+		name: 'Configurable member columns',
+		startDate: new Date(Date.now() - 60_000).toISOString(),
+		endDate: new Date().toISOString(),
+		responseLimit: 1,
+		questions: [members.id]
+	});
+	await page.goto(adminOrigin + '/events/' + event.id + '/questions', { waitUntil: 'networkidle' });
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	const column = (placeholder: string) =>
+		page
+			.locator('div.rounded-md.border')
+			.filter({ has: page.getByPlaceholder(placeholder, { exact: true }) })
+			.last()
+			.getByRole('checkbox');
+	await expect(column('College').nth(0)).toBeChecked();
+	await expect(column('College').nth(1)).toBeChecked();
+	await column('College').nth(0).click();
+	await expect(column('College').nth(1)).toBeDisabled();
+	await column('Department / Institute').nth(1).click();
+	await expect(column('Department / Institute').nth(1)).not.toBeChecked();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByPlaceholder('College', { exact: true })).toBeHidden();
+	await expect(page.getByRole('columnheader', { name: 'College' })).toHaveCount(0);
+	await expect(page.getByRole('columnheader', { name: 'Department / Institute' })).toBeVisible();
+
+	const applicant = await browser.newPage();
+	await applicantLogin(applicant, /\/(onboard)?$/);
+	await applicant.waitForLoadState('networkidle');
+	if (new URL(applicant.url()).pathname === '/onboard') {
+		const onboarding = await applicant.request.post(platformOrigin + '/onboard', {
+			form: { language: 'en', occupation: 'student' },
+			headers: { origin: platformOrigin, accept: 'application/json' }
+		});
+		expect((await onboarding.json()).type).toBe('redirect');
+	}
+	await applicant.goto(platformOrigin + '/create/' + event.id, { waitUntil: 'networkidle' });
+	await applicant.getByRole('button', { name: /Apply now/ }).click();
+	await expect(applicant).toHaveURL(/\/application\/[0-9a-f-]{36}$/);
+	await applicant.waitForLoadState('networkidle');
+	await expect(applicant.getByRole('columnheader', { name: 'College' })).toHaveCount(0);
+	await applicant.getByRole('button', { name: 'Add member', exact: true }).click();
+	const dialog = applicant.getByRole('dialog');
+	await expect(dialog.getByText('College', { exact: true })).toHaveCount(0);
+	await expect(dialog.getByText('Department / Institute', { exact: true })).toBeVisible();
+	const inputs = dialog.locator('input');
+	await inputs.nth(0).fill('Professor Lin');
+	await inputs.nth(1).fill('T001');
+	await inputs.nth(2).fill('lin@example.edu');
+	await dialog.locator('select').selectOption('full-time');
+	await dialog.getByRole('button', { name: 'Add member', exact: true }).click();
+	await expect(dialog).toBeHidden();
+	await expect(applicant.getByRole('cell', { name: 'Professor Lin' })).toBeVisible();
+
 	await applicant.getByRole('button', { name: 'Submit Application', exact: true }).click();
 	await expect(applicant).toHaveURL(platformOrigin + '/');
 });

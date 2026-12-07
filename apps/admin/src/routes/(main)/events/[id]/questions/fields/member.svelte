@@ -9,6 +9,7 @@
 	import {
 		createMemberPreset,
 		getMemberFieldLabel,
+		getVisibleMemberFields,
 		isMemberOptionsV2,
 		type MemberFieldDefinition,
 		type MemberFieldType,
@@ -33,7 +34,19 @@
 	let hasAnswers = false;
 	let newFieldType: MemberFieldType = 'text';
 
+	// Columns saved before the visibility flag existed are visible; make that explicit for the checkboxes.
+	$: options = withExplicitVisibility(options);
 	$: v2 = isMemberOptionsV2(options) ? options : null;
+
+	function withExplicitVisibility<T extends LegacyOptions | MemberQuestionOptionsV2>(value: T): T {
+		if (!isMemberOptionsV2(value) || value.fields.every((field) => field.enabled !== undefined)) {
+			return value;
+		}
+		return {
+			...value,
+			fields: value.fields.map((field) => ({ ...field, enabled: field.enabled ?? true }))
+		};
+	}
 	let locale: 'zh-tw' | 'en';
 	$: locale = getLocale() === 'zh-tw' ? 'zh-tw' : 'en';
 
@@ -98,9 +111,14 @@
 				type: newFieldType,
 				label: m.custom_field(),
 				required: false,
+				enabled: true,
 				builtIn: false,
 				...(newFieldType === 'select'
-					? { choices: [{ id: `choice-${crypto.randomUUID()}`, label: m.option_number({ number: 1 }) }] }
+					? {
+							choices: [
+								{ id: `choice-${crypto.randomUUID()}`, label: m.option_number({ number: 1 }) }
+							]
+						}
 					: {})
 			}
 		]);
@@ -187,8 +205,8 @@
 				<div class="text-sm font-medium">{m.columns()}</div>
 				{#each v2.fields as field, fieldIndex (field.id)}
 					<div class="rounded-md border p-2">
-						<div class="flex items-center gap-2">
-							<div class="min-w-0 flex-1">
+						<div class="flex flex-wrap items-center gap-2">
+							<div class="min-w-48 flex-1">
 								<Input
 									class="h-8"
 									bind:value={field.label}
@@ -196,13 +214,14 @@
 								/>
 							</div>
 							<span class="w-24 text-xs text-muted-foreground">{fieldTypeLabel(field.type)}</span>
-							{#if !field.builtIn}
-								<div class="flex items-center gap-1 text-xs">
-									<Checkbox bind:checked={field.required} disabled={hasAnswers} /> {m.required()}
-								</div>
-							{:else}
-								<span class="text-xs text-muted-foreground">{m.required_preset()}</span>
-							{/if}
+							<div class="flex items-center gap-1 text-xs">
+								<Checkbox bind:checked={field.enabled} disabled={hasAnswers} />
+								{m.visible()}
+							</div>
+							<div class="flex items-center gap-1 text-xs">
+								<Checkbox bind:checked={field.required} disabled={hasAnswers || !field.enabled} />
+								{m.required()}
+							</div>
 							<Button
 								variant="ghost"
 								size="icon"
@@ -274,7 +293,8 @@
 						<option value="boolean">{m.yes_no()}</option>
 					</select>
 					<Button size="sm" variant="outline" disabled={hasAnswers} on:click={addCustomField}>
-						<CirclePlus size={16} /> {m.add_custom_column()}
+						<CirclePlus size={16} />
+						{m.add_custom_column()}
 					</Button>
 				</div>
 			</div>
@@ -310,7 +330,7 @@
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
-						{#each v2.fields as field}
+						{#each getVisibleMemberFields(v2) as field}
 							<Table.Head class="whitespace-nowrap">
 								{getMemberFieldLabel(field, v2.memberType, locale)}
 							</Table.Head>
@@ -368,7 +388,8 @@
 		{/if}
 		{#if v2}
 			· {v2.memberType === 'student' ? m.student_members() : m.faculty_staff_members()}
-			{#if v2.isControlCount} · {v2.minCount}–{v2.maxCount}{/if}
+			{#if v2.isControlCount}
+				· {v2.minCount}–{v2.maxCount}{/if}
 		{/if}
 	</div>
 {/if}

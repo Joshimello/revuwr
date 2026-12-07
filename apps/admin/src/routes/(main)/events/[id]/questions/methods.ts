@@ -30,7 +30,7 @@ const localizeQuestionSchemaError = (error: string) => {
 		'Member count must use non-negative whole numbers with maximum at least minimum.':
 			m.member_schema_count,
 		'Member column IDs must be unique.': m.member_schema_unique_ids,
-		'Preset member columns must remain required.': m.member_schema_preset_required,
+		'Show at least one member column.': m.member_schema_at_least_one_visible,
 		'Custom member columns need a label.': m.member_schema_custom_label,
 		'Dropdown member columns need at least one choice.': m.member_schema_dropdown_choice,
 		'Dropdown choices need unique IDs and non-empty labels.': m.schema_dropdown_unique_choices,

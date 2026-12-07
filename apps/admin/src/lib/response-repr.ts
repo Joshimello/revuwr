@@ -90,8 +90,12 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 				if (isMemberOptionsV2(question.options)) {
 					return response
 						.map((row) =>
-							typeof row === 'object' && row !== null && 'identifier' in row
-								? String(row.identifier || '')
+							typeof row === 'object' && row !== null
+								? String(
+										(row as Record<string, unknown>).identifier ||
+											(row as Record<string, unknown>).name ||
+											''
+									)
 								: ''
 						)
 						.filter(Boolean)

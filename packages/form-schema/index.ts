@@ -3,14 +3,7 @@ export { evaluateBudgetFormula } from './budget-formula';
 export type MemberType = 'student' | 'teacher';
 
 export type MemberFieldType =
-  | 'text'
-  | 'email'
-  | 'phone'
-  | 'college'
-  | 'department'
-  | 'country'
-  | 'select'
-  | 'boolean';
+  'text' | 'email' | 'phone' | 'college' | 'department' | 'country' | 'select' | 'boolean';
 
 export interface MemberFieldChoice {
   id: string;
@@ -22,6 +15,8 @@ export interface MemberFieldDefinition {
   type: MemberFieldType;
   label?: string;
   required: boolean;
+  /** Missing means visible, so forms saved before this flag existed keep every column. */
+  enabled?: boolean;
   builtIn: boolean;
   choices?: MemberFieldChoice[];
 }
@@ -77,9 +72,18 @@ const builtIn = (
   id,
   type,
   required: true,
+  enabled: true,
   builtIn: true,
   ...(choices ? { choices: structuredClone(choices) } : {})
 });
+
+export function isMemberFieldVisible(field: MemberFieldDefinition): boolean {
+  return field.enabled !== false;
+}
+
+export function getVisibleMemberFields(options: MemberQuestionOptionsV2): MemberFieldDefinition[] {
+  return options.fields.filter(isMemberFieldVisible);
+}
 
 export function createMemberPreset(memberType: MemberType): MemberQuestionOptionsV2 {
   const common = [
@@ -141,6 +145,7 @@ function isMemberFieldDefinition(value: unknown): value is MemberFieldDefinition
     typeof value.id === 'string' &&
     fieldTypes.includes(value.type as MemberFieldType) &&
     typeof value.required === 'boolean' &&
+    (value.enabled === undefined || typeof value.enabled === 'boolean') &&
     typeof value.builtIn === 'boolean' &&
     (value.choices === undefined ||
       (Array.isArray(value.choices) &&
@@ -153,6 +158,7 @@ function isMemberFieldDefinition(value: unknown): value is MemberFieldDefinition
 
 export function validateMemberSchema(options: MemberQuestionOptionsV2): string | null {
   if (options.fields.length === 0) return 'Add at least one member column.';
+  if (getVisibleMemberFields(options).length === 0) return 'Show at least one member column.';
   if (
     options.isControlCount &&
     (!Number.isInteger(options.minCount) ||
@@ -166,7 +172,6 @@ export function validateMemberSchema(options: MemberQuestionOptionsV2): string |
   for (const field of options.fields) {
     if (!field.id || fieldIds.has(field.id)) return 'Member column IDs must be unique.';
     fieldIds.add(field.id);
-    if (field.builtIn && !field.required) return 'Preset member columns must remain required.';
     if (!field.builtIn && !field.label?.trim()) return 'Custom member columns need a label.';
     if (field.type === 'select') {
       if (!field.choices?.length) return 'Dropdown member columns need at least one choice.';
@@ -271,12 +276,14 @@ export function validateMemberAnswer(
     );
   }
 
+  const visibleFields = getVisibleMemberFields(options);
+  const checksIdentifier = visibleFields.some((field) => field.id === 'identifier');
   const identifiers = new Set<string>();
   for (let rowIndex = 0; rowIndex < response.length; rowIndex += 1) {
     const row = response[rowIndex];
     if (!isRecord(row)) return invalid('invalid_type', 'This response has an invalid format');
     const identifier = row.identifier;
-    if (typeof identifier === 'string' && identifier.trim()) {
+    if (checksIdentifier && typeof identifier === 'string' && identifier.trim()) {
       if (identifiers.has(identifier.trim())) {
         return invalid('duplicate_identifier', 'A member with this ID already exists', {
           fieldId: 'identifier',
@@ -286,7 +293,7 @@ export function validateMemberAnswer(
       identifiers.add(identifier.trim());
     }
 
-    for (const field of options.fields) {
+    for (const field of visibleFields) {
       const value = row[field.id];
       if (field.required && isEmpty(value)) {
         return invalid(
@@ -352,9 +359,10 @@ export function normalizeMemberAnswer(
   response: unknown
 ): MemberAnswerV2 {
   if (!Array.isArray(response)) return [];
+  const visibleFields = getVisibleMemberFields(options);
   return response.filter(isRecord).map((row) => {
     const normalized: MemberAnswerRowV2 = {};
-    for (const field of options.fields) {
+    for (const field of visibleFields) {
       const value = row[field.id];
       if (field.type === 'boolean') {
         if (typeof value === 'boolean') normalized[field.id] = value;
@@ -385,7 +393,7 @@ export function memberRowFromProfile(
     country: user.country
   };
   return Object.fromEntries(
-    options.fields.flatMap((field) => {
+    getVisibleMemberFields(options).flatMap((field) => {
       const value = source[field.id];
       return typeof value === 'string' && value ? [[field.id, value]] : [];
     })
@@ -402,6 +410,7 @@ export function memberStructureFingerprint(options: MemberQuestionOptionsV2): st
       id: field.id,
       type: field.type,
       required: field.required,
+      enabled: isMemberFieldVisible(field),
       builtIn: field.builtIn,
       choiceIds: field.choices?.map((choice) => choice.id) ?? []
     }))
@@ -627,10 +636,11 @@ export function validateActivitySchema(options: ActivityQuestionOptionsV2): stri
     return 'Activity count must use non-negative whole numbers with maximum at least minimum.';
   }
 
-	const fieldIds = new Set<string>();
-	for (const field of options.fields) {
-		if (!field.id || fieldIds.has(field.id)) return 'Activity column IDs must be unique.';
-		if (field.id === '__sequence') return 'Activity column IDs cannot use the reserved session key.';
+  const fieldIds = new Set<string>();
+  for (const field of options.fields) {
+    if (!field.id || fieldIds.has(field.id)) return 'Activity column IDs must be unique.';
+    if (field.id === '__sequence')
+      return 'Activity column IDs cannot use the reserved session key.';
     fieldIds.add(field.id);
     if (!field.builtIn && !field.label?.trim()) return 'Custom activity columns need a label.';
     if (field.type === 'select') {

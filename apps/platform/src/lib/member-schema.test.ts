@@ -1,8 +1,10 @@
 import {
 	createMemberPreset,
 	getMemberDisplayValue,
+	getVisibleMemberFields,
 	isMemberOptionsV2,
 	memberRowFromProfile,
+	memberStructureFingerprint,
 	memberTypeMatchesOccupation,
 	normalizeMemberAnswer,
 	validateMemberAnswer,
@@ -91,5 +93,61 @@ describe('member field schema', () => {
 		expect(
 			normalizeMemberAnswer(options, [{ ...row, unknown: 'discard me' }])[0]
 		).not.toHaveProperty('unknown');
+	});
+
+	it('lets preset columns be optional or hidden', () => {
+		const options = createMemberPreset('teacher');
+		const college = options.fields.find((field) => field.id === 'college')!;
+		const department = options.fields.find((field) => field.id === 'department')!;
+		college.enabled = false;
+		department.required = false;
+		options.fields.push({
+			id: 'custom-college',
+			type: 'select',
+			label: '學院',
+			required: true,
+			enabled: true,
+			builtIn: false,
+			choices: [{ id: 'eng', label: '工學院' }]
+		});
+		const row = {
+			name: 'Professor Lin',
+			identifier: 'T001',
+			email: 'lin@example.edu',
+			title: 'full-time',
+			'custom-college': 'eng'
+		};
+
+		expect(validateMemberSchema(options)).toBeNull();
+		expect(getVisibleMemberFields(options).map((field) => field.id)).not.toContain('college');
+		expect(validateMemberAnswer(options, [row], true).valid).toBe(true);
+		expect(
+			normalizeMemberAnswer(options, [{ ...row, college: 'stale value' }])[0]
+		).not.toHaveProperty('college');
+		expect(
+			memberRowFromProfile(options, { name: 'Lin', username: 'T001', department: '工學院' })
+		).not.toHaveProperty('college');
+	});
+
+	it('treats columns saved without a visibility flag as visible', () => {
+		const options = createMemberPreset('student');
+		const legacy = structuredClone(options);
+		for (const field of legacy.fields) delete field.enabled;
+
+		expect(isMemberOptionsV2(legacy)).toBe(true);
+		expect(getVisibleMemberFields(legacy)).toHaveLength(legacy.fields.length);
+		expect(memberStructureFingerprint(legacy)).toBe(memberStructureFingerprint(options));
+		expect(validateMemberAnswer(legacy, [{ name: 'Only name' }], true).error?.code).toBe(
+			'field_required'
+		);
+	});
+
+	it('requires at least one visible column and locks visibility changes', () => {
+		const options = createMemberPreset('student');
+		const before = memberStructureFingerprint(options);
+		options.fields[0].enabled = false;
+		expect(memberStructureFingerprint(options)).not.toBe(before);
+		for (const field of options.fields) field.enabled = false;
+		expect(validateMemberSchema(options)).toBe('Show at least one member column.');
 	});
 });
