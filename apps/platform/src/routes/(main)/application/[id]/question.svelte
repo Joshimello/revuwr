@@ -7,11 +7,13 @@
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { m } from '$lib/paraglide/messages.js';
 	import { Info } from '@lucide/svelte';
+	import { onDestroy } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { isAnswerEffectivelyValid, validateAnswer } from './answer-validation';
 	import { getNextQuestionIndex } from './navigation';
 	import questionTypes from './question-types';
 	import { answers, application, currentIndex, event, isReadOnly } from './stores';
+	import { isDraftSaveType, isTableQuestionType } from './draft-save';
 	import { canSubmitApplication } from './submission-state';
 	import type { ExpandedResponse } from './types';
 
@@ -55,7 +57,73 @@
 	$: if (content.id !== currentQuestionId) {
 		currentQuestionId = content.id;
 		value = content.response;
+		lastSavedDraft = JSON.stringify(content.response ?? null);
 	}
+
+	// Row-based answers (members, activities) are saved as drafts on every change, even while
+	// incomplete, so applicants don't lose rows they've entered when they leave the page.
+	let lastSavedDraft = JSON.stringify(content.response ?? null);
+	let pendingDraft: string | null = null;
+	let draftTimer: ReturnType<typeof setTimeout> | undefined;
+
+	$: scheduleDraftSave(value, $isReadOnly);
+
+	function scheduleDraftSave(current: unknown, readOnly: boolean) {
+		if (readOnly || !isDraftSaveType(question?.type)) return;
+		const serialized = JSON.stringify(current ?? null);
+		if (serialized === lastSavedDraft) return;
+		pendingDraft = serialized;
+		clearTimeout(draftTimer);
+		draftTimer = setTimeout(flushDraft, 500);
+	}
+
+	function cancelDraftSave() {
+		clearTimeout(draftTimer);
+		pendingDraft = null;
+	}
+
+	async function flushDraft(keepalive = false) {
+		clearTimeout(draftTimer);
+		const serialized = pendingDraft;
+		if (serialized === null) return;
+		pendingDraft = null;
+
+		const formData = new FormData();
+		formData.set('answerId', content.id);
+		formData.set('answer', serialized);
+		formData.set('draft', '1');
+		try {
+			const response = await fetch('?/updateAnswer', {
+				method: 'POST',
+				body: formData,
+				headers: { 'x-sveltekit-action': 'true' },
+				keepalive
+			});
+			const result = deserialize(await response.text());
+			if (result.type !== 'success') throw new Error('Draft save failed');
+			lastSavedDraft = serialized;
+			// Keep the page store in sync so navigating away and back shows the saved rows.
+			const savedResponse = JSON.parse(serialized);
+			application.update(
+				(current) =>
+					current && {
+						...current,
+						expand: current.expand && {
+							...current.expand,
+							response: current.expand.response.map((answer) =>
+								answer.id === content.id ? { ...answer, response: savedResponse } : answer
+							)
+						}
+					}
+			);
+		} catch {
+			if (!keepalive) toast.error('Failed to save draft');
+		}
+	}
+
+	onDestroy(() => {
+		if (pendingDraft !== null) void flushDraft(true);
+	});
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (
@@ -96,6 +164,7 @@
 	}
 
 	async function handleContinue() {
+		cancelDraftSave();
 		isUpdating = true;
 
 		// Submit the update form
@@ -113,11 +182,7 @@
 					// Invalidate all data to refresh stores with latest server data
 					await invalidateAll();
 
-					$currentIndex = getNextQuestionIndex(
-						$answers,
-						$currentIndex,
-						$application?.status
-					);
+					$currentIndex = getNextQuestionIndex($answers, $currentIndex, $application?.status);
 				} else {
 					toast.error('Failed to update answer');
 				}
@@ -130,6 +195,7 @@
 	}
 
 	async function handleSubmit() {
+		cancelDraftSave();
 		isUpdating = true;
 
 		try {
@@ -224,12 +290,14 @@
 			{@html question.description}
 		</span>
 
-		<svelte:component
-			this={questionTypes[question.type].component}
-			{question}
-			disabled={$isReadOnly}
-			bind:value
-		/>
+		<div class:table-question={isTableQuestionType(question.type)}>
+			<svelte:component
+				this={questionTypes[question.type].component}
+				{question}
+				disabled={$isReadOnly}
+				bind:value
+			/>
+		</div>
 	</div>
 
 	{#if $answers[$currentIndex].comment}
@@ -243,7 +311,7 @@
 
 	{#if !$isReadOnly || ($currentIndex === $answers.length - 1 && $application?.status === 'editsRequested')}
 		{#key value}
-			<div class="mb-20 mt-6 flex items-center gap-2">
+			<div class="mt-6 mb-20 flex items-center gap-2">
 				{#if $currentIndex < $answers.length - 1}
 					<Button
 						on:click={handleContinue}
@@ -253,11 +321,7 @@
 						{isUpdating ? 'Saving...' : m.button_continue()}
 					</Button>
 				{:else}
-					<Button
-						on:click={handleSubmit}
-						disabled={!canSubmit}
-						class="flex-1 md:flex-none"
-					>
+					<Button on:click={handleSubmit} disabled={!canSubmit} class="flex-1 md:flex-none">
 						{isUpdating ? 'Saving...' : isLoading ? 'Submitting...' : m.button_submit_application()}
 					</Button>
 				{/if}
@@ -265,9 +329,9 @@
 				<Tooltip.Root delayDuration={0}>
 					<Tooltip.Trigger>
 						{#snippet child({ props })}
-						<Button {...props} variant="outline" size="icon" class="h-7 w-7">
-							<Info size={14} />
-						</Button>
+							<Button {...props} variant="outline" size="icon" class="h-7 w-7">
+								<Info size={14} />
+							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
 					<Tooltip.Content>{m.tooltip_question_saved()}</Tooltip.Content>
@@ -287,3 +351,15 @@
 {:else}
 	{m.invalid_question()}
 {/if}
+
+<style>
+	/* Table questions get more room than the normal reading column on wide screens. */
+	@media (min-width: 768px) {
+		.table-question {
+			/* Centered with margins, not transform, so fixed-position popovers still work. */
+			--table-width: min(80rem, calc(100vw - 3rem));
+			width: var(--table-width);
+			margin-left: calc((100% - var(--table-width)) / 2);
+		}
+	}
+</style>

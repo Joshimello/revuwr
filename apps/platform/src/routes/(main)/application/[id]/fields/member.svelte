@@ -174,7 +174,7 @@
 				<Table.Header>
 					<Table.Row>
 						{#each fields as field}
-							<Table.Head class="whitespace-nowrap">{fieldLabel(field)}</Table.Head>
+							<Table.Head class="min-w-24 align-bottom">{fieldLabel(field)}</Table.Head>
 						{/each}
 						<Table.Head></Table.Head>
 					</Table.Row>
@@ -183,7 +183,7 @@
 					{#each value as member, index}
 						<Table.Row>
 							{#each fields as field}
-								<Table.Cell class="whitespace-nowrap">{displayValue(field, member)}</Table.Cell>
+								<Table.Cell class="min-w-24 break-words">{displayValue(field, member)}</Table.Cell>
 							{/each}
 							<Table.Cell>
 								<div class="flex items-center gap-1">

@@ -15,6 +15,7 @@ vi.mock('@repo/db/files', () => ({}));
 import { actions } from './+page.server';
 import type { ExpandedApplication, ExpandedResponse } from './types';
 import type { QuestionsResponse } from '@repo/db/types';
+import { createMemberPreset } from '@repo/form-schema';
 
 function question(type: string, overrides: Partial<QuestionsResponse> = {}): QuestionsResponse {
 	return {
@@ -69,7 +70,7 @@ function actionEvent(
 ) {
 	const applicationUpdate = vi.fn();
 	const answerUpdate = vi.fn();
-	data.read.mockImplementation((resource: string) => resource === 'applications' ? app : {});
+	data.read.mockImplementation((resource: string) => (resource === 'applications' ? app : {}));
 	data.write.mockImplementation((resource: string, changes: unknown, id: string) =>
 		(resource === 'applications' ? applicationUpdate : answerUpdate)(id, changes)
 	);
@@ -146,6 +147,79 @@ describe('application actions', () => {
 			data: { message: 'Please fill in this field' }
 		});
 		expect(fixture.answerUpdate).not.toHaveBeenCalled();
+	});
+
+	function updateRequest(answerId: string, response: unknown, draft = false) {
+		const formData = new FormData();
+		formData.set('answerId', answerId);
+		formData.set('answer', JSON.stringify(response));
+		if (draft) formData.set('draft', '1');
+		return new Request('http://localhost/application/application-id?/updateAnswer', {
+			method: 'POST',
+			body: formData
+		});
+	}
+
+	const incompleteMembers = [
+		{ name: 'Convener', identifier: 'T001', email: 'convener@example.com' },
+		{ name: 'Second', identifier: 'T002', email: 'second@example.com' }
+	];
+
+	it('saves incomplete member rows as an invalid draft', async () => {
+		const members = question('member', { options: createMemberPreset('teacher') });
+		const fixture = actionEvent(application([answer(members, null)]), {
+			request: updateRequest('member-question-answer', incompleteMembers, true)
+		});
+
+		const result = await actions.updateAnswer!(fixture.event as never);
+
+		expect(result).toMatchObject({ success: true });
+		expect(fixture.answerUpdate).toHaveBeenCalledWith('member-question-answer', {
+			response: incompleteMembers,
+			valid: false
+		});
+	});
+
+	it('still rejects incomplete member rows without the draft flag', async () => {
+		const members = question('member', { options: createMemberPreset('teacher') });
+		const fixture = actionEvent(application([answer(members, null)]), {
+			request: updateRequest('member-question-answer', incompleteMembers)
+		});
+
+		const result = await actions.updateAnswer!(fixture.event as never);
+
+		expect(result).toMatchObject({ status: 422 });
+		expect(fixture.answerUpdate).not.toHaveBeenCalled();
+	});
+
+	it('does not accept invalid drafts for non-row questions or malformed rows', async () => {
+		const requiredText = question('shortText');
+		const textFixture = actionEvent(application([answer(requiredText, null)]), {
+			request: updateRequest('shortText-question-answer', null, true)
+		});
+		expect(await actions.updateAnswer!(textFixture.event as never)).toMatchObject({ status: 422 });
+
+		const members = question('member', { options: createMemberPreset('teacher') });
+		const memberFixture = actionEvent(application([answer(members, null)]), {
+			request: updateRequest('member-question-answer', 'not rows', true)
+		});
+		expect(await actions.updateAnswer!(memberFixture.event as never)).toMatchObject({
+			status: 422
+		});
+		expect(memberFixture.answerUpdate).not.toHaveBeenCalled();
+	});
+
+	it('does not submit an application with an incomplete member draft', async () => {
+		const members = question('member', { options: createMemberPreset('teacher') });
+		const fixture = actionEvent(application([answer(members, incompleteMembers)]), {});
+
+		const result = await actions.submit!(fixture.event as never);
+
+		expect(result).toMatchObject({
+			status: 422,
+			data: { invalidAnswers: [{ answerId: 'member-question-answer' }] }
+		});
+		expect(fixture.applicationUpdate).not.toHaveBeenCalled();
 	});
 
 	it('does not save an answer for a hidden conditional question', async () => {

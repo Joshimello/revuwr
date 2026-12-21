@@ -9,6 +9,7 @@ import {
 	stageFiles
 } from '@repo/db/files';
 import { fail, redirect, isRedirect, error, isHttpError } from '@sveltejs/kit';
+import { isDraftRowList, isDraftSaveType } from './draft-save';
 import type { ExpandedApplication } from './types.js';
 import type { Actions, ServerLoad } from '@sveltejs/kit';
 import { PUBLIC_ACME } from '$app/env/public';
@@ -229,6 +230,7 @@ export const actions: Actions = {
 			const formData = await request.formData();
 			const answerId = formData.get('answerId')?.toString();
 			const answerString = formData.get('answer')?.toString();
+			const isDraftSave = formData.get('draft') === '1';
 
 			if (!answerId) {
 				return fail(400, { message: 'Answer ID is required' });
@@ -282,7 +284,13 @@ export const actions: Actions = {
 					return fail(409, { message: 'This question is not applicable to this application' });
 				}
 				const validation = validateAnswer(question, answer);
-				if (!validation.valid) {
+				// Row lists may be saved incomplete as drafts; submit re-validates every answer.
+				const allowIncompleteDraft =
+					isDraftSave &&
+					application.status === 'draft' &&
+					isDraftSaveType(question.type) &&
+					isDraftRowList(answer);
+				if (!validation.valid && !allowIncompleteDraft) {
 					return fail(422, {
 						message: validation.message,
 						invalidAnswers: [
@@ -314,7 +322,7 @@ export const actions: Actions = {
 
 				const normalizedAnswer = question ? normalizeAnswerResponse(question, answer) : answer;
 
-				saveRecord('answers', { response: normalizedAnswer, valid: true }, answerId);
+				saveRecord('answers', { response: normalizedAnswer, valid: validation.valid }, answerId);
 				const updatedAnswer = getRecord('answers', answerId, { include: 'question' });
 
 				return {

@@ -530,6 +530,71 @@ test('Admin can hide or relax preset member columns and Platform follows', async
 	await expect(applicant).toHaveURL(platformOrigin + '/');
 });
 
+test('Platform keeps incomplete member rows as a draft across reloads', async ({
+	browser,
+	page
+}) => {
+	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
+	await page.getByLabel('Email').fill('admin@example.test');
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page).toHaveURL(adminOrigin + '/events');
+
+	const draftOptions = { ...createMemberPreset('teacher'), isControlCount: true, minCount: 2, maxCount: 6 };
+	for (const field of draftOptions.fields) {
+		if (field.id === 'college' || field.id === 'department') field.enabled = false;
+	}
+	const members = await adminWrite(page, 'questions', {
+		type: 'member',
+		title: 'Draft members',
+		required: true,
+		page: 1,
+		options: draftOptions
+	});
+	const event = await adminWrite(page, 'events', {
+		name: 'Member drafts',
+		startDate: new Date(Date.now() - 60_000).toISOString(),
+		endDate: new Date().toISOString(),
+		responseLimit: 1,
+		questions: [members.id]
+	});
+
+	const applicant = await browser.newPage();
+	await applicantLogin(applicant, /\/(onboard)?$/);
+	await applicant.waitForLoadState('networkidle');
+	if (new URL(applicant.url()).pathname === '/onboard') {
+		const onboarding = await applicant.request.post(platformOrigin + '/onboard', {
+			form: { language: 'en', occupation: 'student' },
+			headers: { origin: platformOrigin, accept: 'application/json' }
+		});
+		expect((await onboarding.json()).type).toBe('redirect');
+	}
+	await applicant.goto(platformOrigin + '/create/' + event.id, { waitUntil: 'networkidle' });
+	await applicant.getByRole('button', { name: /Apply now/ }).click();
+	await expect(applicant).toHaveURL(/\/application\/[0-9a-f-]{36}$/);
+	await applicant.waitForLoadState('networkidle');
+
+	await applicant.getByRole('button', { name: 'Add member', exact: true }).click();
+	const dialog = applicant.getByRole('dialog');
+	const inputs = dialog.locator('input');
+	await inputs.nth(0).fill('Professor Chen');
+	await inputs.nth(1).fill('T002');
+	await inputs.nth(2).fill('chen@example.edu');
+	await dialog.locator('select').selectOption('full-time');
+	const draftSaved = applicant.waitForResponse(
+		(response) => response.url().includes('updateAnswer') && response.request().method() === 'POST'
+	);
+	await dialog.getByRole('button', { name: 'Add member', exact: true }).click();
+	await expect(dialog).toBeHidden();
+	// One member is below the minimum of two, so the answer is incomplete but still saved.
+	await expect(applicant.getByText('Please provide between 2 and 6 members')).toBeVisible();
+	expect((await draftSaved).ok()).toBe(true);
+
+	await applicant.reload({ waitUntil: 'networkidle' });
+	await expect(applicant.getByRole('cell', { name: 'Professor Chen' })).toBeVisible();
+	await expect(applicant.getByRole('button', { name: 'Submit Application', exact: true })).toBeDisabled();
+});
+
 test('Admin Users filters populate and filter after the users load', async ({ page }) => {
 	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
 	await page.getByLabel('Email').fill('admin@example.test');
