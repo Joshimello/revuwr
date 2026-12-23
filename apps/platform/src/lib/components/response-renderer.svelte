@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { m } from '$lib/paraglide/messages.js';
 	import { fileUrl } from '$lib/data/client';
 	import type { AnswersResponse, QuestionsResponse } from '@repo/db/types';
 	import BudgetRenderer from './budget-renderer.svelte';
@@ -39,14 +40,14 @@
 				{/if}
 			{/each}
 			{#if response.selected.length == 0}
-				<span>No selection</span>
+				<span>{m.response_no_selection()}</span>
 			{/if}
 		{/if}
 	{:else if question.type == 'budget'}
 		<Dialog.Root>
 			<Dialog.Trigger>
 				{#snippet child({ props })}
-				<Button {...props} variant="outline">Open Table</Button>
+				<Button {...props} variant="outline">{m.response_open_table()}</Button>
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content class="max-w-screen">
@@ -57,7 +58,7 @@
 		<Dialog.Root>
 			<Dialog.Trigger>
 				{#snippet child({ props })}
-				<Button {...props} variant="outline">Open Table</Button>
+				<Button {...props} variant="outline">{m.response_open_table()}</Button>
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content class="max-w-screen">
@@ -68,7 +69,7 @@
 		<Dialog.Root>
 			<Dialog.Trigger>
 				{#snippet child({ props })}
-				<Button {...props} variant="outline">Open Table</Button>
+				<Button {...props} variant="outline">{m.response_open_table()}</Button>
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content class="max-w-screen">

@@ -16,6 +16,8 @@
 	import * as Table from '$lib/components/ui/table';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as Tooltip from '$lib/components/ui/tooltip';
+	import { m } from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { fileUrl } from '$lib/data/client';
 	import type { QuestionsResponse } from '@repo/db/types';
 	import {
@@ -62,51 +64,48 @@
 
 <Card.Root>
 	<Card.Header>
-		<Card.Title>Hi, {reviewRequest?.reviewerEmail}</Card.Title>
+		<Card.Title>{m.review_greeting({ email: reviewRequest?.reviewerEmail ?? '' })}</Card.Title>
 		<Card.Description>
-			You have been requested to review the following applications. There are {reviewRequest
-				?.applications.length} applications to review below. Please review each application and provide
-			a status and a optional comment for each. You may return to this page URL at any time to update
-			your review.
+			{m.review_intro({ count: reviewRequest?.applications.length ?? 0 })}
 			{#if reviewRequest?.endDate}
-				This review request will be closed on
-				{new Date(reviewRequest?.endDate).toLocaleDateString('en-US', {
-					year: 'numeric',
-					month: 'long',
-					day: 'numeric'
-				})} or after submission.
+				{m.review_closes_on({
+					date: new Date(reviewRequest.endDate).toLocaleDateString(
+						getLocale() === 'zh' ? 'zh-TW' : 'en-US',
+						{ year: 'numeric', month: 'long', day: 'numeric' }
+					)
+				})}
 			{/if}
-			Thank you for your time and effort.
+			{m.review_thanks()}
 		</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<div class="flex flex-col gap-1">
-			Tips while reviewing:
+			{m.review_tips()}
 			<div class="flex gap-2 text-sm text-muted-foreground">
 				<Button class="h-5 w-5 bg-green-500" size="icon" disabled><Check size={16} /></Button>
-				-> Approve application as it is
+				→ {m.review_tip_approve()}
 			</div>
 			<div class="flex gap-2 text-sm text-muted-foreground">
 				<Button class="h-5 w-5 bg-amber-500" size="icon" disabled><PencilLine size={16} /></Button>
-				-> Approve application with suggested edits
+				→ {m.review_tip_edits()}
 			</div>
 			<div class="flex gap-2 text-sm text-muted-foreground">
 				<Button class="h-5 w-5 bg-red-500" size="icon" disabled><X size={16} /></Button>
-				-> Reject application
+				→ {m.review_tip_reject()}
 			</div>
 			<span class="flex items-center gap-2 pl-0.5 text-sm text-muted-foreground">
 				<MessageCircle size={16} />
-				You can also leave a comment for the applicant to see.
+				{m.review_tip_comment()}
 			</span>
 			<span class="flex items-center gap-2 pl-0.5 text-sm text-muted-foreground">
 				<Download size={16} />
-				You can download all applications as a PDF below.
+				{m.review_tip_download()}
 			</span>
 		</div>
 
 		<div class="mt-6 flex justify-end">
 			<Button variant="outline" href={`${base}/review/${$page.params.id}/export`} target="_blank">
-				Download all as PDF
+				{m.review_download_all()}
 			</Button>
 		</div>
 	</Card.Content>
@@ -121,26 +120,26 @@
 						{Object.values(reviewRequest?.review || {}).filter((i) => i.status === 'approved')
 							.length}
 						<FileCheck2 class="ml-1" size={14} />
-						<span class="ml-1 font-normal">Approved</span>
+						<span class="ml-1 font-normal">{m.approved()}</span>
 					</Badge>
 					<Badge class="bg-orange-100 text-orange-600" variant="outline">
 						{Object.values(reviewRequest?.review || {}).filter((i) => i.status === 'editsRequested')
 							.length}
 						<FileSearch2 class="ml-1" size={14} />
-						<span class="ml-1 font-normal">Requested Edits</span>
+						<span class="ml-1 font-normal">{m.review_requested_edits()}</span>
 					</Badge>
 					<Badge class="bg-red-100 text-red-500" variant="outline">
 						{Object.values(reviewRequest?.review || {}).filter((i) => i.status === 'rejected')
 							.length}
 						<FileX2 class="ml-1" size={14} />
-						<span class="ml-1 font-normal">Rejected</span>
+						<span class="ml-1 font-normal">{m.rejected()}</span>
 					</Badge>
 					<Badge class="bg-sky-100 text-sky-500" variant="outline">
 						{(reviewRequest?.applications || []).filter(
 							(i) => !Object.keys(reviewRequest?.review || {}).includes(i)
 						).length}
 						<FileClock class="ml-1" size={14} />
-						<span class="ml-1 font-normal">Unreviewed</span>
+						<span class="ml-1 font-normal">{m.review_unreviewed()}</span>
 					</Badge>
 				</div>
 			</Card.Title>
@@ -149,12 +148,12 @@
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
-						<Table.Head class="w-44">Serial ID</Table.Head>
-						<Table.Head>Status</Table.Head>
-						<Table.Head>Comment</Table.Head>
-						<Table.Head>Files</Table.Head>
-						<Table.Head class="w-0">View</Table.Head>
-						<Table.Head class="w-0 text-end">Actions</Table.Head>
+						<Table.Head class="w-44">{m.review_serial()}</Table.Head>
+						<Table.Head>{m.create_application_status()}</Table.Head>
+						<Table.Head>{m.review_comment()}</Table.Head>
+						<Table.Head>{m.review_files()}</Table.Head>
+						<Table.Head class="w-0">{m.create_application_view()}</Table.Head>
+						<Table.Head class="w-0 text-end">{m.create_application_actions()}</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -178,7 +177,7 @@
 								{#if reviewRequest.review?.[application.id]}
 									<Status type={reviewRequest.review?.[application.id]?.status} />
 								{:else}
-									<Badge variant="outline">Unreviewed</Badge>
+									<Badge variant="outline">{m.review_unreviewed()}</Badge>
 								{/if}
 							</Table.Cell>
 
@@ -213,7 +212,7 @@
 										openedApplication = application;
 									}}
 								>
-									View Application
+									{m.review_view_application()}
 								</Button>
 							</Table.Cell>
 
@@ -239,7 +238,7 @@
 											{/snippet}
 										</Tooltip.Trigger>
 										<Tooltip.Content class="bg-black">
-											<p>Reject application</p>
+											<p>{m.review_tip_reject()}</p>
 										</Tooltip.Content>
 									</Tooltip.Root>
 
@@ -261,7 +260,7 @@
 											{/snippet}
 										</Tooltip.Trigger>
 										<Tooltip.Content class="bg-black">
-											<p>Request edits</p>
+											<p>{m.review_request_edits()}</p>
 										</Tooltip.Content>
 									</Tooltip.Root>
 
@@ -272,7 +271,7 @@
 													{...props}
 												size="icon"
 												class="bg-green-500 hover:bg-green-700"
-												aria-label="Approve application"
+												aria-label={m.review_approve()}
 												on:click={() => {
 													openedStatus = 'approved';
 													decisionOpen = true;
@@ -284,7 +283,7 @@
 											{/snippet}
 										</Tooltip.Trigger>
 										<Tooltip.Content class="bg-black">
-											<p>Approve application</p>
+											<p>{m.review_approve()}</p>
 										</Tooltip.Content>
 									</Tooltip.Root>
 								</div>
@@ -300,7 +299,7 @@
 					submitOpen = true;
 				}}
 			>
-				Submit Reviews
+				{m.review_submit()}
 			</Button>
 		</Card.Footer>
 	</Card.Root>
@@ -330,20 +329,20 @@
 							}
 
 							if (openedStatus === 'rejected') {
-								toast.success('Application rejected successfully');
+								toast.success(m.review_rejected_toast());
 							} else if (openedStatus === 'editsRequested') {
-								toast.success('Edits requested successfully');
+								toast.success(m.review_edits_toast());
 							} else if (openedStatus === 'approved') {
-								toast.success('Application approved successfully');
+								toast.success(m.review_approved_toast());
 							}
 
 							decisionOpen = false;
 							openedStatus = null;
 							openedApplication = null;
 						} else if (result.type === 'failure') {
-							toast.error(String(result.data?.message || 'Review could not be saved'));
+							toast.error(String(result.data?.message || m.review_save_failed()));
 						} else {
-							toast.error('An error occurred');
+							toast.error(m.error_generic());
 						}
 					};
 				}}
@@ -359,11 +358,11 @@
 						}`}
 					>
 						{#if openedStatus === 'rejected'}
-							Rejecting
+							{m.review_rejecting()}
 						{:else if openedStatus === 'editsRequested'}
-							Requesting Edits
+							{m.review_requesting_edits()}
 						{:else if openedStatus === 'approved'}
-							Approving
+							{m.review_approving()}
 						{/if}
 						<span class="font-mono">
 							{#if openedApplication?.serial}
@@ -377,23 +376,21 @@
 					</Dialog.Title>
 					<Dialog.Description>
 						{#if openedStatus === 'rejected'}
-							You are about to reject the application. If possible, please provide a reason for this
-							rejection, helping the applicant understand why their application was rejected. can
-							then make and resubmit for admins to review. Please provide comments explaining what
-							edits are needed.
+							{m.review_reject_description()}
+						{:else if openedStatus === 'editsRequested'}
+							{m.review_edits_description()}
 						{:else if openedStatus === 'approved'}
-							You are about to approve the application. It is not necessary to provide a comment,
-							but you may do so if you wish.
+							{m.review_approve_description()}
 						{/if}
 					</Dialog.Description>
 				</Dialog.Header>
 				<div class="pb-4">
 					<input type="hidden" name="applicationId" value={openedApplication?.id} />
 					<input type="hidden" name="action" value={openedStatus} />
-					<Label>Comment</Label>
+					<Label>{m.review_comment()}</Label>
 					<Textarea name="comment" />
 					<div class="mt-2" />
-					<Label>Attach File</Label>
+					<Label>{m.review_attach_file()}</Label>
 					<Input type="file" multiple name="files" />
 				</div>
 				<Dialog.Footer>
@@ -406,7 +403,7 @@
 							openedApplication = null;
 						}}
 					>
-						Cancel
+						{m.button_cancel()}
 					</Button>
 
 					<Button
@@ -420,11 +417,11 @@
 						}`}
 					>
 						{#if openedStatus === 'rejected'}
-							Reject Application
+							{m.review_reject_application()}
 						{:else if openedStatus === 'editsRequested'}
-							Request Edits
+							{m.review_request_edits_title()}
 						{:else if openedStatus === 'approved'}
-							Approve Application
+							{m.review_approve_application()}
 						{/if}
 					</Button>
 				</Dialog.Footer>
@@ -436,7 +433,7 @@
 		<Dialog.Content class="max-h-screen p-0">
 			<Dialog.Header class="p-4 pb-0">
 				<Dialog.Title>
-					Application
+					{m.review_application()}
 					<span class="font-mono">
 						{#if openedApplication?.serial}
 							{openedApplication?.expand?.event.responsePrefix}{openedApplication.serial
@@ -451,11 +448,11 @@
 			<ScrollArea class="flex max-h-[calc(100vh-6rem)] flex-col gap-2 p-4">
 				{#if reviewRequest?.shareResponder}
 					<div class="pb-6">
-						<Label>Responder name</Label>
+						<Label>{m.review_responder_name()}</Label>
 						<div class="text-sm text-muted-foreground">
 							<span>{openedApplication?.expand?.responder?.name}</span>
 						</div>
-						<Label>Responder email</Label>
+						<Label>{m.review_responder_email()}</Label>
 						<div class="text-sm text-muted-foreground">
 							<span>{openedApplication?.expand?.responder?.email}</span>
 						</div>
@@ -475,11 +472,9 @@
 	<Dialog.Root bind:open={submitOpen}>
 		<Dialog.Content>
 			<Dialog.Header>
-				<Dialog.Title>Submitting Reviews</Dialog.Title>
+				<Dialog.Title>{m.review_submitting()}</Dialog.Title>
 				<Dialog.Description>
-					You are about to submit your reviews for all applications. You will still be able to edit
-					your reviews until the review request is closed. Once submitted, you will not be able to
-					change your reviews.
+					{m.review_submit_description()}
 				</Dialog.Description>
 			</Dialog.Header>
 			<Dialog.Footer>
@@ -489,7 +484,7 @@
 						submitOpen = false;
 					}}
 				>
-					Cancel
+					{m.button_cancel()}
 				</Button>
 				<form
 					method="POST"
@@ -497,17 +492,17 @@
 					use:enhance={() => {
 						return async ({ result }) => {
 							if (result.type === 'success') {
-								toast.success('Reviews submitted successfully');
+								toast.success(m.review_submitted_toast());
 								goto(base + '/review/completed');
 							} else if (result.type === 'failure') {
-								toast.error(String(result.data?.message || 'Review could not be saved'));
+								toast.error(String(result.data?.message || m.review_save_failed()));
 							} else {
-								toast.error('An error occurred');
+								toast.error(m.error_generic());
 							}
 						};
 					}}
 				>
-					<Button type="submit">Submit Reviews</Button>
+					<Button type="submit">{m.review_submit()}</Button>
 				</form>
 			</Dialog.Footer>
 		</Dialog.Content>

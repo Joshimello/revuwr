@@ -5,12 +5,15 @@
     DateFormatter,
     getLocalTimeZone,
   } from "@internationalized/date";
+  import { m } from '$lib/paraglide/messages.js';
+  import { getLocale } from '$lib/paraglide/runtime.js';
   import { cn } from "$lib/utils.js";
   import { Button } from "$lib/components/ui/button";
   import { Calendar } from "$lib/components/ui/calendar";
   import * as Popover from "$lib/components/ui/popover";
  
-  const df = new DateFormatter("en-US", {
+  const locale = getLocale() === "zh" ? "zh-TW" : "en-US";
+  const df = new DateFormatter(locale, {
     dateStyle: "long",
   });
  
@@ -34,13 +37,14 @@
       {...props}
     >
       <CalendarIcon class="mr-2 h-4 w-4" />
-      {value ? df.format(value.toDate(getLocalTimeZone())) : "Select a date"}
+      {value ? df.format(value.toDate(getLocalTimeZone())) : m.date_picker_placeholder()}
     </Button>
     {/snippet}
   </Popover.Trigger>
   <Popover.Content class="w-auto p-0">
     <Calendar
       type="single"
+      {locale}
       bind:value
       {minValue}
       {maxValue}

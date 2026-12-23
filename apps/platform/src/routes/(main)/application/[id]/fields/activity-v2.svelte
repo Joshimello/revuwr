@@ -65,7 +65,8 @@
 		return validateActivityAnswer(
 			{ ...options, isControlCount: false, minCount: 0, maxCount: 0 },
 			[activity],
-			true
+			true,
+			locale
 		);
 	}
 
@@ -104,7 +105,7 @@
 				}).format(date);
 			}
 		}
-		if (fieldType === 'time' && typeof rawValue === 'string') return formatActivityTime(rawValue);
+		if (fieldType === 'time' && typeof rawValue === 'string') return formatActivityTime(rawValue, locale);
 		return getActivityDisplayValue(field, rawValue, locale);
 	}
 </script>
@@ -214,7 +215,7 @@
 										value={String(newActivity[field.id] ?? '')}
 										on:change={(event) => setField(field.id, event.currentTarget.value)}
 									>
-										<option value="">Select</option>
+										<option value="">{m.select_placeholder()}</option>
 										{#each field.choices ?? [] as choice (choice.id)}
 											<option value={choice.id}>{getActivityDisplayValue(field, choice.id, locale)}</option>
 										{/each}
@@ -236,9 +237,9 @@
 													: event.currentTarget.value === 'true'
 											)}
 									>
-										<option value="">Select</option>
-										<option value="true">{locale === 'en' ? 'Yes' : '是'}</option>
-										<option value="false">{locale === 'en' ? 'No' : '否'}</option>
+										<option value="">{m.select_placeholder()}</option>
+										<option value="true">{m.option_yes()}</option>
+										<option value="false">{m.option_no()}</option>
 									</select>
 								{:else}
 									<Input

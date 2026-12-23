@@ -1,10 +1,14 @@
+<script lang="ts">
+	import { m } from '$lib/paraglide/messages.js';
+</script>
+
 <div class="flex items-center gap-4">
   <h1 class="text-lg font-semibold md:text-2xl">
-    Reviews submitted
+    {m.review_completed_title()}
   </h1>
 </div>
 
 <span class="text-muted-foreground">
-  <p>Your reviews has been submitted successfully. (or review period has ended)</p>
-  <p>Thank you for your feedbacks, you can now close this page.</p>
+  <p>{m.review_completed_description()}</p>
+  <p>{m.review_completed_thanks()}</p>
 </span>

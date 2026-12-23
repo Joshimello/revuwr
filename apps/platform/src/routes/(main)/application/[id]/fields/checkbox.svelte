@@ -2,6 +2,7 @@
 	import { Button } from "$lib/components/ui/button";
 	import { Checkbox } from "$lib/components/ui/checkbox";
 	import { Label } from "$lib/components/ui/label";
+	import { m } from '$lib/paraglide/messages.js';
 	import type { QuestionsResponse } from "@repo/db/types";
 	import { onMount } from "svelte";
 
@@ -82,7 +83,7 @@
     <Label class="flex-1">
       <input
         class="outline-none text-xl w-full bg-transparent"
-        placeholder="Others"
+        placeholder={m.option_others()}
         bind:value={value.others}
         disabled={disabled}
         on:input={() => {

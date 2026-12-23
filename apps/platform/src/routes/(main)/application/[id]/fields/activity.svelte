@@ -7,6 +7,7 @@
 	import * as RadioGroup from '$lib/components/ui/radio-group';
 	import * as Table from '$lib/components/ui/table';
 	import { m } from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import type { QuestionsResponse } from '@repo/db/types';
 	import { parseDate } from '@internationalized/date';
 	import { CirclePlus, Edit, Trash } from '@lucide/svelte';
@@ -73,7 +74,7 @@
 	let open = false;
 	let editIndex = -1;
 	$: dateError = newActivity.date && (dateLimits.minDate || dateLimits.maxDate)
-		? validateActivityDate(newActivity.date, dateLimits).error?.message
+		? validateActivityDate(newActivity.date, dateLimits, getLocale()).error?.message
 		: undefined;
 
 	// Time validation
@@ -154,14 +155,14 @@
 						<Table.Row>
 							<Table.Cell class="whitespace-nowrap">
 								<div class="font-medium">
-									{new Date(session.date).toLocaleDateString('en-US', {
+									{new Date(session.date).toLocaleDateString(getLocale() === 'zh' ? 'zh-TW' : 'en-US', {
 										year: 'numeric',
 										month: 'short',
 										day: 'numeric'
 									})}
 								</div>
 								<div class="hidden text-sm text-muted-foreground md:inline">
-									{formatActivityTime(session.startTime)} – {formatActivityTime(session.endTime)}
+									{formatActivityTime(session.startTime, getLocale())} – {formatActivityTime(session.endTime, getLocale())}
 								</div>
 							</Table.Cell>
 							<Table.Cell class="whitespace-nowrap">
@@ -171,7 +172,11 @@
 							</Table.Cell>
 							<Table.Cell class="whitespace-nowrap">
 								<div class="font-medium">
-									{session.form}
+									{session.form === 'physical'
+										? m.activity_physical_session()
+										: session.form === 'online'
+											? m.activity_online_session()
+											: session.form}
 								</div>
 								<div class="hidden text-sm text-muted-foreground md:inline">
 									{session.location}

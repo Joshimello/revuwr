@@ -21,7 +21,13 @@ export type ExpandedAnswer = AnswersResponse<
 /**
  * Get string representation of a response for CSV export or other text-based formats
  */
-export function getResponseRepresentation(data: ExpandedAnswer | null | undefined): string {
+export function getResponseRepresentation(
+	data: ExpandedAnswer | null | undefined,
+	locale: 'en' | 'zh' = 'en'
+): string {
+	const text = (en: string, zh: string) => (locale === 'en' ? en : zh);
+	const dateLocale = locale === 'en' ? 'en-US' : 'zh-TW';
+
 	if (!data) return '';
 
 	const response = data.response;
@@ -99,14 +105,14 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 				const fields = getVisibleMemberFields(memberOptions);
 				const csv = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
 				const header = fields
-					.map((field) => csv(getMemberFieldLabel(field, memberOptions.memberType, 'en')))
+					.map((field) => csv(getMemberFieldLabel(field, memberOptions.memberType, locale)))
 					.join(',');
 				const rows = response.map((row) =>
 					fields
 						.map((field) =>
 							csv(
 								typeof row === 'object' && row !== null
-									? getMemberDisplayValue(field, (row as Record<string, unknown>)[field.id], 'en')
+									? getMemberDisplayValue(field, (row as Record<string, unknown>)[field.id], locale)
 									: ''
 							)
 						)
@@ -142,7 +148,10 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 
 				if (memberRows.length === 0) return '';
 
-				const header = '"Name","Username","Email","Phone","Department","Country"';
+				const header = text(
+					'"Name","Username","Email","Phone","Department","Country"',
+					'"姓名","學號 / 員工編號","電子郵件","電話","系所","國家"'
+				);
 				return [header, ...memberRows].join('\n');
 			}
 			return '';
@@ -154,9 +163,9 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 				const csv = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
 				const header = [
 					...(activityOptions.showRowNumber
-						? [csv(getActivityRowNumberLabel(activityOptions, 'en'))]
+						? [csv(getActivityRowNumberLabel(activityOptions, locale))]
 						: []),
-					...fields.map((field) => csv(getActivityFieldLabel(field, 'en')))
+					...fields.map((field) => csv(getActivityFieldLabel(field, locale)))
 				].join(',');
 				const rows = response.map((row, index) => {
 					const record =
@@ -169,7 +178,7 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 								const date = new Date(`${value}T00:00:00Z`);
 								if (!Number.isNaN(date.getTime())) {
 									return csv(
-										new Intl.DateTimeFormat('en-US', {
+										new Intl.DateTimeFormat(dateLocale, {
 											year: 'numeric',
 											month: 'short',
 											day: 'numeric',
@@ -178,7 +187,7 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 									);
 								}
 							}
-							return csv(getActivityDisplayValue(field, value, 'en'));
+							return csv(getActivityDisplayValue(field, value, locale));
 						})
 					].join(',');
 				});
@@ -201,7 +210,7 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 							note?: string;
 						}) => {
 							const date = row.date
-								? new Date(row.date).toLocaleDateString('en-US', {
+								? new Date(row.date).toLocaleDateString(dateLocale, {
 										year: 'numeric',
 										month: 'short',
 										day: 'numeric'
@@ -210,7 +219,12 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 							const timeRange =
 								row.startTime && row.endTime ? `${row.startTime} - ${row.endTime}` : '';
 							const topic = row.topic || '';
-							const form = row.form || '';
+							const form =
+								row.form === 'physical'
+									? text('physical', '實體')
+									: row.form === 'online'
+										? text('online', '線上')
+										: row.form || '';
 							const location = row.location || '';
 							const note = row.note || '';
 							return `"${date}","${timeRange}","${topic}","${form}","${location}","${note}"`;
@@ -220,7 +234,10 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 
 				if (activityRows.length === 0) return '';
 
-				const header = '"Date","Time","Topic","Format","Location","Notes"';
+				const header = text(
+					'"Date","Time","Topic","Format","Location","Notes"',
+					'"日期","時間","主題","形式","地點","備註"'
+				);
 				return [header, ...activityRows].join('\n');
 			}
 			return '';
@@ -232,7 +249,7 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 			// "Conference Room","100","2","200"
 			// "Equipment Rental","50","3","150"
 			// "Grand Total","","","350"
-			return calculateBudgetCSV(response);
+			return calculateBudgetCSV(response, locale);
 
 		default:
 			// Fallback for unknown types
@@ -242,10 +259,12 @@ export function getResponseRepresentation(data: ExpandedAnswer | null | undefine
 	}
 }
 
+export const grandTotalLabels = { en: 'Grand Total', zh: '總計' };
+
 /**
  * Calculate budget CSV from budget response data
  */
-export function calculateBudgetCSV(data: unknown): string {
+export function calculateBudgetCSV(data: unknown, locale: 'en' | 'zh' = 'en'): string {
 	if (!data) return '';
 
 	const arrayData = Array.isArray(data) ? data : Object.values(data);
@@ -302,7 +321,7 @@ export function calculateBudgetCSV(data: unknown): string {
 
 			// Only include rows with non-zero values
 			if (itemValue !== 0 && !isNaN(itemValue) && isFinite(itemValue)) {
-				const name = item.name || `Item ${index + 1}`;
+				const name = item.name || `${locale === 'en' ? 'Item' : '項目'} ${index + 1}`;
 				const price = item.defaultPrice || 0;
 				const quantity = item.defaultQuantity || 0;
 				budgetRows.push(`"${name}","${price}","${quantity}","${itemValue}"`);
@@ -313,8 +332,9 @@ export function calculateBudgetCSV(data: unknown): string {
 
 	if (budgetRows.length === 0) return '';
 
-	const header = '"Item","Price","Quantity","Total"';
-	const grandTotalRow = `"Grand Total","","","${grandTotal}"`;
+	const header =
+		locale === 'en' ? '"Item","Price","Quantity","Total"' : '"項目","單價","數量","小計"';
+	const grandTotalRow = `"${grandTotalLabels[locale]}","","","${grandTotal}"`;
 	return [header, ...budgetRows, grandTotalRow].join('\n');
 }
 

@@ -15,6 +15,10 @@
 	const hours = Array.from({ length: 12 }, (_, index) => String(index + 1));
 	const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'));
 	const periods: ActivityTimePeriod[] = ['AM', 'PM'];
+	const periodLabels: Record<ActivityTimePeriod, string> = {
+		AM: m.activity_time_am(),
+		PM: m.activity_time_pm()
+	};
 
 	let hour = '';
 	let minute = '';
@@ -75,7 +79,7 @@
 		onSelectedChange={updateHour}
 	>
 		<Select.Trigger aria-label={`${label}: ${m.activity_time_hour()}`}>
-			<Select.Value placeholder="HH" />
+			<Select.Value placeholder={m.activity_time_hour_short()} />
 		</Select.Trigger>
 		<Select.Content>
 			{#each hours as option}
@@ -92,7 +96,7 @@
 		onSelectedChange={updateMinute}
 	>
 		<Select.Trigger aria-label={`${label}: ${m.activity_time_minute()}`}>
-			<Select.Value placeholder="MM" />
+			<Select.Value placeholder={m.activity_time_minute_short()} />
 		</Select.Trigger>
 		<Select.Content class="max-h-64 overflow-y-auto">
 			{#each minutes as option}
@@ -103,15 +107,15 @@
 
 	<Select.Root
 		{disabled}
-		selected={period ? { value: period, label: period } : undefined}
+		selected={period ? { value: period, label: periodLabels[period] } : undefined}
 		onSelectedChange={updatePeriod}
 	>
 		<Select.Trigger aria-label={`${label}: ${m.activity_time_period()}`}>
-			<Select.Value placeholder="AM/PM" />
+			<Select.Value placeholder={m.activity_time_period_short()} />
 		</Select.Trigger>
 		<Select.Content>
 			{#each periods as option}
-				<Select.Item value={option}>{option}</Select.Item>
+				<Select.Item value={option}>{periodLabels[option]}</Select.Item>
 			{/each}
 		</Select.Content>
 	</Select.Root>

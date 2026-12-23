@@ -2,6 +2,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
 	import * as RadioGroup from '$lib/components/ui/radio-group';
+	import { m } from '$lib/paraglide/messages.js';
 	import type { QuestionsResponse } from '@repo/db/types';
 	import { onMount } from 'svelte';
 
@@ -70,7 +71,7 @@
 					<Label class="flex-1">
 						<input
 							class="w-full bg-transparent text-xl outline-none"
-							placeholder="Others"
+							placeholder={m.option_others()}
 							bind:value={value.others}
 							on:input={() => {
 								if (!value) return;
@@ -89,13 +90,12 @@
 		{disabled}
 		variant="outline"
 		on:click={() => {
-			``;
 			value = {
 				selected: null,
 				others: null
 			};
 		}}
 	>
-		Clear
+		{m.button_clear()}
 	</Button>
 </div>

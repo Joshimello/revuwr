@@ -211,10 +211,12 @@ const defaultLabels: Record<MemberType, Record<string, { en: string; zh: string 
   }
 };
 
+export type FormLocale = 'en' | 'zh' | 'zh-tw';
+
 export function getMemberFieldLabel(
   field: MemberFieldDefinition,
   memberType: MemberType,
-  locale: 'en' | 'zh' | 'zh-tw' = 'en'
+  locale: FormLocale = 'en'
 ): string {
   if (field.label?.trim()) return field.label.trim();
   const label = defaultLabels[memberType][field.id];
@@ -230,7 +232,7 @@ export function getMemberChoiceLabel(field: MemberFieldDefinition, value: unknow
 export function getMemberDisplayValue(
   field: MemberFieldDefinition,
   value: unknown,
-  locale: 'en' | 'zh' | 'zh-tw' = 'en'
+  locale: FormLocale = 'en'
 ): string {
   if (field.type === 'boolean') {
     if (value === true) return locale === 'en' ? 'Yes' : '是';
@@ -254,17 +256,19 @@ const phoneRegex = /^(?:\+8869\d{8}|09\d{8})$/;
 export function validateMemberAnswer(
   options: MemberQuestionOptionsV2,
   response: unknown,
-  questionRequired: boolean
+  questionRequired: boolean,
+  locale: FormLocale = 'en'
 ): MemberValidationResult {
+  const text = (en: string, zh: string) => (locale === 'en' ? en : zh);
   if (response == null) {
     return questionRequired || (options.isControlCount && options.minCount > 0)
-      ? invalid('required', 'Please add at least one member')
+      ? invalid('required', text('Please add at least one member', '請至少新增一位成員'))
       : { valid: true };
   }
   if (!Array.isArray(response))
-    return invalid('invalid_type', 'This response has an invalid format');
+    return invalid('invalid_type', text('This response has an invalid format', '此回答的格式無效'));
   if (questionRequired && response.length === 0) {
-    return invalid('required', 'Please add at least one member');
+    return invalid('required', text('Please add at least one member', '請至少新增一位成員'));
   }
   if (
     options.isControlCount &&
@@ -272,7 +276,10 @@ export function validateMemberAnswer(
   ) {
     return invalid(
       'count_range',
-      `Please provide between ${options.minCount} and ${options.maxCount} members`
+      text(
+        `Please provide between ${options.minCount} and ${options.maxCount} members`,
+        `請填寫 ${options.minCount} 至 ${options.maxCount} 位成員`
+      )
     );
   }
 
@@ -281,14 +288,22 @@ export function validateMemberAnswer(
   const identifiers = new Set<string>();
   for (let rowIndex = 0; rowIndex < response.length; rowIndex += 1) {
     const row = response[rowIndex];
-    if (!isRecord(row)) return invalid('invalid_type', 'This response has an invalid format');
+    if (!isRecord(row))
+      return invalid(
+        'invalid_type',
+        text('This response has an invalid format', '此回答的格式無效')
+      );
     const identifier = row.identifier;
     if (checksIdentifier && typeof identifier === 'string' && identifier.trim()) {
       if (identifiers.has(identifier.trim())) {
-        return invalid('duplicate_identifier', 'A member with this ID already exists', {
-          fieldId: 'identifier',
-          rowIndex
-        });
+        return invalid(
+          'duplicate_identifier',
+          text('A member with this ID already exists', '已有相同學號／員工編號的成員'),
+          {
+            fieldId: 'identifier',
+            rowIndex
+          }
+        );
       }
       identifiers.add(identifier.trim());
     }
@@ -296,40 +311,47 @@ export function validateMemberAnswer(
     for (const field of visibleFields) {
       const value = row[field.id];
       if (field.required && isEmpty(value)) {
+        const label = getMemberFieldLabel(field, options.memberType, locale);
+        return invalid('field_required', text(`${label} is required`, `請填寫「${label}」`), {
+          fieldId: field.id,
+          rowIndex
+        });
+      }
+      if (isEmpty(value)) continue;
+      if (field.type === 'boolean' && typeof value !== 'boolean') {
+        return invalid('invalid_boolean', text('Please select Yes or No', '請選擇是或否'), {
+          fieldId: field.id,
+          rowIndex
+        });
+      }
+      if (field.type !== 'boolean' && typeof value !== 'string') {
         return invalid(
-          'field_required',
-          `${getMemberFieldLabel(field, options.memberType)} is required`,
+          'invalid_type',
+          text('This field has an invalid format', '此欄位的格式無效'),
           {
             fieldId: field.id,
             rowIndex
           }
         );
       }
-      if (isEmpty(value)) continue;
-      if (field.type === 'boolean' && typeof value !== 'boolean') {
-        return invalid('invalid_boolean', 'Please select Yes or No', {
-          fieldId: field.id,
-          rowIndex
-        });
-      }
-      if (field.type !== 'boolean' && typeof value !== 'string') {
-        return invalid('invalid_type', 'This field has an invalid format', {
-          fieldId: field.id,
-          rowIndex
-        });
-      }
       if (field.type === 'email' && typeof value === 'string' && !emailRegex.test(value)) {
-        return invalid('invalid_email', 'Invalid email format', { fieldId: field.id, rowIndex });
+        return invalid('invalid_email', text('Invalid email format', '電子郵件格式無效'), {
+          fieldId: field.id,
+          rowIndex
+        });
       }
       if (field.type === 'phone' && typeof value === 'string' && !phoneRegex.test(value)) {
-        return invalid('invalid_phone', 'Invalid phone number', { fieldId: field.id, rowIndex });
+        return invalid('invalid_phone', text('Invalid phone number', '電話號碼無效'), {
+          fieldId: field.id,
+          rowIndex
+        });
       }
       if (
         field.type === 'select' &&
         typeof value === 'string' &&
         !field.choices?.some((choice) => choice.id === value)
       ) {
-        return invalid('invalid_choice', 'Please select a valid option', {
+        return invalid('invalid_choice', text('Please select a valid option', '請選擇有效的選項'), {
           fieldId: field.id,
           rowIndex
         });
@@ -577,7 +599,7 @@ const activityDefaultChoiceLabels: Record<string, { en: string; zh: string }> = 
 
 export function getActivityFieldLabel(
   field: ActivityFieldDefinition,
-  locale: 'en' | 'zh' | 'zh-tw' = 'en'
+  locale: FormLocale = 'en'
 ): string {
   if (field.label?.trim()) return field.label.trim();
   const label = activityDefaultLabels[field.id];
@@ -587,7 +609,7 @@ export function getActivityFieldLabel(
 
 export function getActivityRowNumberLabel(
   options: ActivityQuestionOptionsV2,
-  locale: 'en' | 'zh' | 'zh-tw' = 'en'
+  locale: FormLocale = 'en'
 ): string {
   if (options.rowNumberLabel?.trim()) return options.rowNumberLabel.trim();
   return locale === 'en' ? activityDefaultLabels.rowNumber.en : activityDefaultLabels.rowNumber.zh;
@@ -596,7 +618,7 @@ export function getActivityRowNumberLabel(
 export function getActivityChoiceLabel(
   field: ActivityFieldDefinition,
   value: unknown,
-  locale: 'en' | 'zh' | 'zh-tw' = 'en'
+  locale: FormLocale = 'en'
 ): string {
   if (typeof value !== 'string') return '';
   const choice = field.choices?.find((item) => item.id === value);
@@ -609,7 +631,7 @@ export function getActivityChoiceLabel(
 export function getActivityDisplayValue(
   field: ActivityFieldDefinition,
   value: unknown,
-  locale: 'en' | 'zh' | 'zh-tw' = 'en'
+  locale: FormLocale = 'en'
 ): string {
   if (field.type === 'boolean') {
     if (value === true) return locale === 'en' ? 'Yes' : '是';
@@ -716,16 +738,24 @@ function activityInvalid(
 
 export function validateActivityDate(
   date: unknown,
-  { minDate, maxDate }: ActivityDateLimits
+  { minDate, maxDate }: ActivityDateLimits,
+  locale: FormLocale = 'en'
 ): ActivityValidationResult {
+  const text = (en: string, zh: string) => (locale === 'en' ? en : zh);
   if (typeof date !== 'string' || !isValidIsoDate(date)) {
-    return activityInvalid('invalid_date', 'Please enter a valid date');
+    return activityInvalid('invalid_date', text('Please enter a valid date', '請輸入有效的日期'));
   }
   if (minDate && date < minDate) {
-    return activityInvalid('date_before_minimum', `Activity date must be on or after ${minDate}`);
+    return activityInvalid(
+      'date_before_minimum',
+      text(`Activity date must be on or after ${minDate}`, `活動日期須為 ${minDate} 當日或之後`)
+    );
   }
   if (maxDate && date > maxDate) {
-    return activityInvalid('date_after_maximum', `Activity date must be on or before ${maxDate}`);
+    return activityInvalid(
+      'date_after_maximum',
+      text(`Activity date must be on or before ${maxDate}`, `活動日期須為 ${maxDate} 當日或之前`)
+    );
   }
   return { valid: true };
 }
@@ -733,18 +763,26 @@ export function validateActivityDate(
 export function validateActivityAnswer(
   options: ActivityQuestionOptionsV2,
   response: unknown,
-  questionRequired: boolean
+  questionRequired: boolean,
+  locale: FormLocale = 'en'
 ): ActivityValidationResult {
+  const text = (en: string, zh: string) => (locale === 'en' ? en : zh);
   if (response == null) {
     return questionRequired || (options.isControlCount && options.minCount > 0)
-      ? activityInvalid('required', 'Please add at least one activity')
+      ? activityInvalid('required', text('Please add at least one activity', '請至少新增一項活動'))
       : { valid: true };
   }
   if (!Array.isArray(response)) {
-    return activityInvalid('invalid_type', 'This response has an invalid format');
+    return activityInvalid(
+      'invalid_type',
+      text('This response has an invalid format', '此回答的格式無效')
+    );
   }
   if (questionRequired && response.length === 0) {
-    return activityInvalid('required', 'Please add at least one activity');
+    return activityInvalid(
+      'required',
+      text('Please add at least one activity', '請至少新增一項活動')
+    );
   }
   if (
     options.isControlCount &&
@@ -752,7 +790,10 @@ export function validateActivityAnswer(
   ) {
     return activityInvalid(
       'count_range',
-      `Please provide between ${options.minCount} and ${options.maxCount} activities`
+      text(
+        `Please provide between ${options.minCount} and ${options.maxCount} activities`,
+        `請填寫 ${options.minCount} 至 ${options.maxCount} 項活動`
+      )
     );
   }
 
@@ -761,31 +802,44 @@ export function validateActivityAnswer(
   for (let rowIndex = 0; rowIndex < response.length; rowIndex += 1) {
     const row = response[rowIndex];
     if (!isRecord(row)) {
-      return activityInvalid('invalid_type', 'This response has an invalid format', { rowIndex });
+      return activityInvalid(
+        'invalid_type',
+        text('This response has an invalid format', '此回答的格式無效'),
+        { rowIndex }
+      );
     }
     for (const field of enabledFields) {
       const value = row[field.id];
       if (field.required && isEmpty(value)) {
-        return activityInvalid('field_required', `${getActivityFieldLabel(field)} is required`, {
-          fieldId: field.id,
-          rowIndex
-        });
+        const label = getActivityFieldLabel(field, locale);
+        return activityInvalid(
+          'field_required',
+          text(`${label} is required`, `請填寫「${label}」`),
+          {
+            fieldId: field.id,
+            rowIndex
+          }
+        );
       }
       if (isEmpty(value)) continue;
       if (field.type === 'boolean' && typeof value !== 'boolean') {
-        return activityInvalid('invalid_boolean', 'Please select Yes or No', {
+        return activityInvalid('invalid_boolean', text('Please select Yes or No', '請選擇是或否'), {
           fieldId: field.id,
           rowIndex
         });
       }
       if (field.type !== 'boolean' && typeof value !== 'string') {
-        return activityInvalid('invalid_type', 'This field has an invalid format', {
-          fieldId: field.id,
-          rowIndex
-        });
+        return activityInvalid(
+          'invalid_type',
+          text('This field has an invalid format', '此欄位的格式無效'),
+          {
+            fieldId: field.id,
+            rowIndex
+          }
+        );
       }
       if (field.type === 'date') {
-        const date = validateActivityDate(value, dateLimits);
+        const date = validateActivityDate(value, dateLimits, locale);
         if (date.error) {
           return activityInvalid(date.error.code, date.error.message, {
             fieldId: field.id,
@@ -794,20 +848,28 @@ export function validateActivityAnswer(
         }
       }
       if (field.type === 'time' && typeof value === 'string' && !activityTimeRegex.test(value)) {
-        return activityInvalid('invalid_time', 'Please enter a valid time', {
-          fieldId: field.id,
-          rowIndex
-        });
+        return activityInvalid(
+          'invalid_time',
+          text('Please enter a valid time', '請輸入有效的時間'),
+          {
+            fieldId: field.id,
+            rowIndex
+          }
+        );
       }
       if (
         field.type === 'select' &&
         typeof value === 'string' &&
         !field.choices?.some((choice) => choice.id === value)
       ) {
-        return activityInvalid('invalid_choice', 'Please select a valid option', {
-          fieldId: field.id,
-          rowIndex
-        });
+        return activityInvalid(
+          'invalid_choice',
+          text('Please select a valid option', '請選擇有效的選項'),
+          {
+            fieldId: field.id,
+            rowIndex
+          }
+        );
       }
     }
 
@@ -825,10 +887,14 @@ export function validateActivityAnswer(
         activityTimeRegex.test(end) &&
         start >= end
       ) {
-        return activityInvalid('invalid_time_range', 'End time must be after start time', {
-          fieldId: 'endTime',
-          rowIndex
-        });
+        return activityInvalid(
+          'invalid_time_range',
+          text('End time must be after start time', '結束時間必須晚於開始時間'),
+          {
+            fieldId: 'endTime',
+            rowIndex
+          }
+        );
       }
     }
   }

@@ -175,6 +175,8 @@ test('Admin, applicants, and reviewers share the SQLite database', async ({ brow
 	});
 	await expect(applicant.getByText(/portfolio_.*\.txt/)).toBeVisible();
 	await applicant.getByRole('button', { name: 'Submit Application', exact: true }).click();
+	await expect(applicant.getByText('Application submitted', { exact: true })).toBeVisible();
+	await expect(applicant.getByText('Submitting application', { exact: false })).toHaveCount(0);
 	await expect(applicant).toHaveURL(platformOrigin + '/');
 
 	const assignment = await adminWrite(admin, 'reviews', {

@@ -12,6 +12,7 @@ import { fail, redirect, isRedirect, error, isHttpError } from '@sveltejs/kit';
 import { isDraftRowList, isDraftSaveType } from './draft-save';
 import type { ExpandedApplication } from './types.js';
 import type { Actions, ServerLoad } from '@sveltejs/kit';
+import { m } from '$lib/paraglide/messages.js';
 import { PUBLIC_ACME } from '$app/env/public';
 import { generateApplicationSummaryEmail } from '$lib/emails/application-summary';
 import {
@@ -30,7 +31,7 @@ function checkFileAccess(applicationId: string, owner: string) {
 		!['draft', 'editsRequested'].includes(application.status) ||
 		application.expand.event.status !== 'active'
 	) {
-		throw error(409, 'This application can no longer be edited');
+		throw error(409, m.error_application_locked());
 	}
 	return application;
 }
@@ -90,7 +91,7 @@ export const load: ServerLoad = async ({ params, locals }) => {
 		}
 
 		if (application.status === 'trashed') {
-			throw error(404, 'Application not found');
+			throw error(404, m.error_application_not_found());
 		}
 
 		return {
@@ -122,7 +123,7 @@ export const actions: Actions = {
 				return fail(403, { message: 'Access denied' });
 			}
 			if (application.status === 'trashed') {
-				return fail(404, { message: 'Application not found' });
+				return fail(404, { message: m.error_application_not_found() });
 			}
 
 			const formData = await request.formData();
@@ -168,7 +169,7 @@ export const actions: Actions = {
 				return fail(403, { message: 'Access denied' });
 			}
 			if (application.status === 'trashed') {
-				return fail(404, { message: 'Application not found' });
+				return fail(404, { message: m.error_application_not_found() });
 			}
 
 			const formData = await request.formData();
@@ -256,10 +257,10 @@ export const actions: Actions = {
 					return fail(403, { message: 'Access denied' });
 				}
 				if (application.status === 'trashed') {
-					return fail(404, { message: 'Application not found' });
+					return fail(404, { message: m.error_application_not_found() });
 				}
 				if (!['draft', 'editsRequested'].includes(application.status)) {
-					return fail(409, { message: 'This application can no longer be edited' });
+					return fail(409, { message: m.error_application_locked() });
 				}
 				if (application.expand?.event.status !== 'active') {
 					return fail(409, { message: 'This event is not accepting application updates' });
@@ -308,13 +309,13 @@ export const actions: Actions = {
 					!validateFileReferences(application.id, locals.user!.id, answer)
 				) {
 					return fail(422, {
-						message: 'One or more file references are invalid',
+						message: m.validation_file_reference(),
 						invalidAnswers: [
 							{
 								answerId: storedAnswer.id,
 								questionId: question.id,
 								code: 'invalid_file_reference',
-								message: 'One or more file references are invalid'
+								message: m.validation_file_reference()
 							}
 						]
 					});
@@ -359,14 +360,14 @@ export const actions: Actions = {
 				}
 
 				if (application.status === 'trashed') {
-					return fail(404, { message: 'Application not found' });
+					return fail(404, { message: m.error_application_not_found() });
 				}
 				if (['submitted', 'resubmitted'].includes(application.status)) {
 					return redirect(303, base + '/');
 				}
 
 				if (application.expand?.event.status != 'active') {
-					return fail(400, { message: 'Event has been archived' });
+					return fail(400, { message: m.error_event_archived() });
 				}
 
 				if (!application.expand?.response) {
@@ -374,7 +375,7 @@ export const actions: Actions = {
 				}
 
 				if (!['draft', 'editsRequested'].includes(application.status)) {
-					return fail(400, { message: 'Invalid application status' });
+					return fail(400, { message: m.error_application_status() });
 				}
 
 				const responses = application.expand.response;
@@ -393,14 +394,14 @@ export const actions: Actions = {
 							questionId: answer.expand.question.id,
 							index,
 							code: 'invalid_file_reference',
-							message: 'One or more file references are invalid'
+							message: m.validation_file_reference()
 						});
 					}
 				}
 
 				if (validation.invalidAnswers.length > 0) {
 					return fail(422, {
-						message: 'Please correct the highlighted response before submitting',
+						message: m.error_correct_responses(),
 						invalidAnswers: validation.invalidAnswers
 					});
 				}
@@ -420,8 +421,11 @@ export const actions: Actions = {
 			const application = result;
 
 			// Send confirmation email to the user
-			const emailHtml = generateApplicationSummaryEmail(application);
-			const eventName = application.expand?.event?.name || 'Event';
+			const email = generateApplicationSummaryEmail(
+				application,
+				user.name,
+				user.language === 'en' ? 'en' : 'zh'
+			);
 
 			try {
 				const emailResult =
@@ -430,8 +434,7 @@ export const actions: Actions = {
 					(await locals.rs?.emails.send({
 						from: `${PUBLIC_ACME} <notification@mail.nthumods.com>`,
 						to: [locals.user.email],
-						subject: `Application Submitted - ${eventName}`,
-						html: emailHtml
+						...email
 					}));
 				if (emailResult && emailResult.error) {
 					console.error('Application confirmation email failed', {
@@ -458,7 +461,7 @@ export const actions: Actions = {
 				});
 			} else {
 				return fail(400, {
-					message: 'An unknown error occurred'
+					message: m.error_unknown()
 				});
 			}
 		}
@@ -480,7 +483,7 @@ export const actions: Actions = {
 				}
 
 				if (application.status === 'trashed') {
-					return fail(404, { message: 'Application not found' });
+					return fail(404, { message: m.error_application_not_found() });
 				}
 
 				if (!application.expand?.response) {
@@ -488,7 +491,7 @@ export const actions: Actions = {
 				}
 
 				if (!['draft'].includes(application.status)) {
-					return fail(400, { message: 'Invalid application status' });
+					return fail(400, { message: m.error_application_status() });
 				}
 
 				deleteRecord('applications', params.id!);
@@ -508,7 +511,7 @@ export const actions: Actions = {
 				});
 			} else {
 				return fail(400, {
-					message: 'An unknown error occurred'
+					message: m.error_unknown()
 				});
 			}
 		}
@@ -528,14 +531,14 @@ export const actions: Actions = {
 				}
 
 				if (application.status === 'trashed') {
-					return fail(404, { message: 'Application not found' });
+					return fail(404, { message: m.error_application_not_found() });
 				}
 
 				if (
 					!['submitted', 'resubmitted'].includes(application.status) ||
 					!getRecord('events', application.event).canWithdraw
 				) {
-					return fail(400, { message: 'Invalid application status' });
+					return fail(400, { message: m.error_application_status() });
 				}
 
 				saveRecord(
@@ -561,7 +564,7 @@ export const actions: Actions = {
 				});
 			} else {
 				return fail(400, {
-					message: 'An unknown error occurred'
+					message: m.error_unknown()
 				});
 			}
 		}

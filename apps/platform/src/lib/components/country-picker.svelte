@@ -24,8 +24,8 @@
 			code: country.cca2,
 			name:
 				lang === 'en'
-					? country.name.common || 'Unknown Country'
-					: country.translations.zho?.common || country.name.common || 'Unknown Country',
+					? country.name.common || m.country_picker_unknown()
+					: country.translations.zho?.common || country.name.common || m.country_picker_unknown(),
 			flag: country.flag
 		}));
 
@@ -42,10 +42,10 @@
 					...country,
 					name:
 						lang === 'en'
-							? countryData?.name.common || 'Unknown Country'
+							? countryData?.name.common || m.country_picker_unknown()
 							: countryData?.translations.zho?.common ||
 								countryData?.name.common ||
-								'Unknown Country'
+								m.country_picker_unknown()
 				};
 			});
 			formattedCountries.sort((a, b) => a.name.localeCompare(b.name));

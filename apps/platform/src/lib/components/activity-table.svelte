@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as Table from '$lib/components/ui/table';
+	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import type { QuestionsResponse } from '@repo/db/types';
 	import {
@@ -62,10 +63,10 @@
 		{:else}
 			<Table.Header>
 				<Table.Row>
-					<Table.Head>When</Table.Head>
-					<Table.Head>Topic</Table.Head>
-					<Table.Head>Venue</Table.Head>
-					<Table.Head>Note</Table.Head>
+					<Table.Head>{m.activity_field_when()}</Table.Head>
+					<Table.Head>{m.activity_field_topic()}</Table.Head>
+					<Table.Head>{m.activity_field_venue()}</Table.Head>
+					<Table.Head>{m.activity_field_note()}</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -79,7 +80,11 @@
 						</Table.Cell>
 						<Table.Cell><div class="font-medium">{String(session.topic ?? '')}</div></Table.Cell>
 						<Table.Cell>
-							<div class="font-medium">{String(session.form ?? '')}</div>
+							<div class="font-medium">{session.form === 'physical'
+									? m.activity_physical_session()
+									: session.form === 'online'
+										? m.activity_online_session()
+										: String(session.form ?? '')}</div>
 							<div class="hidden text-sm text-muted-foreground md:inline">
 								{String(session.location ?? '')}
 							</div>

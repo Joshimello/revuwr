@@ -55,7 +55,7 @@
 			</div>
 			{#if showDepartment}
 				<div class="flex-1">
-					<Label>Department</Label>
+					<Label>{m.label_department()}</Label>
 					<DepartmentPicker bind:value={values.dept} />
 				</div>
 			{/if}

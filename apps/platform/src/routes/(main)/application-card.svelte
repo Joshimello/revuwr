@@ -53,7 +53,7 @@
 		{/if}
 		<div>
 			{#if isEventArchived}
-				<Badge variant="secondary">Archived</Badge>
+				<Badge variant="secondary">{m.tabs_archived()}</Badge>
 			{/if}
 			<Status type={application.status} />
 			<Badge variant="outline">
@@ -103,7 +103,7 @@
 						<DropdownMenu.Group>
 							<DropdownMenu.Item href={base + '/create/' + application.event.id}>
 								<Info class="mr-2 h-4 w-4 flex-shrink-0" />
-								<span>Event Info</span>
+								<span>{m.menu_event_info()}</span>
 							</DropdownMenu.Item>
 							{#if showWithdrawButton}
 								<DropdownMenu.Item

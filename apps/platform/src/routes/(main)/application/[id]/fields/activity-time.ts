@@ -43,7 +43,10 @@ export const serializeActivityTime = (
 	return `${String(hour24).padStart(2, '0')}:${String(minuteNumber).padStart(2, '0')}`;
 };
 
-export const formatActivityTime = (value: string): string => {
+export const formatActivityTime = (value: string, locale = 'en'): string => {
 	const parts = parseActivityTime(value);
+	if (parts && locale !== 'en') {
+		return `${parts.period === 'AM' ? '上午' : '下午'} ${parts.hour}:${parts.minute}`;
+	}
 	return parts ? `${parts.hour}:${parts.minute} ${parts.period}` : value;
 };

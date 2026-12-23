@@ -7,6 +7,7 @@
 	import ResponseRenderer from '$lib/components/response-renderer.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
+	import { m } from '$lib/paraglide/messages.js';
 	import { Printer } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 
@@ -20,7 +21,7 @@
 	let applications = reviewRequest?.expand?.applications || [];
 
 	onMount(() => {
-		document.title = `Review Export - ${$page.params.id}`;
+		document.title = `${m.review_export_title()} - ${$page.params.id}`;
 	});
 </script>
 
@@ -28,13 +29,13 @@
 	<div class="p-8">
 		<div class="screen-only mb-6 flex items-center justify-between">
 			<h1 class="text-2xl font-bold">
-				Review Export - {applications.length} Applications
+				{m.review_export_heading({ count: applications.length })}
 			</h1>
 
 			<div class="flex items-center gap-2">
 				<Button variant="outline" on:click={() => window.print()}>
 					<Printer size={16} class="mr-2" />
-					Print
+					{m.review_print()}
 				</Button>
 			</div>
 		</div>
@@ -44,7 +45,10 @@
 				<div class="mb-4 border-b border-gray-200 pb-4 print:border-none">
 					<div class="flex items-center justify-between">
 						<h2 class="text-xl font-bold">
-							Application {index + 1} of {applications.length}
+							{m.review_export_position({
+								current: index + 1,
+								total: applications.length
+							})}
 						</h2>
 
 						<span class="font-mono font-medium">
@@ -60,14 +64,14 @@
 
 					{#if reviewRequest?.shareResponder}
 						<div class="mt-4 rounded border p-4 shadow print:border-gray-300 print:shadow-none">
-							<h2 class="mb-2 text-lg font-semibold">Applicant Information</h2>
+							<h2 class="mb-2 text-lg font-semibold">{m.review_applicant_info()}</h2>
 							<div class="grid grid-cols-2 gap-2">
 								<div>
-									<span class="font-medium">Name:</span>
+									<span class="font-medium">{m.member_name()}:</span>
 									<span>{application?.expand?.responder?.name}</span>
 								</div>
 								<div>
-									<span class="font-medium">Email:</span>
+									<span class="font-medium">{m.member_email()}:</span>
 									<span>{application?.expand?.responder?.email}</span>
 								</div>
 							</div>
@@ -78,8 +82,8 @@
 				<Table.Root class="mb-4">
 					<Table.Header>
 						<Table.Row>
-							<Table.Head class="w-1/3">Question</Table.Head>
-							<Table.Head>Response</Table.Head>
+							<Table.Head class="w-1/3">{m.review_question()}</Table.Head>
+							<Table.Head>{m.review_response()}</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -138,8 +142,8 @@
 	</div>
 {:else}
 	<div class="flex flex-col items-center justify-center p-8">
-		<h1 class="text-2xl font-bold">No applications found</h1>
-		<p class="text-gray-500">There are no applications to review.</p>
+		<h1 class="text-2xl font-bold">{m.no_applications_found_title()}</h1>
+		<p class="text-gray-500">{m.review_none()}</p>
 	</div>
 {/if}
 

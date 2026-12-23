@@ -65,7 +65,7 @@
 <div class="mb-6 flex items-center gap-4">
 	<Button variant="outline" size="icon" class="h-7 w-7" href={base + '/'}>
 		<ChevronLeft class="h-4 w-4" />
-		<span class="sr-only">Back</span>
+		<span class="sr-only">{m.button_back()}</span>
 	</Button>
 </div>
 
@@ -258,7 +258,7 @@
 						<Table.Head>{m.application_name()}</Table.Head>
 						<Table.Head>{m.create_application_status()}</Table.Head>
 						<Table.Head>{m.create_application_created()}</Table.Head>
-						<Table.Head>Updated / Submitted</Table.Head>
+						<Table.Head>{m.create_application_updated_or_submitted()}</Table.Head>
 						<Table.Head class="text-right">{m.create_application_actions()}</Table.Head>
 					</Table.Row>
 				</Table.Header>

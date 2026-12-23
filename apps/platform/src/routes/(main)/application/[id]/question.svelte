@@ -117,7 +117,7 @@
 					}
 			);
 		} catch {
-			if (!keepalive) toast.error('Failed to save draft');
+			if (!keepalive) toast.error(m.error_save_draft());
 		}
 	}
 
@@ -184,10 +184,10 @@
 
 					$currentIndex = getNextQuestionIndex($answers, $currentIndex, $application?.status);
 				} else {
-					toast.error('Failed to update answer');
+					toast.error(m.error_update_answer());
 				}
 			} catch (error) {
-				toast.error('Failed to update answer');
+				toast.error(m.error_update_answer());
 			}
 		}
 
@@ -209,20 +209,20 @@
 				});
 
 				if (!response.ok) {
-					toast.error('Failed to update answer');
+					toast.error(m.error_update_answer());
 					return;
 				}
 
 				await invalidateAll();
 			}
 
+			const submitForm = document.getElementById('submitForm') as HTMLFormElement;
+			if (!submitForm) return;
+
 			isLoading = true;
 			toast.loading(m.toast_submitting_application(), {
 				duration: Number.POSITIVE_INFINITY
 			});
-
-			const submitForm = document.getElementById('submitForm') as HTMLFormElement;
-			if (!submitForm) return;
 
 			const submitResponse = await fetch(submitForm.action, {
 				method: 'POST',
@@ -247,14 +247,21 @@
 					$currentIndex = firstInvalidIndex;
 				}
 				toast.dismiss();
-				toast.error(resultData.message ?? 'Application could not be submitted');
+				toast.error(resultData.message ?? m.error_submit_application());
 				isLoading = false;
 			} else {
+				// The toaster lives in the root layout, so it outlasts the redirect.
 				await applyAction(result);
+				toast.dismiss();
+				if (result.type === 'redirect' || result.type === 'success') {
+					toast.success(m.toast_application_submitted());
+				} else {
+					isLoading = false;
+				}
 			}
 		} catch {
 			toast.dismiss();
-			toast.error('Application could not be submitted');
+			toast.error(m.error_submit_application());
 			isLoading = false;
 		} finally {
 			isUpdating = false;
@@ -318,11 +325,15 @@
 						disabled={!isCurrentAnswerValid || $isReadOnly || isUpdating}
 						class="flex-1 md:flex-none"
 					>
-						{isUpdating ? 'Saving...' : m.button_continue()}
+						{isUpdating ? m.button_saving() : m.button_continue()}
 					</Button>
 				{:else}
 					<Button on:click={handleSubmit} disabled={!canSubmit} class="flex-1 md:flex-none">
-						{isUpdating ? 'Saving...' : isLoading ? 'Submitting...' : m.button_submit_application()}
+						{isUpdating
+							? m.button_saving()
+							: isLoading
+								? m.button_submitting()
+								: m.button_submit_application()}
 					</Button>
 				{/if}
 

@@ -46,7 +46,7 @@
 			notifications = await api.list('notifications');
 		} catch (err) {
 			if (err instanceof Error) toast.error(err.message);
-			else toast.error('An error occurred.');
+			else toast.error(m.error_generic());
 		}
 		isLoadingNotifications = false;
 	};

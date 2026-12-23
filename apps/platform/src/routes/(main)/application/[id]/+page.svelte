@@ -190,10 +190,10 @@
 				<div class="flex w-full flex-col gap-4">
 					<div class="p-8 text-center">
 						<p class="text-muted-foreground">
-							This question is hidden based on your previous answers.
+							{m.question_hidden()}
 						</p>
 						<p class="mt-2 text-sm text-muted-foreground">
-							Automatically marked as valid and skipped.
+							{m.question_hidden_note()}
 						</p>
 					</div>
 				</div>
@@ -224,7 +224,10 @@
 					</Button>
 
 					<div class="flex items-center text-sm tabular-nums text-muted-foreground">
-						<span>Q {$currentIndex + 1} / {$answers.length}</span>
+						<span>{m.question_counter({
+								current: $currentIndex + 1,
+								total: $answers.length
+							})}</span>
 						{#if currentPage !== null}
 							<span class="mx-1">·</span>
 							{#if sections.length > 1}
@@ -237,7 +240,7 @@
 											size="sm"
 											class="h-6 gap-0.5 px-1 text-sm font-normal text-muted-foreground"
 										>
-											Section {currentPage}<ChevronDown class="h-3 w-3" />
+											{m.question_section({ page: currentPage })}<ChevronDown class="h-3 w-3" />
 										</Button>
 										{/snippet}
 									</Popover.Trigger>
@@ -249,13 +252,13 @@
 													: 'hover:bg-accent'}"
 												on:click={() => jumpToQuestion(firstIndex)}
 											>
-												Section {page}
+												{m.question_section({ page })}
 											</button>
 										{/each}
 									</Popover.Content>
 								</Popover.Root>
 							{:else}
-								<span>Section {currentPage}</span>
+								<span>{m.question_section({ page: currentPage })}</span>
 							{/if}
 						{/if}
 					</div>
@@ -278,19 +281,19 @@
 							{#snippet child({ props })}
 							<Button {...props} variant="ghost" size="icon" class="h-8 w-8">
 								<List class="h-4 w-4" />
-								<span class="sr-only">All questions</span>
+								<span class="sr-only">{m.questions_all_button()}</span>
 							</Button>
 							{/snippet}
 						</Sheet.Trigger>
 						<Sheet.Content side="right" class="flex flex-col gap-0 p-0">
 							<Sheet.Header class="border-b px-4 py-3">
-								<Sheet.Title>All Questions</Sheet.Title>
+								<Sheet.Title>{m.questions_all_title()}</Sheet.Title>
 							</Sheet.Header>
 							<div class="flex-1 overflow-y-auto">
 								{#each sections as { page, questions } (page)}
 									<div class="border-b last:border-b-0">
 										<div class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-											Section {page}
+											{m.question_section({ page })}
 										</div>
 										{#each questions as { answer, index } (index)}
 											<Sheet.Close>
@@ -305,7 +308,7 @@
 													<span class="mt-0.5 shrink-0 {dotClass(answer, index, $currentIndex)}"></span>
 													<span class="line-clamp-2 leading-snug">
 														<!-- eslint-disable-next-line -->
-														{@html answer.expand?.question?.title ?? `Question ${index + 1}`}
+														{@html answer.expand?.question?.title ?? m.question_number({ number: index + 1 })}
 													</span>
 												</button>
 												{/snippet}
@@ -325,7 +328,7 @@
 					{#each sectionDots as { answer, index } (index)}
 						<button
 							on:click={() => jumpToQuestion(index)}
-							title={answer.expand?.question?.title ?? `Question ${index + 1}`}
+							title={answer.expand?.question?.title ?? m.question_number({ number: index + 1 })}
 							class={dotClass(answer, index, $currentIndex)}
 						></button>
 					{/each}
@@ -336,7 +339,7 @@
 {:else}
 	<div class="mt-6 flex items-center justify-center">
 		<div class="text-center">
-			<h3 class="text-2xl font-bold tracking-tight">Not Found</h3>
+			<h3 class="text-2xl font-bold tracking-tight">{m.not_found()}</h3>
 		</div>
 	</div>
 {/if}

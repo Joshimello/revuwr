@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { evaluateBudgetFormula } from '@repo/form-schema';
+	import { m } from '$lib/paraglide/messages.js';
 	import * as Table from '$lib/components/ui/table';
 
 	type Option = {
@@ -102,11 +103,11 @@
 <Table.Root>
 	<Table.Header>
 		<Table.Row>
-			<Table.Head>Item</Table.Head>
-			<Table.Head>Price</Table.Head>
-			<Table.Head>Quantity</Table.Head>
-			<Table.Head>Total</Table.Head>
-			<Table.Head>Explaination</Table.Head>
+			<Table.Head>{m.budget_item()}</Table.Head>
+			<Table.Head>{m.budget_price()}</Table.Head>
+			<Table.Head>{m.budget_quantity()}</Table.Head>
+			<Table.Head>{m.budget_total()}</Table.Head>
+			<Table.Head>{m.budget_explanation()}</Table.Head>
 		</Table.Row>
 	</Table.Header>
 	<Table.Body>
@@ -169,7 +170,7 @@
 			</Table.Row>
 		{/each}
 		<Table.Row>
-			<Table.Cell>Total</Table.Cell>
+			<Table.Cell>{m.budget_total()}</Table.Cell>
 			<Table.Cell></Table.Cell>
 			<Table.Cell></Table.Cell>
 			<Table.Cell>{calculateTotal()}</Table.Cell>

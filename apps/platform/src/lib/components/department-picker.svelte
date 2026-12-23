@@ -4,13 +4,15 @@
 	import * as Popover from '$lib/components/ui/popover/index.js';
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 	import { departments } from '$lib/consts/departments';
+	import { m } from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { cn } from '$lib/utils.js';
 	import CaretSort from '@lucide/svelte/icons/chevrons-up-down';
 	import Check from '@lucide/svelte/icons/check';
 
 	let open = false;
 	export let value: string = '';
-	export let lang: 'en' | 'zh' = 'en';
+	export let lang: 'en' | 'zh' = getLocale();
 	export let onDepartmentChange: ((value: string) => void) | undefined = undefined;
 
 	// Internal ID tracking to maintain selection state
@@ -33,7 +35,7 @@
 	}
 
 	$: selectedValue =
-		departments.find((f) => f.code === selectedId)?.[`name_${lang}`] ?? 'Select a department...';
+		departments.find((f) => f.code === selectedId)?.[`name_${lang}`] ?? m.department_picker_select_placeholder();
 
 	function closePicker() {
 		open = false;
@@ -60,8 +62,8 @@
 	</Popover.Trigger>
 	<Popover.Content class="p-0">
 		<Command.Root>
-			<Command.Input placeholder="Search department..." class="h-9" />
-			<Command.Empty>No departments found.</Command.Empty>
+			<Command.Input placeholder={m.department_picker_search_placeholder()} class="h-9" />
+			<Command.Empty>{m.department_picker_none_found()}</Command.Empty>
 			<Command.Group>
 				<ScrollArea class="h-48">
 					{#each departments as department}

@@ -8,39 +8,57 @@
 		};
 	} = {
 		draft: {
-			label: m.draft(),
+			get label() {
+				return m.draft();
+			},
 			classes: 'bg-white text-black'
 		},
 		approved: {
-			label: m.approved(),
+			get label() {
+				return m.approved();
+			},
 			classes: 'bg-green-500 text-white'
 		},
 		submitted: {
-			label: m.submitted(),
+			get label() {
+				return m.submitted();
+			},
 			classes: 'bg-blue-500 text-white'
 		},
 		resubmitted: {
-			label: m.resubmitted(),
+			get label() {
+				return m.resubmitted();
+			},
 			classes: 'bg-indigo-500 text-white'
 		},
 		editsRequested: {
-			label: m.edits_requested(),
+			get label() {
+				return m.edits_requested();
+			},
 			classes: 'bg-amber-500 text-white'
 		},
 		followUpRequested: {
-			label: m.follow_up_requested(),
+			get label() {
+				return m.follow_up_requested();
+			},
 			classes: 'bg-orange-500 text-white'
 		},
 		rejected: {
-			label: m.rejected(),
+			get label() {
+				return m.rejected();
+			},
 			classes: 'bg-red-500 text-white'
 		},
 		withdrawn: {
-			label: m.withdrawn(),
+			get label() {
+				return m.withdrawn();
+			},
 			classes: 'bg-gray-500 text-white'
 		},
 		trashed: {
-			label: m.trashed(),
+			get label() {
+				return m.trashed();
+			},
 			classes: 'bg-slate-700 text-white'
 		}
 	};

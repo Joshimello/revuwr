@@ -9,6 +9,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import * as Table from '$lib/components/ui/table';
+	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import type { QuestionsResponse } from '@repo/db/types';
 	import {
@@ -34,12 +35,24 @@
 	const rawOptions = question.options as LegacyOptions | MemberQuestionOptionsV2;
 	const v2Options = isMemberOptionsV2(rawOptions) ? rawOptions : null;
 	const legacyFields: MemberFieldDefinition[] = [
-		{ id: 'name', type: 'text', label: 'Name', required: true, builtIn: true },
-		{ id: 'username', type: 'text', label: 'Student / Staff ID', required: true, builtIn: true },
-		{ id: 'email', type: 'email', label: 'Email', required: true, builtIn: true },
-		{ id: 'phone', type: 'phone', label: 'Phone', required: true, builtIn: true },
-		{ id: 'department', type: 'college', label: 'Department', required: true, builtIn: true },
-		{ id: 'country', type: 'country', label: 'Country', required: true, builtIn: true }
+		{ id: 'name', type: 'text', label: m.member_name(), required: true, builtIn: true },
+		{
+			id: 'username',
+			type: 'text',
+			label: m.member_student_staff_id(),
+			required: true,
+			builtIn: true
+		},
+		{ id: 'email', type: 'email', label: m.member_email(), required: true, builtIn: true },
+		{ id: 'phone', type: 'phone', label: m.member_phone(), required: true, builtIn: true },
+		{
+			id: 'department',
+			type: 'college',
+			label: m.member_department(),
+			required: true,
+			builtIn: true
+		},
+		{ id: 'country', type: 'country', label: m.member_country(), required: true, builtIn: true }
 	];
 	const fields = v2Options ? getVisibleMemberFields(v2Options) : legacyFields;
 	const identifierField = v2Options ? 'identifier' : 'username';
@@ -210,7 +223,8 @@
 
 		<div class="flex justify-center border-t p-1">
 			<Button {disabled} variant="ghost" class="w-full" on:click={startAdd}>
-				<CirclePlus size={16} /> Add member
+				<CirclePlus size={16} />
+				{m.member_add_member_button()}
 			</Button>
 		</div>
 	</div>
@@ -218,9 +232,11 @@
 	<Dialog.Root bind:open>
 		<Dialog.Content>
 			<Dialog.Header>
-				<Dialog.Title>{editIndex >= 0 ? 'Edit member' : 'Add member'}</Dialog.Title>
+				<Dialog.Title
+					>{editIndex >= 0 ? m.member_edit_title() : m.member_add_member_button()}</Dialog.Title
+				>
 				<Dialog.Description>
-					{#if duplicateIdentifier}A member with this ID already exists.{/if}
+					{#if duplicateIdentifier}{m.member_id_exists()}{/if}
 				</Dialog.Description>
 			</Dialog.Header>
 			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -249,7 +265,7 @@
 								bind:value={newMember[field.id]}
 								class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
 							>
-								<option value="">Select…</option>
+								<option value="">{m.select_placeholder()}</option>
 								{#each field.choices ?? [] as choice}
 									<option value={choice.id}>{choice.label}</option>
 								{/each}
@@ -260,9 +276,9 @@
 								on:change={(event) => handleBooleanChange(field.id, event)}
 								class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
 							>
-								<option value="">Select…</option>
-								<option value="true">Yes</option>
-								<option value="false">No</option>
+								<option value="">{m.select_placeholder()}</option>
+								<option value="true">{m.option_yes()}</option>
+								<option value="false">{m.option_no()}</option>
 							</select>
 						{:else}
 							<Input
@@ -273,7 +289,7 @@
 					</div>
 				{/each}
 				<Button class="mt-3 md:col-span-2" disabled={!rowIsValid} on:click={handleSaveRow}>
-					{editIndex >= 0 ? 'Update member' : 'Add member'}
+					{editIndex >= 0 ? m.member_update_member_button() : m.member_add_member_button()}
 				</Button>
 			</div>
 		</Dialog.Content>

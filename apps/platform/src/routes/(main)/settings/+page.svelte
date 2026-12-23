@@ -18,7 +18,7 @@
 	import * as RadioGroup from '$lib/components/ui/radio-group';
 	import { Switch } from '$lib/components/ui/switch';
 	import { m } from '$lib/paraglide/messages.js';
-	import { setLocale } from '$lib/paraglide/runtime.js';
+	import { getLocale, setLocale } from '$lib/paraglide/runtime.js';
 	import { api, fileUrl } from '$lib/data/client';
 	import { parseBirthday } from '$lib/utils/birthday';
 	import type {
@@ -53,7 +53,7 @@
 		if (JSON.stringify(account) === stringAccount) return;
 
 		if (account.phone && !isPhoneValid) {
-			toast.error('Please enter a valid phone number before saving.');
+			toast.error(m.settings_invalid_phone());
 			return;
 		}
 
@@ -73,13 +73,13 @@
 
 			account = await api.update('users', account.id, updateData);
 
-			toast.success('Account saved.');
+			toast.success(m.settings_saved());
 			stringAccount = JSON.stringify(account);
 		} catch (err) {
 			if (err instanceof Error) {
 				toast.error(err.message);
 			} else {
-				toast.error('An error occurred.');
+				toast.error(m.error_generic());
 			}
 		}
 	};
@@ -125,13 +125,13 @@
 
 		// Validate file type
 		if (!file.type.startsWith('image/')) {
-			toast.error('Please select an image file.');
+			toast.error(m.avatar_error_type());
 			return;
 		}
 
 		// Validate file size (max 5MB)
 		if (file.size > 5 * 1024 * 1024) {
-			toast.error('File size must be less than 5MB.');
+			toast.error(m.avatar_error_size());
 			return;
 		}
 
@@ -140,11 +140,11 @@
 			formData.append('avatar', file);
 
 			account = await api.update('users', account.id, formData);
-			toast.success('Avatar updated successfully');
+			toast.success(m.avatar_upload_success());
 			stringAccount = JSON.stringify(account);
 		} catch (err) {
 			console.error('Avatar upload error:', err);
-			toast.error('Failed to update avatar');
+			toast.error(m.avatar_upload_error());
 		}
 	};
 
@@ -155,11 +155,11 @@
 			account = await api.update('users', account.id, {
 				avatar: null
 			});
-			toast.success('Avatar removed successfully');
+			toast.success(m.avatar_remove_success());
 			stringAccount = JSON.stringify(account);
 		} catch (err) {
 			console.error('Avatar remove error:', err);
-			toast.error('Failed to remove avatar');
+			toast.error(m.avatar_remove_error());
 		}
 	};
 
@@ -291,14 +291,14 @@
 							<Label>{m.label_country()}</Label>
 							<CountryPicker
 								bind:value={account.country}
-								lang={'en'}
+								lang={getLocale()}
 								onCountryChange={saveAccount}
 							/>
 						</div>
 					{/if}
 					{#if showBirthday}
 						<div>
-							<Label>Birthday</Label>
+							<Label>{m.label_birthday()}</Label>
 							<DatePicker bind:value={birthdayValue} onValueChange={handleBirthdayChange} />
 						</div>
 					{/if}
@@ -330,7 +330,7 @@
 							</div>
 							{#if showDepartment}
 								<div class="col-span-2">
-									<Label>Department</Label>
+									<Label>{m.label_department()}</Label>
 									<DepartmentPicker bind:value={account.dept} onDepartmentChange={saveAccount} />
 								</div>
 							{/if}
@@ -341,7 +341,7 @@
 							</div>
 							{#if showDepartment}
 								<div class="col-span-2">
-									<Label>Department</Label>
+									<Label>{m.label_department()}</Label>
 									<DepartmentPicker bind:value={account.dept} onDepartmentChange={saveAccount} />
 								</div>
 							{/if}

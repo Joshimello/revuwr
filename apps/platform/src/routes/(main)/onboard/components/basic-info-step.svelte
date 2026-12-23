@@ -5,6 +5,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { m } from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import type { DateValue } from '@internationalized/date';
 
 	export let values: {
@@ -55,12 +56,12 @@
 	{#if showCountry}
 		<div class="flex-1">
 			<Label>{m.onboard_country()}</Label>
-			<CountryPicker bind:value={values.country} lang={'en'} />
+			<CountryPicker bind:value={values.country} lang={getLocale()} />
 		</div>
 	{/if}
 	{#if showBirthday}
 		<div class="flex-1">
-			<Label>Birthday</Label>
+			<Label>{m.label_birthday()}</Label>
 			<DatePicker bind:value={values.birthday} onValueChange={(v) => (values.birthday = v)} />
 		</div>
 	{/if}

@@ -1,4 +1,6 @@
 import { evaluateBudgetFormula } from '@repo/form-schema';
+import { m } from '$lib/paraglide/messages.js';
+import { getLocale } from '$lib/paraglide/runtime.js';
 import type { QuestionsResponse } from '@repo/db/types';
 import { shouldShowConditionalQuestion } from './conditional-utils';
 import type { ExpandedResponse } from './types';
@@ -112,10 +114,10 @@ function validateText(
 	allowNumericValue = false
 ): ValidationResult {
 	if (response == null || response === '') {
-		return question.required ? invalid('required', 'Please fill in this field') : valid();
+		return question.required ? invalid('required', m.validation_required()) : valid();
 	}
 	if (typeof response !== 'string' && !(allowNumericValue && typeof response === 'number')) {
-		return invalid('invalid_type', 'This response has an invalid format');
+		return invalid('invalid_type', m.validation_format());
 	}
 	const text = response.toString();
 
@@ -125,52 +127,52 @@ function validateText(
 		typeof options.maxLength === 'number' &&
 		text.length > options.maxLength
 	) {
-		return invalid('max_length', `Character limit of ${options.maxLength} exceeded`);
+		return invalid('max_length', m.validation_max_length({ max: options.maxLength }));
 	}
 	if (question.required && text.trim() === '') {
-		return invalid('required', 'Please fill in this field');
+		return invalid('required', m.validation_required());
 	}
 	if (text.length > 0 && format && !format.test(text)) {
-		return invalid('invalid_format', formatMessage ?? 'Invalid format');
+		return invalid('invalid_format', formatMessage ?? m.validation_invalid());
 	}
 	return valid();
 }
 
 function validateRadio(question: QuestionsResponse, response: unknown): ValidationResult {
 	if (response == null) {
-		return question.required ? invalid('required', 'Please select an option') : valid();
+		return question.required ? invalid('required', m.validation_select_one()) : valid();
 	}
 	if (!isRecord(response)) {
-		return invalid('invalid_type', 'This response has an invalid format');
+		return invalid('invalid_type', m.validation_format());
 	}
 
 	const options = optionRecord(question);
 	const choices = Array.isArray(options.choices) ? options.choices : [];
 	const selected = response.selected;
 	if (selected == null) {
-		return question.required ? invalid('required', 'Please select an option') : valid();
+		return question.required ? invalid('required', m.validation_select_one()) : valid();
 	}
 	if (!Number.isInteger(selected)) {
-		return invalid('invalid_selection', 'Please select a valid option');
+		return invalid('invalid_selection', m.validation_select_valid());
 	}
 
 	const isOthers = options.isOthers === true;
 	const maxIndex = choices.length - 1 + (isOthers ? 1 : 0);
 	if ((selected as number) < 0 || (selected as number) > maxIndex) {
-		return invalid('invalid_selection', 'Please select a valid option');
+		return invalid('invalid_selection', m.validation_select_valid());
 	}
 	if (isOthers && selected === choices.length && isBlank(response.others)) {
-		return invalid('others_required', 'Please fill in the others field');
+		return invalid('others_required', m.validation_others());
 	}
 	return valid();
 }
 
 function validateCheckbox(question: QuestionsResponse, response: unknown): ValidationResult {
 	if (response == null) {
-		return question.required ? invalid('required', 'Please select an option') : valid();
+		return question.required ? invalid('required', m.validation_select_one()) : valid();
 	}
 	if (!isRecord(response) || !Array.isArray(response.selected)) {
-		return invalid('invalid_type', 'This response has an invalid format');
+		return invalid('invalid_type', m.validation_format());
 	}
 
 	const options = optionRecord(question);
@@ -185,20 +187,20 @@ function validateCheckbox(question: QuestionsResponse, response: unknown): Valid
 		) ||
 		new Set(selected).size !== selected.length
 	) {
-		return invalid('invalid_selection', 'Please select valid options');
+		return invalid('invalid_selection', m.validation_select_valid_many());
 	}
 	if (question.required && selected.length === 0) {
-		return invalid('required', 'Please select an option');
+		return invalid('required', m.validation_select_one());
 	}
 	if (
 		options.isMaxSelections === true &&
 		typeof options.maxSelections === 'number' &&
 		selected.length > options.maxSelections
 	) {
-		return invalid('max_selections', `Please select at most ${options.maxSelections} options`);
+		return invalid('max_selections', m.validation_max_selections({ max: options.maxSelections }));
 	}
 	if (isOthers && selected.includes(choices.length) && isBlank(response.others)) {
-		return invalid('others_required', 'Please fill in the others field');
+		return invalid('others_required', m.validation_others());
 	}
 	return valid();
 }
@@ -206,16 +208,20 @@ function validateCheckbox(question: QuestionsResponse, response: unknown): Valid
 function validateCountedArray(
 	question: QuestionsResponse,
 	response: unknown,
-	itemName: string
+	itemType: 'member' | 'activity'
 ): ValidationResult {
+	const addOne =
+		itemType === 'member' ? m.validation_add_member : m.validation_add_activity;
+	const countRange =
+		itemType === 'member' ? m.validation_member_count : m.validation_activity_count;
 	if (response == null) {
-		return question.required ? invalid('required', `Please add at least one ${itemName}`) : valid();
+		return question.required ? invalid('required', addOne()) : valid();
 	}
 	if (!Array.isArray(response)) {
-		return invalid('invalid_type', 'This response has an invalid format');
+		return invalid('invalid_type', m.validation_format());
 	}
 	if (question.required && response.length === 0) {
-		return invalid('required', `Please add at least one ${itemName}`);
+		return invalid('required', addOne());
 	}
 
 	const options = optionRecord(question);
@@ -226,25 +232,25 @@ function validateCountedArray(
 		if (response.length < minCount || response.length > maxCount) {
 			return invalid(
 				'count_range',
-				`Please provide between ${minCount} and ${maxCount} ${itemName}s`
+				countRange({ min: minCount, max: maxCount })
 			);
 		}
 	}
 	if (response.some((item) => !isRecord(item))) {
-		return invalid('invalid_type', 'This response has an invalid format');
+		return invalid('invalid_type', m.validation_format());
 	}
 	return valid();
 }
 
 function validateFiles(question: QuestionsResponse, response: unknown): ValidationResult {
 	if (response == null) {
-		return question.required ? invalid('required', 'Please upload a file') : valid();
+		return question.required ? invalid('required', m.validation_file_required()) : valid();
 	}
 	if (!Array.isArray(response)) {
-		return invalid('invalid_type', 'This response has an invalid format');
+		return invalid('invalid_type', m.validation_format());
 	}
 	if (response.length === 0) {
-		return question.required ? invalid('required', 'Please upload a file') : valid();
+		return question.required ? invalid('required', m.validation_file_required()) : valid();
 	}
 	if (
 		response.some(
@@ -256,7 +262,7 @@ function validateFiles(question: QuestionsResponse, response: unknown): Validati
 				item.files.some((file) => typeof file !== 'string')
 		)
 	) {
-		return invalid('invalid_file_reference', 'One or more file references are invalid');
+		return invalid('invalid_file_reference', m.validation_file_reference());
 	}
 
 	const options = optionRecord(question);
@@ -265,7 +271,7 @@ function validateFiles(question: QuestionsResponse, response: unknown): Validati
 		typeof options.maxFiles === 'number' &&
 		response.length > options.maxFiles
 	) {
-		return invalid('max_files', `Maximum of ${options.maxFiles} files exceeded`);
+		return invalid('max_files', m.validation_max_files({ max: options.maxFiles }));
 	}
 
 	const specificTypes = Array.isArray(options.specificTypes)
@@ -282,7 +288,7 @@ function validateFiles(question: QuestionsResponse, response: unknown): Validati
 				return !allowedExtensions.includes(extension);
 			})
 		) {
-			return invalid('invalid_file_type', 'One or more files have an invalid type');
+			return invalid('invalid_file_type', m.validation_file_type());
 		}
 	}
 	return valid();
@@ -331,17 +337,17 @@ function calculateBudgetItem(
 
 function validateBudget(question: QuestionsResponse, response: unknown): ValidationResult {
 	if (response == null) {
-		return question.required ? invalid('required', 'Please complete the budget') : valid();
+		return question.required ? invalid('required', m.validation_budget_required()) : valid();
 	}
 	if (
 		!Array.isArray(response) ||
 		!Array.isArray(question.options) ||
 		question.options.length === 0
 	) {
-		return invalid('invalid_type', 'The budget has an invalid format');
+		return invalid('invalid_type', m.validation_budget_format());
 	}
 	if (response.length !== question.options.length || response.some((item) => !isRecord(item))) {
-		return invalid('invalid_type', 'The budget has an invalid format');
+		return invalid('invalid_type', m.validation_budget_format());
 	}
 
 	const rules = question.options as BudgetRule[];
@@ -355,7 +361,7 @@ function validateBudget(question: QuestionsResponse, response: unknown): Validat
 		return price === null || quantity === null ? null : { price, quantity };
 	});
 	if (calculationValues.some((value) => value === null)) {
-		return invalid('invalid_number', 'One or more budget values are invalid');
+		return invalid('invalid_number', m.validation_budget_values());
 	}
 	const numericValues = calculationValues as BudgetCalculationValue[];
 	const totals: number[] = [];
@@ -364,8 +370,9 @@ function validateBudget(question: QuestionsResponse, response: unknown): Validat
 		const rule = rules[index];
 		const value = values[index];
 		const { price, quantity } = numericValues[index];
+		const name = rule.name ?? String(index + 1);
 		if (price < 0 || quantity < 0) {
-			return invalid('invalid_number', `Budget item "${rule.name ?? index + 1}" is invalid`);
+			return invalid('invalid_number', m.validation_budget_item({ name }));
 		}
 
 		if (
@@ -375,7 +382,7 @@ function validateBudget(question: QuestionsResponse, response: unknown): Validat
 		) {
 			return invalid(
 				'price_range',
-				`Budget item "${rule.name ?? index + 1}" price is out of range`
+				m.validation_budget_price({ name })
 			);
 		}
 		if (
@@ -385,7 +392,7 @@ function validateBudget(question: QuestionsResponse, response: unknown): Validat
 		) {
 			return invalid(
 				'quantity_range',
-				`Budget item "${rule.name ?? index + 1}" quantity is out of range`
+				m.validation_budget_quantity({ name })
 			);
 		}
 
@@ -393,7 +400,7 @@ function validateBudget(question: QuestionsResponse, response: unknown): Validat
 		if (itemTotal === null) {
 			return invalid(
 				'calculation_error',
-				`Budget item "${rule.name ?? index + 1}" cannot be calculated`
+				m.validation_budget_calculation({ name })
 			);
 		}
 		if (
@@ -403,13 +410,13 @@ function validateBudget(question: QuestionsResponse, response: unknown): Validat
 		) {
 			return invalid(
 				'total_range',
-				`Budget item "${rule.name ?? index + 1}" total is out of range`
+				m.validation_budget_total({ name })
 			);
 		}
 		if (rule.requestExplaination && itemTotal > 0 && isBlank(value.explaination)) {
 			return invalid(
 				'explanation_required',
-				`Budget item "${rule.name ?? index + 1}" requires an explanation`
+				m.validation_budget_explanation({ name })
 			);
 		}
 		totals.push(itemTotal);
@@ -417,7 +424,7 @@ function validateBudget(question: QuestionsResponse, response: unknown): Validat
 
 	const total = totals.reduce((sum, itemTotal) => sum + itemTotal, 0);
 	if (total === 0) {
-		return question.required ? invalid('zero_total', 'Budget total cannot be zero') : valid();
+		return question.required ? invalid('zero_total', m.validation_budget_zero()) : valid();
 	}
 
 	const minFinalTotal = asFiniteNumber(rules[0].minFinalTotal) ?? 0;
@@ -425,7 +432,7 @@ function validateBudget(question: QuestionsResponse, response: unknown): Validat
 	if (total < minFinalTotal || total > maxFinalTotal) {
 		return invalid(
 			'final_total_range',
-			`Budget total must be between ${minFinalTotal} and ${maxFinalTotal}`
+			m.validation_budget_final_total({ min: minFinalTotal, max: maxFinalTotal })
 		);
 	}
 	return valid();
@@ -435,7 +442,7 @@ export function validateAnswer(
 	question: QuestionsResponse | undefined,
 	response: unknown
 ): ValidationResult {
-	if (!question) return invalid('missing_question', 'Question configuration is missing');
+	if (!question) return invalid('missing_question', m.validation_missing_question());
 
 	switch (question.type) {
 		case 'info':
@@ -444,32 +451,42 @@ export function validateAnswer(
 		case 'longText':
 			return validateText(question, response, undefined, undefined, true);
 		case 'email':
-			return validateText(question, response, emailRegex, 'Invalid email format');
+			return validateText(question, response, emailRegex, m.validation_email());
 		case 'phone':
-			return validateText(question, response, phoneRegex, 'Invalid phone number');
+			return validateText(question, response, phoneRegex, m.validation_phone());
 		case 'radio':
 			return validateRadio(question, response);
 		case 'checkbox':
 			return validateCheckbox(question, response);
 		case 'member':
 			if (isMemberOptionsV2(question.options)) {
-				const result = validateMemberAnswer(question.options, response, question.required);
+				const result = validateMemberAnswer(
+					question.options,
+					response,
+					question.required,
+					getLocale()
+				);
 				return result.valid
 					? valid()
 					: invalid(
 							result.error?.code ?? 'invalid_member',
-							result.error?.message ?? 'Invalid member'
+							result.error?.message ?? m.validation_member()
 						);
 			}
 			return validateCountedArray(question, response, 'member');
 		case 'activity': {
 			if (isActivityOptionsV2(question.options)) {
-				const result = validateActivityAnswer(question.options, response, question.required);
+				const result = validateActivityAnswer(
+					question.options,
+					response,
+					question.required,
+					getLocale()
+				);
 				return result.valid
 					? valid()
 					: invalid(
 							result.error?.code ?? 'invalid_activity',
-							result.error?.message ?? 'Invalid activity'
+							result.error?.message ?? m.validation_activity()
 						);
 			}
 			const result = validateCountedArray(question, response, 'activity');
@@ -477,7 +494,7 @@ export function validateAnswer(
 			const limits = getActivityDateLimits(question.options);
 			if (!limits.minDate && !limits.maxDate) return result;
 			for (const row of response) {
-				const date = validateActivityDate(isRecord(row) ? row.date : undefined, limits);
+				const date = validateActivityDate(isRecord(row) ? row.date : undefined, limits, getLocale());
 				if (date.error) return invalid(date.error.code, date.error.message);
 			}
 			return result;
@@ -487,7 +504,7 @@ export function validateAnswer(
 		case 'budget':
 			return validateBudget(question, response);
 		default:
-			return invalid('unsupported_question_type', 'This question type is not supported');
+			return invalid('unsupported_question_type', m.validation_unsupported());
 	}
 }
 

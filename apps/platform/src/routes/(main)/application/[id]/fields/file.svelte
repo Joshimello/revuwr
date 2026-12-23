@@ -5,6 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
 	import { fileUrl } from '$lib/data/client';
+	import { m } from '$lib/paraglide/messages.js';
 	import type { QuestionsResponse } from '@repo/db/types';
 	import type { Selected } from '$lib/components/ui/select';
 	import { FileWarning, SquareArrowOutUpRight, Trash } from '@lucide/svelte';
@@ -100,6 +101,15 @@
 		}[];
 	}[] = [];
 
+	const maxFileSizeMB = 25;
+
+	function fileErrorMessage(code: string, message: string): string {
+		if (code === 'file-invalid-type') return m.file_error_type();
+		if (code === 'file-too-large') return m.file_error_size({ size: maxFileSizeMB });
+		if (code === 'too-many-files') return m.file_error_count();
+		return message;
+	}
+
 	const handleFilesSelect = async (
 		e: CustomEvent<{
 			acceptedFiles: File[];
@@ -138,13 +148,13 @@
 					// Invalidate all data to refresh stores with latest server data
 					await invalidateAll();
 				} else {
-					toast.error('Failed to upload files');
+					toast.error(m.error_upload_files());
 				}
 			} else {
-				toast.error('Failed to upload files');
+				toast.error(m.error_upload_files());
 			}
 		} catch (error) {
-			toast.error('Failed to upload files');
+			toast.error(m.error_upload_files());
 		}
 	};
 </script>
@@ -155,9 +165,9 @@
 			<Table.Header>
 				<Table.Row>
 					<Table.Head></Table.Head>
-					<Table.Head>File name</Table.Head>
-					<Table.Head class="text-nowrap">File Type</Table.Head>
-					<Table.Head class="text-right">Link</Table.Head>
+					<Table.Head>{m.file_name()}</Table.Head>
+					<Table.Head class="text-nowrap">{m.file_type()}</Table.Head>
+					<Table.Head class="text-right">{m.file_link()}</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -184,7 +194,7 @@
 												// Invalidate all data to refresh stores with latest server data
 												await invalidateAll();
 											} else {
-												toast.error('Failed to delete file');
+												toast.error(m.error_delete_file());
 											}
 										};
 									}}
@@ -196,7 +206,7 @@
 							</Table.Cell>
 							<Table.Cell>{file}</Table.Cell>
 							<Table.Cell>
-								{@const ext = file.split('.').pop() || 'Unknown'}
+								{@const ext = file.split('.').pop() || m.unknown()}
 								{ext}
 							</Table.Cell>
 							<Table.Cell class="text-right">
@@ -226,10 +236,10 @@
 		accept={hasSpecificTypes(options) && options.isSpecificTypes
 			? options.specificTypes.map((i) => fileTypes[i.value].join(',')).join(',')
 			: ''}
-		maxSize={25 * 1024 * 1024}
+		maxSize={maxFileSizeMB * 1024 * 1024}
 		{...disabled ? { containerClasses: 'cursor-not-allowed' } : {}}
 	>
-		Click or drop here
+		{m.file_drop_prompt()}
 	</Dropzone>
 
 	{#each fileRejections as { file, errors }}
@@ -240,7 +250,7 @@
 			</Alert.Title>
 			<Alert.Description class="flex flex-col gap-1">
 				{#each errors as { code, message }}
-					<span>{code} - {message}</span>
+					<span>{fileErrorMessage(code, message)}</span>
 				{/each}
 			</Alert.Description>
 		</Alert.Root>
