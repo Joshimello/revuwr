@@ -543,5 +543,16 @@
 	"email_placeholder": "name@example.com",
 	"phone_placeholder": "0987654321",
 	"min": "Min",
-	"max": "Max"
+	"max": "Max",
+	"guest_applications": "Applicants without a school account",
+	"allow_guest_applications": "Allow applications without a school account",
+	"guest_applications_help": "Applicants enter their name, email, phone, hiring unit and course, then sign in with an emailed link. Only the email is verified, so please check who they are yourself.",
+	"guest_entry_title": "Entry title",
+	"guest_entry_description": "Entry description",
+	"guest_entry_title_default": "Adjunct faculty application",
+	"guest_entry_description_default": "Only for adjunct faculty teaching next semester whose Academic Information System account is not active yet.",
+	"guest_badge": "Not school-verified",
+	"guest_unit": "Hiring unit",
+	"guest_course": "Course name",
+	"guest_verification": "Verification"
 }

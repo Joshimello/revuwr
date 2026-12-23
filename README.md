@@ -21,7 +21,7 @@ The local database and uploads are in `.data/`. The dev seed adds Admin account 
 
 GitHub Actions builds and tests the Linux AMD64 images and publishes them to GHCR using the source commit as the tag. The production server runs Node 24 and pulls the images. Copy `.env.example` to `.env` and set `ADMIN_IMAGE` and `PLATFORM_IMAGE` to the two published image digests from the same release. If the packages are private, authenticate Docker to GHCR with a read-only package credential.
 
-Configure `ACME_EMAIL` and the NTHU OAuth credentials on the host. The public addresses are `https://fsga-admin.nthumods.com` and `https://fsga.et.nthu.edu.tw`. The existing NTHU callback is `https://fsga.et.nthu.edu.tw/api/auth/callback/nthu`. Set `NTHU_OAUTH_REDIRECT_URI` only if the registration changes. Set `MAIL_ENABLED=true` and `RS_API_KEY` to enable production email.
+Configure `ACME_EMAIL` and the NTHU OAuth credentials on the host. The public addresses are `https://fsga-admin.nthumods.com` and `https://fsga.et.nthu.edu.tw`. The existing NTHU callback is `https://fsga.et.nthu.edu.tw/api/auth/callback/nthu`. Set `NTHU_OAUTH_REDIRECT_URI` only if the registration changes. Set `MAIL_ENABLED=true` and `RS_API_KEY` to enable production email. Events that allow applications without a school account need this, because those applicants sign in through an emailed link.
 
 ```sh
 docker compose up -d --wait

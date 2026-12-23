@@ -86,6 +86,9 @@
 		{ key: 'year', label: () => m.year() },
 		{ key: 'country', label: () => m.country() },
 		{ key: 'birthday', label: () => m.birthday() },
+		{ key: 'guestVerification', label: () => m.guest_verification() },
+		{ key: 'guestUnit', label: () => m.guest_unit() },
+		{ key: 'guestCourse', label: () => m.guest_course() },
 		{ key: 'internalId', label: () => m.applicant_internal_id() }
 	];
 
@@ -123,13 +126,16 @@
 		return `revuwr:application-export:v1:${eventId}`;
 	}
 
-	function restorePreferences(exportableQuestions: QuestionsResponse[]): void {
+	function restorePreferences(exportableQuestions: QuestionsResponse[], allowGuests: boolean): void {
+		const defaultFields: ApplicantExportField[] = allowGuests
+			? [...defaultApplicantFields, 'guestVerification', 'guestUnit', 'guestCourse']
+			: [...defaultApplicantFields];
 		const stored = localStorage.getItem(preferenceKey());
 		if (!stored) {
 			format = 'xlsx';
 			fullExcelRepresentation = false;
 			selectedApplicationFields = [...defaultApplicationFields];
-			selectedApplicantFields = [...defaultApplicantFields];
+			selectedApplicantFields = defaultFields;
 			selectedQuestionIds = exportableQuestions.map((question) => question.id);
 			return;
 		}
@@ -150,7 +156,7 @@
 		} catch {
 			localStorage.removeItem(preferenceKey());
 			selectedApplicationFields = [...defaultApplicationFields];
-			selectedApplicantFields = [...defaultApplicantFields];
+			selectedApplicantFields = defaultFields;
 			selectedQuestionIds = exportableQuestions.map((question) => question.id);
 			fullExcelRepresentation = false;
 		}
@@ -178,7 +184,7 @@
 			questions = [...(event.expand?.questions || [])]
 				.filter((question) => question.type !== 'info')
 				.sort((first, second) => first.page - second.page || first.count - second.count);
-			restorePreferences(questions);
+			restorePreferences(questions, event.allowGuests);
 		} catch (error) {
 			errorMessage = error instanceof Error ? error.message : m.export_failed();
 		} finally {
@@ -277,6 +283,12 @@
 				return responder.country;
 			case 'birthday':
 				return formatPreviewDate(responder.birthday, true);
+			case 'guestVerification':
+				return responder.guestEvent ? m.guest_badge() : '';
+			case 'guestUnit':
+				return responder.guestUnit;
+			case 'guestCourse':
+				return responder.guestCourse;
 			case 'internalId':
 				return responder.id;
 		}

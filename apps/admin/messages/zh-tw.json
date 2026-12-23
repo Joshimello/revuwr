@@ -543,5 +543,16 @@
 	"email_placeholder": "name@example.com",
 	"phone_placeholder": "0987654321",
 	"min": "最小值",
-	"max": "最大值"
+	"max": "最大值",
+	"guest_applications": "無校務帳號者申請",
+	"allow_guest_applications": "允許無校務帳號者申請",
+	"guest_applications_help": "申請者需填寫姓名、Email、聯絡電話、受聘單位及開課名稱，並以 Email 連結登入。系統僅驗證 Email，請自行確認申請者身分。",
+	"guest_entry_title": "入口標題",
+	"guest_entry_description": "入口說明",
+	"guest_entry_title_default": "兼任教師申請",
+	"guest_entry_description_default": "限預計於下學期授課，且因校務資訊系統帳號尚未開通而無法登入申請之兼任教師。",
+	"guest_badge": "未經校務系統驗證",
+	"guest_unit": "受聘單位",
+	"guest_course": "開課名稱",
+	"guest_verification": "身分驗證"
 }

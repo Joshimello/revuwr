@@ -75,6 +75,9 @@ const data: NormalizedApplicationExport = {
 				year: '2',
 				country: 'Malaysia',
 				birthday: new Date('2000-05-06T00:00:00.000Z'),
+				guestVerification: '',
+				guestUnit: '',
+				guestCourse: '',
 				internalId: 'user-1'
 			},
 			answers: {

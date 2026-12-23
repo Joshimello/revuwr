@@ -90,12 +90,15 @@ export enum EventsAfterStartDateOptions {
 }
 export type EventsRecord<Tterms = unknown> = {
   afterStartDate?: EventsAfterStartDateOptions;
+  allowGuests?: boolean;
   approvedCount?: number;
   beforeStartDate?: EventsBeforeStartDateOptions;
   canWithdraw?: boolean;
   created: IsoAutoDateString;
   description?: string;
   endDate?: IsoDateString;
+  guestDescription?: string;
+  guestTitle?: string;
   id: string;
   image?: FileNameString;
   moreInfo?: string;
@@ -178,6 +181,9 @@ export type UsersRecord = {
   disableNotify?: boolean;
   email?: string;
   emailVisibility?: boolean;
+  guestCourse?: string;
+  guestEvent?: RecordIdString | null;
+  guestUnit?: string;
   id: string;
   init?: boolean;
   language?: UsersLanguageOptions;

@@ -12,6 +12,8 @@
 	export let event: Event;
 	export let user: User;
 	export let disabled = false;
+	/** Opens the terms straight away for a guest arriving from their email link. */
+	export let openTerms = false;
 	export let size: 'default' | 'sm' | 'lg' = 'lg';
 
 	const notStarted = new Date(event.startDate) > new Date();
@@ -22,7 +24,7 @@
 		(!notStarted && !isEnded);
 
 	let isCreating = false;
-	let termsOpen = false;
+	let termsOpen = openTerms && !!user && canApply && !!event.terms?.length;
 	let checked: boolean[] = [];
 
 	$: isAllChecked = checked.every((i) => i === true);

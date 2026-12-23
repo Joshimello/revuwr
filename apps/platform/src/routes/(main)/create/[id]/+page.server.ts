@@ -1,6 +1,7 @@
 import { applicationSummary } from '$lib/server/application-summary';
+import { createApplication } from '$lib/server/create-application';
 import { base } from '$lib/base-path';
-import { getRecord, listRecords, saveRecord, transaction } from '@repo/db';
+import { getRecord, listRecords } from '@repo/db';
 import { error, fail, isRedirect, redirect } from '@sveltejs/kit';
 import { m } from '$lib/paraglide/messages';
 import type { Event } from './types';
@@ -20,10 +21,14 @@ export const load = async ({ locals, params }) => {
 	try {
 		const event = getRecord<Event>(Collections.Events, params.id);
 
+		// A guest account belongs to one event; anywhere else its holder is a signed-out visitor.
+		const user =
+			locals.user?.guestEvent && locals.user.guestEvent !== event.id ? null : locals.user;
+
 		let applications: ReturnType<typeof applicationSummary>[] = [];
-		if (locals.user) {
+		if (user) {
 			const rawApplications = listRecords<ExpandedApplicationsForCreate>(Collections.Applications, {
-				where: { responder: locals.user.id, event: event.id, excludeStatus: 'trashed' },
+				where: { responder: user.id, event: event.id, excludeStatus: 'trashed' },
 				include: 'response,event'
 			});
 
@@ -32,6 +37,7 @@ export const load = async ({ locals, params }) => {
 
 		return {
 			event: event,
+			user,
 			applications
 		};
 	} catch (err) {
@@ -49,44 +55,9 @@ export const actions = {
 		if (!user) return fail(401, { message: m.error_user_not_logged_in() });
 
 		try {
-			const result = transaction(() => {
-				const event = getRecord<Event>('events', params.id, { include: 'questions' });
-				if (!event.expand.questions.length)
-					return fail(400, { message: m.error_questions_not_fetched() });
-				const now = Date.now();
-				const notStarted = new Date(event.startDate).getTime() > now;
-				const isEnded = new Date(event.endDate).getTime() + 86400000 < now;
-				if (
-					event.status !== 'active' ||
-					(notStarted && event.beforeStartDate !== 'allow') ||
-					(isEnded && event.afterStartDate !== 'allow')
-				) {
-					return fail(400, { message: m.error_event_not_open() });
-				}
-
-				const applications = listRecords('applications', {
-					where: { responder: user.id, event: event.id, excludeStatus: 'trashed' }
-				});
-				if (applications.length >= event.responseLimit) {
-					return fail(400, { message: m.error_application_limit_reached() });
-				}
-
-				const application = saveRecord('applications', {
-					event: event.id,
-					responder: user.id,
-					status: 'draft'
-				});
-				for (const question of event.expand.questions) {
-					saveRecord('answers', {
-						application: application.id,
-						question: question.id,
-						valid: question.type === 'info'
-					});
-				}
-				return application;
-			});
+			const result = createApplication(params.id, user);
 			if ('id' in result) redirect(303, base + '/application/' + result.id);
-			return result;
+			return fail(400, result);
 		} catch (err) {
 			if (isRedirect(err)) throw err;
 			return fail(400, { message: err instanceof Error ? err.message : m.error_unknown() });

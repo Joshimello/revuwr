@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { api, fileUrl } from '$lib/data/client';
+	import { Badge } from '$lib/components/ui/badge';
+	import * as m from '$lib/paraglide/messages.js';
 	import type { UsersResponse } from '@repo/db/types';
 
 	export let user: UsersResponse | undefined;
@@ -42,6 +44,9 @@
 			<div class="text-muted-foreground text-xs text-nowrap font-mono">
 				{user.username}
 			</div>
+			{#if user.guestEvent}
+				<Badge variant="outline" class="mt-1 w-fit text-nowrap">{m.guest_badge()}</Badge>
+			{/if}
 		</div>
 	</div>
 {:else}

@@ -327,6 +327,9 @@
 				{#if record}
 					<Status type={record.status} />
 				{/if}
+				{#if responder?.guestEvent}
+					<Badge variant="outline">{m.guest_badge()}</Badge>
+				{/if}
 			</div>
 			{#if record && responder}
 				<p class="mt-1 text-sm text-muted-foreground">
@@ -493,6 +496,17 @@
 								<Mail size={12} />
 							</Button>
 						</div>
+
+						{#if responder.guestEvent}
+							<div class="flex flex-col">
+								<Label class="text-muted-foreground">{m.guest_unit()}</Label>
+								<span class="break-words text-sm leading-4">{responder.guestUnit}</span>
+							</div>
+							<div class="flex flex-col">
+								<Label class="text-muted-foreground">{m.guest_course()}</Label>
+								<span class="break-words text-sm leading-4">{responder.guestCourse}</span>
+							</div>
+						{/if}
 
 						<div class="flex flex-col">
 							<Label class="text-muted-foreground">

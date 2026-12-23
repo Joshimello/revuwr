@@ -414,6 +414,13 @@ export function normalizeApplicationExport(
 				year: responder?.year || '',
 				country: responder?.country || '',
 				birthday: toDate(responder?.birthday),
+				guestVerification: responder?.guestEvent
+					? request.locale === 'zh-tw'
+						? '未經校務系統驗證'
+						: 'Not school-verified'
+					: '',
+				guestUnit: responder?.guestUnit || '',
+				guestCourse: responder?.guestCourse || '',
 				internalId: responder?.id || ''
 			},
 			answers: normalizedAnswers

@@ -375,6 +375,51 @@
 	</Card.Content>
 </Card.Root>
 
+<Card.Root class="max-w-3xl">
+	<Card.Header>
+		<Card.Title>{m.guest_applications()}</Card.Title>
+		<Card.Description>{m.guest_applications_help()}</Card.Description>
+	</Card.Header>
+	<Card.Content>
+		<div class="grid gap-6">
+			<div class="flex items-center space-x-2">
+				<Checkbox
+					id="allowGuests"
+					checked={settings.allowGuests === true}
+					onCheckedChange={(checked) => {
+						settings.allowGuests = checked === true;
+						handleChange();
+					}}
+				/>
+				<Label for="allowGuests" class="text-sm font-medium leading-none">
+					{m.allow_guest_applications()}
+				</Label>
+			</div>
+			{#if settings.allowGuests}
+				<div class="grid gap-3">
+					<Label for="guestTitle">{m.guest_entry_title()}</Label>
+					<Input
+						id="guestTitle"
+						type="text"
+						placeholder={m.guest_entry_title_default()}
+						bind:value={settings.guestTitle}
+						on:blur={handleChange}
+					/>
+				</div>
+				<div class="grid gap-3">
+					<Label for="guestDescription">{m.guest_entry_description()}</Label>
+					<Textarea
+						id="guestDescription"
+						placeholder={m.guest_entry_description_default()}
+						bind:value={settings.guestDescription}
+						on:blur={handleChange}
+					/>
+				</div>
+			{/if}
+		</div>
+	</Card.Content>
+</Card.Root>
+
 <Card.Root class="max-w-3xl border-destructive">
 	<Card.Header>
 		<Card.Title>

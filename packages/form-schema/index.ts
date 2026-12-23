@@ -384,7 +384,8 @@ export function memberRowFromProfile(
 ): MemberAnswerRowV2 {
   const source: Record<string, unknown> = {
     name: user.name,
-    identifier: user.username,
+    // A guest's username is only a placeholder, not a staff ID.
+    identifier: user.guestEvent ? '' : user.username,
     email: user.email,
     phone: user.phone,
     college: user.department,

@@ -6,7 +6,7 @@ import { nthuCallbackUrl } from '$lib/data/nthu-oauth.server';
 import { error, redirect } from '@sveltejs/kit';
 import { db, saveRecord, schema, transaction } from '@repo/db';
 import { startSession } from '@repo/db/auth';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 
 async function providerRequest(endpoint: string, body: Record<string, string>) {
@@ -69,7 +69,12 @@ export const GET: RequestHandler = async ({ url, cookies, params }) => {
 			db()
 				.select()
 				.from(schema.users)
-				.where(sql`lower(${schema.users.username}) = ${profile.userid.toLowerCase()}`)
+				.where(
+					and(
+						isNull(schema.users.guestEvent),
+						sql`lower(${schema.users.username}) = ${profile.userid.toLowerCase()}`
+					)
+				)
 				.get();
 		if (existing?.nthuId && existing.nthuId !== profile.uuid) error(409, 'Account already linked');
 		const contactEmail = profile.email?.trim();
@@ -77,7 +82,12 @@ export const GET: RequestHandler = async ({ url, cookies, params }) => {
 			? db()
 					.select({ id: schema.users.id })
 					.from(schema.users)
-					.where(sql`lower(${schema.users.email}) = ${contactEmail.toLowerCase()}`)
+					.where(
+						and(
+							isNull(schema.users.guestEvent),
+							sql`lower(${schema.users.email}) = ${contactEmail.toLowerCase()}`
+						)
+					)
 					.get()
 			: undefined;
 		// Contact email can belong to a different legacy account. Only the provider identity

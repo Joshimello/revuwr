@@ -21,6 +21,9 @@ export const applicantExportFieldKeys = [
 	'year',
 	'country',
 	'birthday',
+	'guestVerification',
+	'guestUnit',
+	'guestCourse',
 	'internalId'
 ] as const;
 

@@ -53,6 +53,9 @@ const en: ExportLabels = {
 		year: 'Year',
 		country: 'Country',
 		birthday: 'Birthday',
+		guestVerification: 'Verification',
+		guestUnit: 'Hiring unit',
+		guestCourse: 'Course name',
 		internalId: 'Applicant internal ID'
 	},
 	statuses: {
@@ -133,6 +136,9 @@ const zhTw: ExportLabels = {
 		year: '年級',
 		country: '國家',
 		birthday: '生日',
+		guestVerification: '身分驗證',
+		guestUnit: '受聘單位',
+		guestCourse: '開課名稱',
 		internalId: '申請者內部 ID'
 	},
 	statuses: {

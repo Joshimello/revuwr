@@ -46,6 +46,9 @@ export function copyEvent(sourceId: string, name: string) {
 			responseLimit: source.responseLimit,
 			responsePrefix: source.responsePrefix,
 			canWithdraw: source.canWithdraw,
+			allowGuests: source.allowGuests,
+			guestTitle: source.guestTitle,
+			guestDescription: source.guestDescription,
 			terms: source.terms,
 			questions: [...questionIds.values()],
 			reprQuestion: questionIds.get(source.reprQuestion ?? '') ?? null

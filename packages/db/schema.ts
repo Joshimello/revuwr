@@ -9,6 +9,14 @@ import {
   uniqueIndex
 } from 'drizzle-orm/sqlite-core';
 
+export type GuestDetails = {
+  name: string;
+  phone: string;
+  unit: string;
+  course: string;
+  language: 'en' | 'zh';
+};
+
 const id = () =>
   text()
     .primaryKey()
@@ -42,6 +50,9 @@ export const events = sqliteTable('events', {
   created: timestamp(),
   updated: timestamp(),
   image: text().notNull().default(''),
+  allowGuests: integer({ mode: 'boolean' }).notNull().default(false),
+  guestTitle: text().notNull().default(''),
+  guestDescription: text().notNull().default(''),
   reprQuestion: text().references(() => questions.id, { onDelete: 'set null' })
 });
 
@@ -87,13 +98,20 @@ export const users = sqliteTable(
     created: timestamp(),
     updated: timestamp(),
     avatar: text().notNull().default(''),
-    nthuId: text().unique()
+    nthuId: text().unique(),
+    // Set only for applicants without a school account, who may apply to this one event.
+    guestEvent: text().references(() => events.id, { onDelete: 'cascade' }),
+    guestUnit: text().notNull().default(''),
+    guestCourse: text().notNull().default('')
   },
   (t) => [
     uniqueIndex('users_username').on(sql`lower(${t.username})`),
     uniqueIndex('users_email')
       .on(sql`lower(${t.email})`)
-      .where(sql`${t.email} != ''`)
+      .where(sql`${t.email} != '' and ${t.guestEvent} is null`),
+    uniqueIndex('users_guest_email')
+      .on(t.guestEvent, sql`lower(${t.email})`)
+      .where(sql`${t.guestEvent} is not null`)
   ]
 );
 
@@ -257,6 +275,20 @@ export const adminLoginLimits = sqliteTable(
     expires: integer().notNull()
   },
   (t) => [index('admin_login_limits_expires').on(t.expires)]
+);
+
+export const guestLinks = sqliteTable(
+  'guest_links',
+  {
+    id: text().primaryKey(),
+    event: text()
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    email: text().notNull(),
+    details: text({ mode: 'json' }).$type<GuestDetails>(),
+    expires: integer().notNull()
+  },
+  (t) => [index('guest_links_event').on(t.event), index('guest_links_expires').on(t.expires)]
 );
 
 export const sessions = sqliteTable(

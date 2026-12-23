@@ -31,6 +31,8 @@ services:
       <<: *runtime
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: 1
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      RS_API_KEY: ${RS_API_KEY:-}
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/auth').then(r => { if (!r.ok) process.exitCode = 1; })"]
       interval: 15s
@@ -44,6 +46,8 @@ services:
     image: ${PLATFORM_IMAGE:?Set PLATFORM_IMAGE to the published Platform image digest}
     environment:
       <<: *runtime
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: 1
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       RS_API_KEY: ${RS_API_KEY:-}
       NTHU_OAUTH_CLIENT_ID: ${NTHU_OAUTH_CLIENT_ID:-}

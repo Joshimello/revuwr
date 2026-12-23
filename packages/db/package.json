@@ -6,6 +6,7 @@
     ".": "./records.ts",
     "./auth": "./auth.ts",
     "./files": "./files.ts",
+    "./guests": "./guests.ts",
     "./types": "./types.ts"
   },
   "dependencies": {

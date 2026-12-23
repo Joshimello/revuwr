@@ -22,6 +22,7 @@ import {
 import { addFileGroup, commitFiles, deleteFileBytes, removeFile, stageFiles } from '@repo/db/files';
 import { PUBLIC_PLATFORM_URL } from '$app/env/public';
 import { copyEvent } from '$lib/server/copy-event';
+import { mailGuestDecisions } from '$lib/server/guest-mail';
 import { validateActivityDateLimits } from '@repo/form-schema';
 import { eq } from 'drizzle-orm';
 
@@ -97,12 +98,19 @@ const handle: RequestHandler = async ({ params, request, locals, url, cookies })
 					});
 					return json({});
 				}
-				case 'decision':
+				case 'decision': {
 					if (!['approved', 'editsRequested', 'rejected'].includes(input.status))
 						error(400, 'Invalid decision');
-					return json(
-						transaction(() => (input.ids as string[]).map((id) => setDecision(id, input.status)))
-					);
+					const ids = input.ids as string[];
+					const { changed, applications } = transaction(() => {
+						const changed = ids.filter(
+							(id) => getRecord('applications', id).status !== input.status
+						);
+						return { changed, applications: ids.map((id) => setDecision(id, input.status)) };
+					});
+					await mailGuestDecisions(changed, input.status);
+					return json(applications);
+				}
 				case 'remove-user-data':
 					transaction(() => {
 						for (const application of listRecords('applications', {
@@ -205,6 +213,7 @@ const handle: RequestHandler = async ({ params, request, locals, url, cookies })
 		}
 		delete input.passwordHash;
 		delete input.nthuId;
+		delete input.guestEvent;
 		return json(
 			transaction(() => {
 				if (

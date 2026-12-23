@@ -95,13 +95,12 @@ export function findAdmin(email: string) {
 
 const loginWindow = 15 * 60 * 1000;
 
-export function reserveAdminLogin(email: string, address: string) {
+type Limit = { id: string; limit: number };
+
+/** Returns the seconds to wait when any key is over its limit, or 0 after counting the attempt. */
+function reserveAttempt(keys: Limit[]) {
   const now = Date.now();
   const table = schema.adminLoginLimits;
-  const keys = [
-    { id: key('account:' + email.trim().toLowerCase()), limit: 8 },
-    { id: key('address:' + address), limit: 40 }
-  ];
 
   return transaction(() => {
     db().delete(table).where(lte(table.expires, now)).run();
@@ -128,4 +127,18 @@ export function reserveAdminLogin(email: string, address: string) {
     }
     return 0;
   });
+}
+
+export function reserveAdminLogin(email: string, address: string) {
+  return reserveAttempt([
+    { id: key('account:' + email.trim().toLowerCase()), limit: 8 },
+    { id: key('address:' + address), limit: 40 }
+  ]);
+}
+
+export function reserveGuestLink(email: string, address: string) {
+  return reserveAttempt([
+    { id: key('guest-email:' + email.trim().toLowerCase()), limit: 5 },
+    { id: key('guest-address:' + address), limit: 30 }
+  ]);
 }

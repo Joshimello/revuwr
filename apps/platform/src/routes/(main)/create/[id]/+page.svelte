@@ -9,6 +9,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { fileUrl } from '$lib/data/client';
 	import { ChevronLeft, CircleAlertIcon, ExternalLinkIcon } from '@lucide/svelte';
+	import { page } from '$app/state';
 	import ApplyButton from './apply-button.svelte';
 
 	export let data, form;
@@ -332,6 +333,43 @@
 	</div>
 {/if}
 
-<div class="mt-4">
-	<ApplyButton {event} {user} />
-</div>
+{#if event.allowGuests && !user}
+	<div class="mt-4 grid gap-4">
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{m.guest_school_title()}</Card.Title>
+				<Card.Description>{m.guest_school_description()}</Card.Description>
+			</Card.Header>
+			<Card.Content>
+				<ApplyButton {event} {user} />
+			</Card.Content>
+		</Card.Root>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{event.guestTitle || m.guest_entry_title()}</Card.Title>
+				<Card.Description class="whitespace-pre-line">
+					{event.guestDescription || m.guest_entry_description()}
+				</Card.Description>
+			</Card.Header>
+			<Card.Content class="flex flex-col gap-2">
+				{#if registrationStatus.active && !isEventArchived}
+					<Button
+						variant="outline"
+						size="lg"
+						class="w-full"
+						href={base + '/create/' + event.id + '/guest'}
+					>
+						{m.guest_entry_button()}
+					</Button>
+				{/if}
+				<Button variant="link" href={base + '/create/' + event.id + '/guest?resend'}>
+					{m.guest_already_applied()}
+				</Button>
+			</Card.Content>
+		</Card.Root>
+	</div>
+{:else}
+	<div class="mt-4">
+		<ApplyButton {event} {user} openTerms={page.url.searchParams.has('apply')} />
+	</div>
+{/if}

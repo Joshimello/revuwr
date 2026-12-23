@@ -595,6 +595,229 @@ test('Platform keeps incomplete member rows as a draft across reloads', async ({
 	await expect(applicant.getByRole('button', { name: 'Submit Application', exact: true })).toBeDisabled();
 });
 
+test('Applicants without a school account apply through an emailed link', async ({
+	browser,
+	page
+}) => {
+	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
+	await page.getByLabel('Email').fill('admin@example.test');
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page).toHaveURL(adminOrigin + '/events');
+
+	const makeEvent = async (name: string) => {
+		const question = await adminWrite(page, 'questions', {
+			type: 'shortText',
+			title: 'Plan',
+			required: true,
+			page: 1,
+			options: {}
+		});
+		const event = await adminWrite(page, 'events', {
+			name,
+			startDate: new Date(Date.now() - 60_000).toISOString(),
+			endDate: new Date().toISOString(),
+			responseLimit: 1,
+			questions: [question.id]
+		});
+		return { event, question };
+	};
+	const { event, question } = await makeEvent('Adjunct grant');
+	const { event: other } = await makeEvent('Other grant');
+	const eventUrl = platformOrigin + '/create/' + event.id;
+
+	const context = await browser.newContext();
+	const guest = await context.newPage();
+	await guest.goto(eventUrl, { waitUntil: 'networkidle' });
+	await expect(guest.getByRole('link', { name: 'Apply without a school account' })).toHaveCount(0);
+	const closed = await guest.request.post(eventUrl + '/guest?/request', {
+		form: { name: 'A', email: 'a@example.test', phone: '0912345678', unit: 'B', course: 'C' },
+		headers: { origin: platformOrigin, accept: 'application/json' }
+	});
+	expect((await closed.json()).type).toBe('failure');
+
+	await page.goto(adminOrigin + '/events/' + event.id + '/settings', { waitUntil: 'networkidle' });
+	await page.getByLabel('Allow applications without a school account').click();
+	await page.getByLabel('Entry title').fill('Adjunct entrance');
+	await page.getByLabel('Entry title').blur();
+	await expect
+		.poll(async () => {
+			const saved = await page.request.get(adminOrigin + '/api/data/events/' + event.id);
+			const { allowGuests, guestTitle } = await saved.json();
+			return [allowGuests, guestTitle];
+		})
+		.toEqual([true, 'Adjunct entrance']);
+
+	// The synthetic school account uses this same address, and must stay separate.
+	const school = await browser.newPage();
+	await applicantLogin(school, /\/(onboard)?$/);
+	const email = 'dev-applicant@example.test';
+
+	await guest.reload({ waitUntil: 'networkidle' });
+	await expect(guest.getByText('Adjunct entrance')).toBeVisible();
+	await guest.getByRole('link', { name: 'Apply without a school account' }).click();
+	await guest.waitForLoadState('networkidle');
+	await guest.getByLabel('Name *', { exact: true }).fill('Chen Lao-Shi');
+	await guest.getByLabel('Email *').fill('wrong@example.test');
+	await guest.getByLabel('Contact phone *').fill('03-5715131 #12345');
+	await guest.getByLabel('Hiring department or unit *').fill('Institute of Physics');
+	await guest.getByLabel('Course name *').fill('Quantum Tea');
+	await guest.getByRole('button', { name: 'Send application link' }).click();
+	await expect(guest.getByText('wrong@example.test')).toBeVisible();
+	await guest.getByRole('button', { name: /Wrong email/ }).click();
+	await expect(guest.getByLabel('Course name *')).toHaveValue('Quantum Tea');
+	await guest.getByLabel('Email *').fill(email);
+	await guest.getByRole('button', { name: 'Send application link' }).click();
+	await expect(guest.getByText(email)).toBeVisible();
+	const link = await guest
+		.getByRole('link', { name: 'Local development link' })
+		.getAttribute('href');
+
+	// Opening the link does not use it up; pressing the button does.
+	await guest.request.get(link!);
+	await guest.goto(link!, { waitUntil: 'networkidle' });
+	await guest.getByRole('button', { name: 'Open my application' }).click();
+	await expect(guest).toHaveURL(/\/application\/[0-9a-f-]{36}$/);
+	const applicationId = new URL(guest.url()).pathname.split('/').pop()!;
+	const stranger = await browser.newPage();
+	await stranger.goto(link!, { waitUntil: 'networkidle' });
+	await expect(stranger.getByText(/used or has expired/)).toBeVisible();
+	await expect(stranger.getByRole('button', { name: 'Open my application' })).toHaveCount(0);
+
+	// The guest account works only for this event, and the school account cannot see its draft.
+	const elsewhere = await guest.request.post(platformOrigin + '/create/' + other.id, {
+		headers: { origin: platformOrigin, accept: 'application/json' },
+		form: {}
+	});
+	expect((await elsewhere.json()).type).toBe('failure');
+	const denied = await school.request.get(platformOrigin + '/application/' + applicationId);
+	expect(denied.status()).toBe(403);
+	await applicantLogin(school, /\/(onboard)?$/);
+
+	await guest.waitForLoadState('networkidle');
+	await guest.getByRole('textbox').fill('Teach physics');
+	await guest.getByRole('button', { name: 'Submit Application', exact: true }).click();
+	await expect(guest).toHaveURL(platformOrigin + '/');
+
+	await page.goto(adminOrigin + '/response/' + applicationId, { waitUntil: 'networkidle' });
+	await expect(page.getByText('Not school-verified')).toBeVisible();
+	await expect(page.getByText('Institute of Physics')).toBeVisible();
+	await expect(page.getByText('Quantum Tea')).toBeVisible();
+	const exported = await page.request.post(adminOrigin + '/api/exports/applications', {
+		data: {
+			eventId: event.id,
+			applicationIds: [applicationId],
+			format: 'xlsx',
+			xlsxRepresentation: 'compact',
+			locale: 'zh-tw',
+			fields: {
+				application: [],
+				applicant: ['name', 'guestVerification', 'guestUnit', 'guestCourse'],
+				questionIds: []
+			}
+		},
+		headers: { origin: adminOrigin }
+	});
+	expect(exported.ok()).toBeTruthy();
+	const workbook = new ExcelJS.Workbook();
+	await workbook.xlsx.load((await exported.body()) as never);
+	const cells = JSON.stringify(workbook.worksheets.map((sheet) => sheet.getSheetValues()));
+	for (const text of ['受聘單位', 'Institute of Physics', 'Quantum Tea', '未經校務系統驗證'])
+		expect(cells).toContain(text);
+
+	// Returned for edits after the entrance closed: a new link still leads back to it.
+	const application = await (
+		await page.request.get(adminOrigin + '/api/data/applications/' + applicationId)
+	).json();
+	await adminWrite(page, 'answers/' + application.response[0], { status: 'edit' }, 'PATCH');
+	await adminWrite(page, 'command/decision', { ids: [applicationId], status: 'editsRequested' });
+	await adminWrite(page, 'events/' + event.id, { allowGuests: false }, 'PATCH');
+	const later = await browser.newPage();
+	await later.goto(eventUrl + '/guest?resend', { waitUntil: 'networkidle' });
+	await later.getByLabel('Email').fill('nobody@example.test');
+	await later.getByRole('button', { name: 'Send application link' }).click();
+	await expect(later.getByText('nobody@example.test')).toBeVisible();
+	await expect(later.getByRole('link', { name: 'Local development link' })).toHaveCount(0);
+	await later.getByRole('button', { name: /Wrong email/ }).click();
+	await later.getByLabel('Email').fill(email.toUpperCase());
+	await later.getByRole('button', { name: 'Send application link' }).click();
+	await later.getByRole('link', { name: 'Local development link' }).click();
+	await later.waitForLoadState('networkidle');
+	await later.getByRole('button', { name: 'Open my application' }).click();
+	await expect(later).toHaveURL(platformOrigin + '/application/' + applicationId);
+	await later.waitForLoadState('networkidle');
+	await expect(later.getByRole('textbox')).toHaveValue('Teach physics');
+
+	// Repeated requests for one address are limited.
+	const statuses: string[] = [];
+	for (let attempt = 0; attempt < 6; attempt++) {
+		const response = await later.request.post(eventUrl + '/guest?/resend', {
+			form: { email: 'limited@example.test' },
+			headers: { origin: platformOrigin, accept: 'application/json' }
+		});
+		statuses.push(String((await response.json()).status));
+	}
+	expect(statuses).toEqual(['200', '200', '200', '200', '200', '429']);
+
+	// Deleting the event also removes its guest accounts.
+	const guestId = application.responder;
+	expect(
+		(
+			await page.request.delete(adminOrigin + '/api/data/events/' + event.id, {
+				headers: { origin: adminOrigin }
+			})
+		).status()
+	).toBe(204);
+	expect((await page.request.get(adminOrigin + '/api/data/users/' + guestId)).status()).toBe(404);
+	expect(question.id).toBeTruthy();
+	await context.close();
+});
+
+test('Guests accept the event terms before their draft opens', async ({ browser, page }) => {
+	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
+	await page.getByLabel('Email').fill('admin@example.test');
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page).toHaveURL(adminOrigin + '/events');
+	const members = await adminWrite(page, 'questions', {
+		type: 'member',
+		title: 'Members',
+		required: true,
+		page: 1,
+		options: createMemberPreset('teacher')
+	});
+	const event = await adminWrite(page, 'events', {
+		name: 'Grant with terms',
+		startDate: new Date(Date.now() - 60_000).toISOString(),
+		endDate: new Date().toISOString(),
+		responseLimit: 1,
+		allowGuests: true,
+		terms: [{ title: 'Rules', description: 'Be kind' }],
+		questions: [members.id]
+	});
+	const guest = await browser.newPage();
+	await guest.goto(platformOrigin + '/create/' + event.id + '/guest', {
+		waitUntil: 'networkidle'
+	});
+	await guest.getByLabel('Name *', { exact: true }).fill('Lin Lao-Shi');
+	await guest.getByLabel('Email *').fill('lin@example.test');
+	await guest.getByLabel('Contact phone *').fill('0912345678');
+	await guest.getByLabel('Hiring department or unit *').fill('Physics');
+	await guest.getByLabel('Course name *').fill('Tea');
+	await guest.getByRole('button', { name: 'Send application link' }).click();
+	await guest.getByRole('link', { name: 'Local development link' }).click();
+	await guest.waitForLoadState('networkidle');
+	await guest.getByRole('button', { name: 'Open my application' }).click();
+	const terms = guest.getByRole('dialog');
+	await expect(terms.getByText('Be kind')).toBeVisible();
+	await terms.getByRole('checkbox').click();
+	await terms.getByRole('button', { name: /Apply now/ }).click();
+	await expect(guest).toHaveURL(/\/application\/[0-9a-f-]{36}$/);
+	await expect(guest.getByRole('cell', { name: 'Lin Lao-Shi' })).toBeVisible();
+	await expect(guest.getByRole('cell', { name: 'lin@example.test' })).toBeVisible();
+	await expect(guest.getByRole('cell', { name: /guest-/ })).toHaveCount(0);
+});
+
 test('Admin Users filters populate and filter after the users load', async ({ page }) => {
 	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
 	await page.getByLabel('Email').fill('admin@example.test');

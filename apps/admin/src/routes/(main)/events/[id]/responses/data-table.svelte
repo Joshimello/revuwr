@@ -146,7 +146,9 @@
 					getSortValue: (value) => value?.username || ''
 				},
 				filter: {
-					getFilterValue: (value) => (value?.name || '') + ` ${value?.username || ''}`
+					getFilterValue: (value) => [value?.name, value?.username, value?.guestUnit, value?.guestCourse]
+							.filter(Boolean)
+							.join(' ')
 				}
 			}
 		}),
