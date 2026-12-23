@@ -10,6 +10,7 @@ import { reserveGuestLink, startSession } from '@repo/db/auth';
 import {
 	createGuestLink,
 	findGuest,
+	findPendingGuest,
 	guestLinkIsValid,
 	redeemGuestLink,
 	type GuestDetails
@@ -132,9 +133,16 @@ export const actions: Actions = {
 		const target = readEvent(event.params.id);
 		const blocked = limited(parsed.data, event.getClientAddress());
 		if (blocked) return blocked;
+		// The account is created when a link is first used. If the first link expired unopened, send
+		// another one with the same details, as long as new guests can still apply.
+		const guest = findGuest(target.id, parsed.data);
+		const pending =
+			!guest && target.allowGuests && eventIsOpen(target)
+				? findPendingGuest(target.id, parsed.data)
+				: null;
 		// Give the same answer either way, so this cannot reveal who has applied.
-		if (!findGuest(target.id, parsed.data)) return { sent: parsed.data, resent: true };
-		const result = await sendLink(event, target.name, parsed.data);
+		if (!guest && !pending) return { sent: parsed.data, resent: true };
+		const result = await sendLink(event, target.name, parsed.data, pending ?? undefined);
 		return 'sent' in result ? { ...result, resent: true } : result;
 	},
 
@@ -144,7 +152,7 @@ export const actions: Actions = {
 		const target = readEvent(params.id);
 		const token = (await request.formData()).get('token');
 		const user = typeof token === 'string' ? redeemGuestLink(target.id, token) : undefined;
-		if (!user) return fail(410, { message: m.guest_link_expired() });
+		if (!user) return fail(410, { message: m.guest_link_expired(), expired: true });
 		startSession(cookies, 'applicant', user.id, url.protocol === 'https:');
 
 		const applications = listRecords('applications', {

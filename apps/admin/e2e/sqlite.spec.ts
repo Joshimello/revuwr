@@ -671,6 +671,11 @@ test('Applicants without a school account apply through an emailed link', async 
 	await guest.getByLabel('Email *').fill(email);
 	await guest.getByRole('button', { name: 'Send application link' }).click();
 	await expect(guest.getByText(email)).toBeVisible();
+
+	// Someone who never opened their first link can still get a new one with only their email.
+	await guest.goto(eventUrl + '/guest?token=expired', { waitUntil: 'networkidle' });
+	await guest.getByLabel('Email').fill(email);
+	await guest.getByRole('button', { name: 'Send application link' }).click();
 	const link = await guest
 		.getByRole('link', { name: 'Local development link' })
 		.getAttribute('href');
@@ -685,6 +690,8 @@ test('Applicants without a school account apply through an emailed link', async 
 	await stranger.goto(link!, { waitUntil: 'networkidle' });
 	await expect(stranger.getByText(/used or has expired/)).toBeVisible();
 	await expect(stranger.getByRole('button', { name: 'Open my application' })).toHaveCount(0);
+	await expect(stranger.getByText('Get a new application link')).toBeVisible();
+	await expect(stranger.getByLabel('Course name *')).toHaveCount(0);
 
 	// The guest account works only for this event, and the school account cannot see its draft.
 	const elsewhere = await guest.request.post(platformOrigin + '/create/' + other.id, {

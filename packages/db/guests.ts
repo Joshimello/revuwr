@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, lte, sql } from 'drizzle-orm';
 import {
   db,
   getRecord,
@@ -14,6 +14,8 @@ import type { GuestDetails } from './schema';
 export type { GuestDetails };
 
 const linkTtl = 24 * 60 * 60 * 1000;
+// Expired links stop working but keep their details, so a first-time applicant can get a new one.
+const detailsTtl = 30 * 24 * 60 * 60 * 1000;
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -30,11 +32,31 @@ export function findGuest(event: string, email: string) {
     .get();
 }
 
+/** The details from the latest link that this address requested but never opened. */
+export function findPendingGuest(event: string, email: string) {
+  return db()
+    .select({ details: schema.guestLinks.details })
+    .from(schema.guestLinks)
+    .where(
+      and(
+        eq(schema.guestLinks.event, event),
+        eq(schema.guestLinks.email, normalizeEmail(email)),
+        isNotNull(schema.guestLinks.details),
+        gt(schema.guestLinks.expires, Date.now() - detailsTtl)
+      )
+    )
+    .orderBy(desc(schema.guestLinks.expires))
+    .get()?.details;
+}
+
 /** Creates a one-time link. Without details, it can only reopen an existing guest account. */
 export function createGuestLink(event: string, email: string, details?: GuestDetails) {
   const token = randomToken();
   const now = Date.now();
-  db().delete(schema.guestLinks).where(lte(schema.guestLinks.expires, now)).run();
+  db()
+    .delete(schema.guestLinks)
+    .where(lte(schema.guestLinks.expires, now - detailsTtl))
+    .run();
   db()
     .insert(schema.guestLinks)
     .values({

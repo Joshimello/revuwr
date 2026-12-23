@@ -22,7 +22,9 @@
 		{ id: 'course', label: m.guest_course(), type: 'text', autocomplete: 'off', max: 200 }
 	] as const;
 
-	let returning = data.returning || !data.canRequest;
+	// An expired link was sent to someone who already gave their details, so only ask for the email.
+	const linkExpired = data.expired || (!!form && 'expired' in form);
+	let returning = data.returning || linkExpired || !data.canRequest;
 	let submitting = false;
 	let editing = false;
 
