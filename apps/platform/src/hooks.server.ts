@@ -10,7 +10,7 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ locale }) => {
 		return resolve(event, {
 			transformPageChunk: ({ html }) => {
-				return html.replace('%lang%', locale);
+				return html.replace('%lang%', locale === 'zh' ? 'zh-Hant-TW' : locale);
 			}
 		});
 	});

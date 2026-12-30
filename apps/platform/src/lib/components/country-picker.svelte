@@ -5,10 +5,9 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils.js';
-	import { onMount } from 'svelte';
 	import CaretSort from '@lucide/svelte/icons/chevrons-up-down';
 	import Check from '@lucide/svelte/icons/check';
-	import countries from 'world-countries';
+	import { countries, getCountryFlag } from '@repo/form-schema/countries';
 
 	let open = false;
 	export let value: string = '';
@@ -16,41 +15,13 @@
 	export let onCountryChange: ((value: string) => void) | undefined = undefined;
 	export let showFlag: boolean = true;
 
-	// Format the countries data for our component
-	let formattedCountries: { code: string; name: string; flag: string }[] = [];
-
-	onMount(() => {
-		formattedCountries = countries.map((country) => ({
-			code: country.cca2,
-			name:
-				lang === 'en'
-					? country.name.common || m.country_picker_unknown()
-					: country.translations.zho?.common || country.name.common || m.country_picker_unknown(),
-			flag: country.flag
-		}));
-
-		// Sort countries alphabetically by name
-		formattedCountries.sort((a, b) => a.name.localeCompare(b.name));
-	});
-
-	// Update country names when language changes
-	$: {
-		if (formattedCountries.length > 0) {
-			formattedCountries = formattedCountries.map((country) => {
-				const countryData = countries.find((c) => c.cca2 === country.code);
-				return {
-					...country,
-					name:
-						lang === 'en'
-							? countryData?.name.common || m.country_picker_unknown()
-							: countryData?.translations.zho?.common ||
-								countryData?.name.common ||
-								m.country_picker_unknown()
-				};
-			});
-			formattedCountries.sort((a, b) => a.name.localeCompare(b.name));
-		}
-	}
+	$: formattedCountries = countries
+		.map((country) => ({
+			code: country.code,
+			name: country[lang],
+			flag: getCountryFlag(country.code)
+		}))
+		.sort((a, b) => a.name.localeCompare(b.name, lang === 'en' ? 'en' : 'zh-Hant-TW'));
 
 	$: selectedCountry = formattedCountries.find((country) => country.code === value);
 	$: selectedValue = selectedCountry

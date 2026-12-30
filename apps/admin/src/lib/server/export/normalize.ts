@@ -26,6 +26,7 @@ import {
 	isActivityOptionsV2,
 	isMemberOptionsV2
 } from '@repo/form-schema';
+import { getCountryName } from '@repo/form-schema/countries';
 
 export type ExportQuestion = QuestionsResponse<Record<string, unknown>, Record<string, unknown>>;
 export type ExportAnswer = AnswersResponse<
@@ -71,20 +72,6 @@ function getTableRows(value: unknown, keys: string[]): Record<string, string>[] 
 	return value
 		.filter(isRecord)
 		.map((row) => Object.fromEntries(keys.map((key) => [key, asString(row[key])])));
-}
-
-function getCountryName(value: string, locale: ApplicationExportRequest['locale']): string {
-	const countryCode = value.trim().toUpperCase();
-	if (!/^[A-Z]{2}$/.test(countryCode)) return value;
-
-	try {
-		const displayNames = new Intl.DisplayNames([locale === 'zh-tw' ? 'zh-TW' : 'en'], {
-			type: 'region'
-		});
-		return displayNames.of(countryCode) || value;
-	} catch {
-		return value;
-	}
 }
 
 function humanizeKey(value: string): string {
@@ -163,6 +150,7 @@ function formatAnswer(
 	resolveFile?: ResolveFile
 ): NormalizedExportAnswer {
 	const labels = getExportLabels(locale);
+	const countryLanguage = locale === 'zh-tw' ? 'zh' : 'en';
 	const state = getAnswerDisplayState(answer as ExpandedAnswer, allAnswers as ExpandedAnswer[]);
 
 	if (state === 'not-applicable') return { value: labels.notApplicable, files: [] };
@@ -186,7 +174,8 @@ function formatAnswer(
 						Object.fromEntries(
 							getVisibleMemberFields(memberOptions).map((field) => {
 								let value = getMemberDisplayValue(field, row[field.id], memberLocale);
-								if (field.type === 'country') value = getCountryName(value, locale);
+								if (field.type === 'country')
+									value = getCountryName(value, countryLanguage) ?? value;
 								return [field.id, value];
 							})
 						)
@@ -248,7 +237,7 @@ function formatAnswer(
 		const tableRows = getTableRows(answer.response, keys);
 		if (question.type === 'member') {
 			for (const row of tableRows) {
-				row.country = getCountryName(row.country, locale);
+				row.country = getCountryName(row.country, countryLanguage) ?? row.country;
 			}
 		}
 		return {

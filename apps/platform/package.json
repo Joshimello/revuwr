@@ -23,7 +23,6 @@
 		"resend": "^6.37.0",
 		"svelte-sonner": "^1.2.3",
 		"tailwind-variants": "^4.0.1",
-		"world-countries": "^5.1.0",
 		"@repo/db": "workspace:*",
 		"drizzle-orm": "^0.45.4",
 		"zod": "^4.6.7"

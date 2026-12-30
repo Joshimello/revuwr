@@ -609,6 +609,71 @@ test('Platform keeps incomplete member rows as a draft across reloads', async ({
 	await expect(applicant.getByRole('button', { name: 'Submit Application', exact: true })).toBeDisabled();
 });
 
+test('Platform lists countries in Traditional Chinese with the names used in Taiwan', async ({
+	browser,
+	page
+}) => {
+	await adminLogin(page);
+	const memberOptions = createMemberPreset('teacher');
+	memberOptions.fields.push({
+		id: 'country',
+		type: 'country',
+		label: '國家/地區',
+		required: false,
+		enabled: true,
+		builtIn: false
+	});
+	const members = await adminWrite(page, 'questions', {
+		type: 'member',
+		title: 'Members with a country',
+		required: true,
+		page: 1,
+		options: memberOptions
+	});
+	const event = await adminWrite(page, 'events', {
+		name: 'Country names',
+		startDate: new Date(Date.now() - 60_000).toISOString(),
+		endDate: new Date().toISOString(),
+		responseLimit: 1,
+		questions: [members.id]
+	});
+
+	const applicant = await browser.newPage();
+	await applicantLogin(applicant, /\/(onboard)?$/);
+	await applicant.waitForLoadState('networkidle');
+	if (new URL(applicant.url()).pathname === '/onboard') {
+		const onboarding = await applicant.request.post(platformOrigin + '/onboard', {
+			form: { language: 'en', occupation: 'student' },
+			headers: { origin: platformOrigin, accept: 'application/json' }
+		});
+		expect((await onboarding.json()).type).toBe('redirect');
+	}
+	await applicant.goto(platformOrigin + '/create/' + event.id, { waitUntil: 'networkidle' });
+	await applicant.getByRole('button', { name: /Apply now/ }).click();
+	await expect(applicant).toHaveURL(/\/application\/[0-9a-f-]{36}$/);
+
+	await applicant
+		.context()
+		.addCookies([{ name: 'PARAGLIDE_LOCALE', value: 'zh', url: platformOrigin }]);
+	await applicant.reload({ waitUntil: 'networkidle' });
+	await expect(applicant.locator('html')).toHaveAttribute('lang', 'zh-Hant-TW');
+	await applicant.getByRole('button', { name: '新增成員', exact: true }).click();
+	await applicant.getByRole('combobox').filter({ hasText: '選擇國家' }).click();
+	const options = applicant.getByRole('option');
+	await expect(options.filter({ hasText: '馬來西亞' })).toBeVisible();
+	const names = (await options.allInnerTexts()).join('\n');
+	for (const name of ['馬爾地夫', '紐西蘭', '寮國', '葉門', '香港', '澳門', '台灣']) {
+		expect(names).toContain(name);
+	}
+	expect(names).not.toMatch(/[马亚国门尔兰几岛罗维纳圣]/);
+	expect(names).not.toContain('特別行政區');
+
+	await applicant.getByPlaceholder('搜尋國家').fill('馬來');
+	await applicant.screenshot({ path: test.info().outputPath('country-picker.png') });
+	await options.filter({ hasText: '馬來西亞' }).click();
+	await expect(applicant.getByRole('combobox').filter({ hasText: '馬來西亞' })).toBeVisible();
+});
+
 test('Budget drafts follow corrected fixed values and submitted answers keep theirs', async ({
 	browser,
 	page

@@ -263,7 +263,10 @@ describe('application exports', () => {
 					{
 						id: 'answer-1',
 						question: question.id,
-						response: [{ name: 'Member', country: 'TW' }],
+						response: [
+							{ name: 'Member', country: 'TW' },
+							{ name: 'Second member', country: 'HK' }
+						],
 						expand: { question }
 					}
 				]
@@ -293,8 +296,14 @@ describe('application exports', () => {
 			normalizeForLocale('en').applications[0].answers[question.id].tableRows?.[0].country
 		).toBe('Taiwan');
 		expect(
+			normalizeForLocale('en').applications[0].answers[question.id].tableRows?.[1].country
+		).toBe('Hong Kong');
+		expect(
 			normalizeForLocale('zh-tw').applications[0].answers[question.id].tableRows?.[0].country
 		).toBe('台灣');
+		expect(
+			normalizeForLocale('zh-tw').applications[0].answers[question.id].tableRows?.[1].country
+		).toBe('香港');
 	});
 
 	it('normalizes and exports v2 member schemas with custom yes/no columns', async () => {
