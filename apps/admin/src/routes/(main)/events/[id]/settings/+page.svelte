@@ -25,7 +25,10 @@
 	export let data: PageData;
 
 	let settings: EventSettings = { ...data.event };
-	let prevSettings = JSON.stringify(settings);
+	const savedSettings: Record<string, string> = Object.fromEntries(
+		Object.entries(settings).map(([key, value]) => [key, JSON.stringify(value)])
+	);
+	let saving = false;
 	let deleteConfirmation = '';
 
 	$: if (settings.name) {
@@ -59,6 +62,7 @@
 			const updatedEvent = await api.update('events', $page.params.id, { image: file });
 			toast.success('Image uploaded successfully');
 			settings.image = updatedEvent.image;
+			savedSettings.image = JSON.stringify(updatedEvent.image);
 			await invalidateAll();
 		} catch (err) {
 			if (err instanceof Error) {
@@ -90,17 +94,32 @@
 		}
 	};
 
+	const changedSettings = () =>
+		Object.entries(settings).filter(([key, value]) => JSON.stringify(value) !== savedSettings[key]);
+
+	// Sends only what changed, so stale values on this page never overwrite newer ones. Repeats
+	// until nothing is left, so edits made while a save is running are saved too.
+	const saveChanges = async (eventId: string | undefined) => {
+		saving = true;
+		try {
+			for (let changes = changedSettings(); changes.length; changes = changedSettings()) {
+				const sent = changes.map(([key, value]) => [key, JSON.stringify(value)]);
+				await api.update('events', eventId, Object.fromEntries(changes));
+				Object.assign(savedSettings, Object.fromEntries(sent));
+				await invalidateAll();
+			}
+		} finally {
+			saving = false;
+		}
+	};
+
 	const handleChange = async () => {
-		if (prevSettings == JSON.stringify(settings)) {
+		if (saving || changedSettings().length === 0) {
 			return;
 		}
 
 		toast.promise(
-			api.update('events', $page.params.id, settings)
-				.then(async () => {
-					await invalidateAll();
-					prevSettings = JSON.stringify(settings);
-				}),
+			saveChanges($page.params.id),
 			{
 				loading: 'Saving changes...',
 				success: 'Saved successfully',

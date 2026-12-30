@@ -718,6 +718,45 @@ test('Budget drafts follow corrected fixed values and submitted answers keep the
 	await expect(second.nth(1)).toBeDisabled();
 });
 
+test('Admin event settings save edits made during another save and keep newer values', async ({
+	page
+}) => {
+	await adminLogin(page);
+	const event = await adminWrite(page, 'events', {
+		name: 'Overlapping saves',
+		startDate: new Date(Date.now() - 60_000).toISOString(),
+		endDate: new Date(Date.now() + 86_400_000).toISOString(),
+		responseLimit: 1
+	});
+	const eventPath = '/api/data/events/' + event.id;
+	const saved = async () => (await page.request.get(adminOrigin + eventPath)).json();
+
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	let saves = 0;
+	await page.route('**' + eventPath, async (route) => {
+		if (route.request().method() === 'PATCH' && saves++ === 0) await held;
+		await route.continue();
+	});
+
+	await page.goto(adminOrigin + '/events/' + event.id + '/settings', { waitUntil: 'networkidle' });
+	await page.getByLabel('Allow applications without a school account').click();
+	await expect.poll(() => saves).toBe(1);
+	await page.getByLabel('Entry title').fill('Typed during a save');
+	await page.getByLabel('Entry title').blur();
+	release();
+	await expect.poll(async () => (await saved()).guestTitle).toBe('Typed during a save');
+	expect((await saved()).allowGuests).toBe(true);
+
+	// Ending the event elsewhere must survive a later edit on this already open page.
+	const endDate = new Date().toISOString();
+	await adminWrite(page, 'events/' + event.id, { endDate }, 'PATCH');
+	await page.getByLabel('Description', { exact: true }).fill('Edited afterwards');
+	await page.getByLabel('Description', { exact: true }).blur();
+	await expect.poll(async () => (await saved()).description).toBe('Edited afterwards');
+	expect((await saved()).endDate).toBe(endDate);
+});
+
 test('Applicants without a school account apply through an emailed link', async ({
 	browser,
 	page
