@@ -668,6 +668,10 @@ test('Platform lists countries in Traditional Chinese with the names used in Tai
 	expect(names).not.toMatch(/[马亚国门尔兰几岛罗维纳圣]/);
 	expect(names).not.toContain('特別行政區');
 
+	await expect(applicant.locator('[data-slot="command-item"]').first()).toHaveText(/台灣\s*TW/);
+	await applicant.getByPlaceholder('搜尋國家').fill('TW');
+	await expect(applicant.locator('[data-slot="command-item"]')).toHaveText([/台灣\s*TW/]);
+
 	await applicant.getByPlaceholder('搜尋國家').fill('馬來');
 	await applicant.screenshot({ path: test.info().outputPath('country-picker.png') });
 	await options.filter({ hasText: '馬來西亞' }).click();

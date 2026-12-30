@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Command from '$lib/components/ui/command/index.js';
 	import * as Popover from '$lib/components/ui/popover/index.js';
@@ -21,7 +22,12 @@
 			name: country[lang],
 			flag: getCountryFlag(country.code)
 		}))
-		.sort((a, b) => a.name.localeCompare(b.name, lang === 'en' ? 'en' : 'zh-Hant-TW'));
+		.sort(
+			(a, b) =>
+				// Most applicants pick Taiwan, so it comes first.
+				Number(b.code === 'TW') - Number(a.code === 'TW') ||
+				a.name.localeCompare(b.name, lang === 'en' ? 'en' : 'zh-Hant-TW')
+		);
 
 	$: selectedCountry = formattedCountries.find((country) => country.code === value);
 	$: selectedValue = selectedCountry
@@ -62,6 +68,7 @@
 					{#each formattedCountries as country}
 						<Command.Item
 							value={country.name}
+							keywords={[country.code]}
 							onSelect={() => {
 								value = country.code;
 								closePicker();
@@ -73,7 +80,13 @@
 							{#if showFlag}
 								<span class="mr-2">{country.flag}</span>
 							{/if}
-							{country.name}
+							<span class="min-w-0 flex-1">{country.name}</span>
+							<Badge
+								variant="outline"
+								class="mr-2 w-10 shrink-0 justify-center px-0 text-muted-foreground"
+							>
+								{country.code}
+							</Badge>
 						</Command.Item>
 					{/each}
 				</ScrollArea>
