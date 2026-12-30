@@ -70,7 +70,7 @@
 			// Check required explanations
 			if (item.requestExplaination && typeof itemValue === 'number' && itemValue > 0) {
 				if (!item.explaination || item.explaination.trim() === '') {
-					return [false, `項目 "${item.name}" 需要填寫用途説明`];
+					return [false, `項目 "${item.name}" 需要填寫用途說明`];
 				}
 			}
 		}
@@ -379,7 +379,7 @@
 							{#if item.requestExplaination}
 								<Textarea
 									class="mt-2"
-									placeholder="請填寫用途説明"
+									placeholder="請填寫用途說明"
 									bind:value={item.explaination}
 									{disabled}
 									on:input={() => {

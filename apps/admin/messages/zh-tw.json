@@ -68,7 +68,7 @@
 	"new_review": "新評審",
 	"reviewer": "評審人",
 	"stats": "統計",
-	"created": "創建時間",
+	"created": "建立時間",
 
 	"back": "返回",
 	"editing_event_settings": "編輯活動設定",
@@ -531,7 +531,7 @@
 	"unit_price_yuan": "單價（元）",
 	"total_price_yuan": "總價（元）",
 	"purpose_and_criteria_description": "用途與編列基準說明",
-	"please_fill_purpose": "請填寫用途説明",
+	"please_fill_purpose": "請填寫用途說明",
 	"others": "其他",
 	"pdf": "PDF",
 	"image": "圖片",

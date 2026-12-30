@@ -682,7 +682,7 @@
 							<!-- eslint-disable-next-line -->
 							{@html item.description}
 							{#if item.requestExplaination}
-								<Textarea class="mt-2" placeholder="請填寫用途説明" />
+								<Textarea class="mt-2" placeholder="請填寫用途說明" />
 							{/if}
 						</Table.Cell>
 					</Table.Row>
