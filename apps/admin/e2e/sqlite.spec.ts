@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Cookie, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
 import { createActivityPreset, createMemberPreset } from '@repo/form-schema';
 import { adminOrigin, platformOrigin } from '../playwright.config';
@@ -22,6 +22,22 @@ async function applicantLogin(page: Page, expectedPath: string | RegExp = '/') {
 	await expect(page).toHaveURL(
 		typeof expectedPath === 'string' ? platformOrigin + expectedPath : expectedPath
 	);
+}
+
+let adminCookies: Cookie[] | undefined;
+
+// Reuses one session, because Admin limits how often an account can sign in.
+async function adminLogin(page: Page) {
+	if (adminCookies) {
+		await page.context().addCookies(adminCookies);
+		return;
+	}
+	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
+	await page.getByLabel('Email').fill('admin@example.test');
+	await page.getByLabel('Password').fill('revuwr-local-dev');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page).toHaveURL(adminOrigin + '/events');
+	adminCookies = await page.context().cookies(adminOrigin);
 }
 
 test('Admin, applicants, and reviewers share the SQLite database', async ({ browser }) => {
@@ -536,11 +552,7 @@ test('Platform keeps incomplete member rows as a draft across reloads', async ({
 	browser,
 	page
 }) => {
-	await page.goto(adminOrigin + '/auth', { waitUntil: 'networkidle' });
-	await page.getByLabel('Email').fill('admin@example.test');
-	await page.getByLabel('Password').fill('revuwr-local-dev');
-	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-	await expect(page).toHaveURL(adminOrigin + '/events');
+	await adminLogin(page);
 
 	const draftOptions = { ...createMemberPreset('teacher'), isControlCount: true, minCount: 2, maxCount: 6 };
 	for (const field of draftOptions.fields) {
@@ -595,6 +607,115 @@ test('Platform keeps incomplete member rows as a draft across reloads', async ({
 	await applicant.reload({ waitUntil: 'networkidle' });
 	await expect(applicant.getByRole('cell', { name: 'Professor Chen' })).toBeVisible();
 	await expect(applicant.getByRole('button', { name: 'Submit Application', exact: true })).toBeDisabled();
+});
+
+test('Budget drafts follow corrected fixed values and submitted answers keep theirs', async ({
+	browser,
+	page
+}) => {
+	await adminLogin(page);
+
+	const item = {
+		isConstantPrice: true,
+		isLimitPrice: false,
+		isLimitQuantity: false,
+		calculationMethod: 'default',
+		isLimitTotal: false,
+		description: '',
+		minFinalTotal: 0,
+		maxFinalTotal: 50000
+	};
+	const first = {
+		...item,
+		name: 'First assistant',
+		defaultPrice: 205,
+		defaultQuantity: 0,
+		isConstantQuantity: false
+	};
+	const locked = {
+		...item,
+		name: 'Second assistant',
+		defaultPrice: 0,
+		defaultQuantity: 0,
+		isConstantQuantity: true
+	};
+	const budget = await adminWrite(page, 'questions', {
+		type: 'budget',
+		title: 'Corrected budget',
+		required: true,
+		page: 1,
+		options: [first, locked]
+	});
+	const event = await adminWrite(page, 'events', {
+		name: 'Budget correction',
+		startDate: new Date(Date.now() - 60_000).toISOString(),
+		endDate: new Date().toISOString(),
+		responseLimit: 1,
+		questions: [budget.id]
+	});
+
+	const applicant = await browser.newPage();
+	await applicantLogin(applicant, /\/(onboard)?$/);
+	await applicant.waitForLoadState('networkidle');
+	if (new URL(applicant.url()).pathname === '/onboard') {
+		const onboarding = await applicant.request.post(platformOrigin + '/onboard', {
+			form: { language: 'en', occupation: 'student' },
+			headers: { origin: platformOrigin, accept: 'application/json' }
+		});
+		expect((await onboarding.json()).type).toBe('redirect');
+	}
+	await applicant.goto(platformOrigin + '/create/' + event.id, { waitUntil: 'networkidle' });
+	await applicant.getByRole('button', { name: /Apply now/ }).click();
+	await expect(applicant).toHaveURL(/\/application\/[0-9a-f-]{36}$/);
+	await applicant.waitForLoadState('networkidle');
+	const applicationUrl = applicant.url();
+	const answerId = await applicant
+		.locator('#updateAnswerForm input[name=answerId]')
+		.getAttribute('value');
+	const saved = await applicant.request.post(applicationUrl + '?/updateAnswer', {
+		form: {
+			answerId: answerId!,
+			answer: JSON.stringify([{ ...first, defaultQuantity: 24 }, locked])
+		},
+		headers: { origin: platformOrigin, accept: 'application/json' }
+	});
+	expect((await saved.json()).type).toBe('success');
+	const storedAnswer = async () => {
+		const response = await page.request.get(adminOrigin + '/api/data/answers/' + answerId);
+		expect(response.ok()).toBeTruthy();
+		return (await response.json()).response;
+	};
+	const beforeCorrection = await storedAnswer();
+
+	const correct = (price: number) =>
+		adminWrite(
+			page,
+			'questions/' + budget.id,
+			{ options: [first, { ...locked, defaultPrice: price, isConstantQuantity: false }] },
+			'PATCH'
+		);
+	await correct(205);
+	expect(await storedAnswer()).toEqual(beforeCorrection);
+
+	await applicant.reload({ waitUntil: 'networkidle' });
+	const row = (name: string) => applicant.getByRole('row').filter({ hasText: name });
+	const second = row('Second assistant').getByRole('spinbutton');
+	await expect(row('First assistant').getByRole('spinbutton').nth(1)).toHaveValue('24');
+	await expect(second.nth(0)).toHaveValue('205');
+	await expect(second.nth(1)).toBeEnabled();
+	await second.nth(1).fill('10');
+	await expect(row('Second assistant')).toContainText('2050');
+	await applicant.getByRole('button', { name: 'Submit Application', exact: true }).click();
+	await expect(applicant).toHaveURL(platformOrigin + '/');
+
+	const submitted = await storedAnswer();
+	expect(submitted[1]).toMatchObject({ defaultPrice: 205, defaultQuantity: 10 });
+	await correct(300);
+	expect(await storedAnswer()).toEqual(submitted);
+	await applicant.goto(applicationUrl, { waitUntil: 'networkidle' });
+	await expect(second.nth(0)).toHaveValue('205');
+	await expect(second.nth(1)).toHaveValue('10');
+	await expect(second.nth(1)).toBeDisabled();
 });
 
 test('Applicants without a school account apply through an emailed link', async ({

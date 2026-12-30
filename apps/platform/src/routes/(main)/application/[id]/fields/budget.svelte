@@ -126,12 +126,17 @@
 			value = [...options];
 		} else {
 			// Don't overwrite options with value - keep the original question data
-			// Just sync the user input values
+			// Just sync the user input values. Fixed prices and quantities belong to the form, so an
+			// editable answer follows the current ones; a read-only answer shows what was saved.
 			if (Array.isArray(value)) {
 				value.forEach((valueItem, index) => {
 					if (options[index]) {
-						options[index].defaultPrice = valueItem.defaultPrice;
-						options[index].defaultQuantity = valueItem.defaultQuantity;
+						if (disabled || !options[index].isConstantPrice) {
+							options[index].defaultPrice = valueItem.defaultPrice;
+						}
+						if (disabled || !options[index].isConstantQuantity) {
+							options[index].defaultQuantity = valueItem.defaultQuantity;
+						}
 						options[index].explaination = valueItem.explaination;
 					}
 				});
